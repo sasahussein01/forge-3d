@@ -22,7 +22,11 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           cp apk/*.apk patched.apk
           cp forge3d-fix/classes.dex classes.dex
-          zip -q patched.apk classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
           $BT/zipalign -f -p 4 patched.apk aligned.apk
           keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
           mkdir -p apk-fixed
@@ -77,5 +81,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: forge3d-x86-test
-          path: out
+          path: |
+            out
+            apk-fixed
           if-no-files-found: warn
