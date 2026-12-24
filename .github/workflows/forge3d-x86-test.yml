@@ -6,6 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Checkout fix dex
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: forge3d-fix
       - name: Download Forge 3D lite APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -13,10 +17,6 @@ jobs:
           run-id: 51637125784
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: apk
-      - name: Checkout fix dex
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: forge3d-fix
       - name: Patch APK with SDL Java classes
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
