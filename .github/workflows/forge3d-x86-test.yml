@@ -22,8 +22,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           cp apk/*.apk patched.apk
           cp forge3d-fix/classes.dex classes.dex
-          cp forge3d-fix/classes2.dex classes2.dex
-          zip -q patched.apk classes.dex classes2.dex
+          zip -q patched.apk classes.dex
           $BT/zipalign -f -p 4 patched.apk aligned.apk
           keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
           mkdir -p apk-fixed
@@ -45,6 +44,9 @@ jobs:
           adb shell getprop ro.dalvik.vm.native.bridge | tee out/native-bridge.txt
           adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt
           adb shell pm list packages | grep -i blender | tee out/package.txt
+          adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell appops set --uid org.blender.blender READ_EXTERNAL_STORAGE allow || true
+          adb shell appops set --uid org.blender.blender WRITE_EXTERNAL_STORAGE allow || true
           adb logcat -c || true
           adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
           for t in 30 60 120 240; do
