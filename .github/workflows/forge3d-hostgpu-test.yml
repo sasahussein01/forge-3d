@@ -35,7 +35,7 @@ jobs:
       - name: Install Mesa lavapipe and Xvfb
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb
+          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb libpulse0 libnss3 libx11-6 libxcb1 libxkbcommon0 libdbus-1-3 libfontconfig1 libgl1 libegl1
           vulkaninfo --summary 2>/dev/null | head -30 || true
       - name: Enable KVM
         run: |
