@@ -13,6 +13,22 @@ jobs:
           run-id: 51637125784
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: apk
+      - name: Checkout fix dex
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: forge3d-fix
+      - name: Patch APK with SDL Java classes
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          cp forge3d-fix/classes2.dex classes2.dex
+          zip -q patched.apk classes2.dex
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-fixed.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-fixed.apk && echo SIGN_OK
+          ls -lh apk-fixed
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -26,7 +42,7 @@ jobs:
           adb shell getprop ro.product.cpu.abi | tee out/abi.txt
           adb shell getprop ro.build.version.release | tee out/android.txt
           adb shell getprop ro.dalvik.vm.native.bridge | tee out/native-bridge.txt
-          adb install -r apk/*.apk 2>&1 | tee out/install.txt
+          adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt
           adb shell pm list packages | grep -i blender | tee out/package.txt
           adb logcat -c || true
           adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
