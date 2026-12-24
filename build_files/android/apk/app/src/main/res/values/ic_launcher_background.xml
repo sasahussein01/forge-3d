@@ -2,5 +2,5 @@
 <resources>
     <!-- Dark rather than upstream's white: the logo carries its own colour and
          reads better against a light wallpaper. -->
-    <color name="ic_launcher_background">#232323</color>
+    <color name="ic_launcher_background">#101114</color>
 </resources>
