@@ -1,0 +1,76 @@
+name: Forge 3D mac arm64 test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - name: Checkout fix dex
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: forge3d-fix
+      - name: Download Forge 3D lite APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-apk
+          run-id: 51637125784
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Patch APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          cp forge3d-fix/classes.dex classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$(ls $NDK/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android31-clang | head -1)
+          echo $CLANG
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-fixed.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-fixed.apk && echo SIGN_OK
+      - name: Write test script
+        run: |
+          cat > test.sh <<'EOS'
+          set -x
+          mkdir -p out
+          adb shell getprop ro.product.cpu.abi | tee out/abi.txt
+          adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt
+          adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb logcat -c || true
+          adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
+          sleep 8
+          adb shell input tap 1750 500 || true
+          for t in 5 10 15 20 40 80; do
+            sleep $t
+            adb exec-out screencap -p > out/shot-after-${t}s.png || true
+            adb shell pidof org.blender.blender | tee out/pid-after-${t}s.txt || true
+          done
+          adb logcat -d > out/logcat.txt || true
+          ls -lh out
+          EOS
+          chmod +x test.sh
+      - name: Run arm64 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 8192M
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash test.sh
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-mac-test
+          path: out
+          if-no-files-found: warn
