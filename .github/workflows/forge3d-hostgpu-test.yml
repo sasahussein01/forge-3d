@@ -4,7 +4,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Checkout fix dex
         uses: actions/checkout@v4
@@ -62,20 +62,25 @@ jobs:
           EOS
           chmod +x test.sh
       - name: Run emulator host GPU under Xvfb
+        timeout-minutes: 20
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools" > /dev/null
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
           echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          emulator -list-avds
+          ls -la $ANDROID_AVD_HOME
           xvfb-run -a -s "-screen 0 1920x1200x24" emulator -avd forge -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 > emulator.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 60); do
+          timeout 120 adb wait-for-device || true
+          for i in $(seq 1 36); do
             B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             echo "boot check $i: $B"
             [ "$B" = "1" ] && break
             sleep 10
           done
-          tail -50 emulator.log || true
+          tail -80 emulator.log || true
           bash test.sh || true
           adb emu kill || true
       - name: Upload screenshots and logs
