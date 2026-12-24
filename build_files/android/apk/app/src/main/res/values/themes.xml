@@ -6,7 +6,7 @@
     <!-- Blender's own interface grey, used for the whole launch window so the
          system splash, the window behind it and the icon share one
          background. -->
-    <color name="blender_background">#232323</color>
+    <color name="blender_background">#101114</color>
 
     <!--
       Without a theme the app inherits the platform default, whose window is
