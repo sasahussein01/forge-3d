@@ -1,0 +1,89 @@
+name: Forge 3D host GPU test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout fix dex
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: forge3d-fix
+      - name: Download Forge 3D lite APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-apk
+          run-id: 51637125784
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Patch APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          cp forge3d-fix/classes.dex classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-fixed.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-fixed.apk && echo SIGN_OK
+      - name: Install Mesa lavapipe and Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb
+          vulkaninfo --summary 2>/dev/null | head -30 || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write test script
+        run: |
+          cat > test.sh <<'EOS'
+          set -x
+          mkdir -p out
+          adb shell getprop ro.product.cpu.abi | tee out/abi.txt
+          adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt
+          adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb logcat -c || true
+          adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
+          for t in 20 40 80 160; do
+            sleep $t
+            adb exec-out screencap -p > out/shot-after-${t}s.png || true
+            adb shell pidof org.blender.blender | tee out/pid-after-${t}s.txt || true
+          done
+          adb logcat -d > out/logcat.txt || true
+          ls -lh out
+          EOS
+          chmod +x test.sh
+      - name: Run emulator host GPU under Xvfb
+        run: |
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools" > /dev/null
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          xvfb-run -a -s "-screen 0 1920x1200x24" emulator -avd forge -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 > emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 60); do
+            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: $B"
+            [ "$B" = "1" ] && break
+            sleep 10
+          done
+          tail -50 emulator.log || true
+          bash test.sh || true
+          adb emu kill || true
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-hostgpu-test
+          path: |
+            out
+            emulator.log
+          if-no-files-found: warn
