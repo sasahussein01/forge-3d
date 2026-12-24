@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <application
-        android:label="Blender"
+        android:label="Forge 3D"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:hasCode="true"
@@ -34,7 +34,7 @@
              With it, a .blend tapped while Blender runs arrives at onNewIntent. -->
         <activity
             android:name="org.blender.blender.BlenderActivity"
-            android:label="Blender"
+            android:label="Forge 3D"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|density|navigation|uiMode"
@@ -51,7 +51,7 @@
                  dotted paths. host="*" is required, or the path is never checked and
                  every content:// URI matches. No file:// filter: file managers send
                  content:// since API 24, and file:// has no host to match. -->
-            <intent-filter android:label="Blender">
+            <intent-filter android:label="Forge 3D">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -61,7 +61,7 @@
 
             <!-- Same, for intents with no type at all. A typed filter never matches an
                  untyped intent, and file managers usually send no type for .blend. -->
-            <intent-filter android:label="Blender">
+            <intent-filter android:label="Forge 3D">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -73,7 +73,7 @@
                  extension to match. pathPrefix keeps this to the non-media tables so
                  images, video and music never offer Blender; other non-media files will,
                  which is the price of being reachable from those file managers. -->
-            <intent-filter android:label="Blender">
+            <intent-filter android:label="Forge 3D">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
