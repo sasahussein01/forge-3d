@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   test:
-    runs-on: macos-14
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     steps:
       - name: Download Forge 3D lite APK artifact
