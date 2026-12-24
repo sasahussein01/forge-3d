@@ -52,7 +52,9 @@ jobs:
           adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
           adb logcat -c || true
           adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
-          for t in 20 40 80 160; do
+          sleep 8
+          adb shell input tap 1750 500 || true
+          for t in 5 10 15 20 40 80; do
             sleep $t
             adb exec-out screencap -p > out/shot-after-${t}s.png || true
             adb shell pidof org.blender.blender | tee out/pid-after-${t}s.txt || true
