@@ -518,6 +518,12 @@ class VKDevice : public NonCopyable {
   TimelineValue submission_finished_timeline_get() const
   {
     BLI_assert(vk_timeline_semaphore_ != VK_NULL_HANDLE);
+    if (functions.vkGetSemaphoreCounterValueKHR == nullptr) {
+      /* Neither core nor KHR name resolved (pre-1.2 device without the
+       * extension). Degrade GC instead of jumping to address 0; actual
+       * waiting happens separately through vkWaitSemaphores. */
+      return 0;
+    }
     TimelineValue current_timeline;
     VkResult result = functions.vkGetSemaphoreCounterValueKHR(
         vk_device_, vk_timeline_semaphore_, &current_timeline);

@@ -178,12 +178,20 @@ void VKDevice::init(GHOST_IContext *ghost_context)
 
   volkLoadDeviceTable(&functions, vk_device_);
 
-  /* On Vulkan 1.1 devices, functions promoted to 1.2/1.3 core are only available
-   * under their *KHR names (via the enabled extension). The rest of the backend
-   * calls the core names, so alias any null core pointer to its KHR twin. */
+  /* Functions promoted to core in Vulkan 1.2/1.3 may resolve under only one
+   * of their two names: on 1.1 devices only the *KHR name exists (extension),
+   * while on 1.3 devices that do not advertise the extension (SwiftShader,
+   * lavapipe, and real drivers alike) vkGetDeviceProcAddr returns null for
+   * the *KHR name and only the core name resolves. Callers use both spellings
+   * (e.g. vkGetSemaphoreCounterValueKHR in submission_finished_timeline_get),
+   * so alias in both directions; a one-way alias left the KHR pointer null
+   * and the submission thread jumped to address 0 on the first frame. */
 #define VK_ALIAS_CORE_KHR(fn) \
   if (functions.fn == nullptr) { \
     functions.fn = functions.fn##KHR; \
+  } \
+  if (functions.fn##KHR == nullptr) { \
+    functions.fn##KHR = functions.fn; \
   }
   VK_ALIAS_CORE_KHR(vkGetSemaphoreCounterValue);
   VK_ALIAS_CORE_KHR(vkWaitSemaphores);
@@ -194,17 +202,12 @@ void VKDevice::init(GHOST_IContext *ghost_context)
   VK_ALIAS_CORE_KHR(vkCmdBeginRendering);
   VK_ALIAS_CORE_KHR(vkCmdEndRendering);
 #undef VK_ALIAS_CORE_KHR
-  /* And the other way: some loaders resolve only the core name. */
-  if (functions.vkCmdBeginRenderingKHR == nullptr) {
-    functions.vkCmdBeginRenderingKHR = functions.vkCmdBeginRendering;
-  }
-  if (functions.vkCmdEndRenderingKHR == nullptr) {
-    functions.vkCmdEndRenderingKHR = functions.vkCmdEndRendering;
-  }
   CLOG_WARN(&LOG,
             "Forge3D entry points begin_rendering=%p end_rendering=%p "
             "bind_descriptor_sets=%p push_constants=%p queue_submit=%p wait_semaphores=%p "
-            "set_front_face_ext=%p set_vertex_input_ext=%p local_read_locations=%p",
+            "set_front_face_ext=%p set_vertex_input_ext=%p local_read_locations=%p "
+            "get_semaphore_counter_value=%p get_semaphore_counter_value_khr=%p "
+            "get_buffer_device_address_khr=%p",
             reinterpret_cast<void *>(functions.vkCmdBeginRendering),
             reinterpret_cast<void *>(functions.vkCmdEndRendering),
             reinterpret_cast<void *>(functions.vkCmdBindDescriptorSets),
@@ -213,7 +216,10 @@ void VKDevice::init(GHOST_IContext *ghost_context)
             reinterpret_cast<void *>(functions.vkWaitSemaphores),
             reinterpret_cast<void *>(functions.vkCmdSetFrontFaceEXT),
             reinterpret_cast<void *>(functions.vkCmdSetVertexInputEXT),
-            reinterpret_cast<void *>(functions.vkCmdSetRenderingAttachmentLocationsKHR));
+            reinterpret_cast<void *>(functions.vkCmdSetRenderingAttachmentLocationsKHR),
+            reinterpret_cast<void *>(functions.vkGetSemaphoreCounterValue),
+            reinterpret_cast<void *>(functions.vkGetSemaphoreCounterValueKHR),
+            reinterpret_cast<void *>(functions.vkGetBufferDeviceAddressKHR));
 
   init_physical_device_extensions();
   init_physical_device_properties();
