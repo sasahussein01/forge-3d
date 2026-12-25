@@ -69,7 +69,7 @@ jobs:
             [ "$B" = "1" ] && break
             sleep 5
           done
-          adb shell "mkdir -p /data/user/0/org.blender.blender/files && printf '%s\n' '$LAUNCH_ARGS' > /data/user/0/org.blender.blender/files/blender_args.txt && cat /data/user/0/org.blender.blender/files/blender_args.txt && ls -la /data/user/0/org.blender.blender/files" 2>&1 | tee out/args-write.txt || true
+          adb shell "mkdir -p /data/user/0/org.blender.blender/files && printf '%s\n' '$LAUNCH_ARGS' > /data/user/0/org.blender.blender/files/blender_args.txt && cp /data/user/0/org.blender.blender/files/blender_args.txt /data/user/0/org.blender.blender/blender_args.txt && OWNER=\$(stat -c %u:%g /data/user/0/org.blender.blender) && chown -R \$OWNER /data/user/0/org.blender.blender/files /data/user/0/org.blender.blender/blender_args.txt && chmod 644 /data/user/0/org.blender.blender/files/blender_args.txt /data/user/0/org.blender.blender/blender_args.txt && restorecon -R /data/user/0/org.blender.blender/files /data/user/0/org.blender.blender/blender_args.txt; ls -laZ /data/user/0/org.blender.blender /data/user/0/org.blender.blender/files; cat /data/user/0/org.blender.blender/files/blender_args.txt" 2>&1 | tee out/args-write.txt || true
           adb shell "run-as org.blender.blender sh -c 'cat files/blender_args.txt; ls -la files'" 2>&1 | tee out/args-runas.txt || true
           adb logcat -c || true
           timeout 30 adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt || true
