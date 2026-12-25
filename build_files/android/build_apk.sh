@@ -70,7 +70,11 @@ fi
 echo "=== [$CONFIG] configure + build libblender.so ==="
 # The nested host_tools sub-build gets no toolchain file and would otherwise
 # fall back to the system default cc, which is below the minimum Blender takes.
-cmake -S . -B "$BUILD" -G Ninja \
+LAUNCHER_ARGS=()
+if command -v ccache >/dev/null 2>&1; then
+  LAUNCHER_ARGS=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+fi
+cmake -S . -B "$BUILD" -G Ninja "${LAUNCHER_ARGS[@]}" \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_TOOLCHAIN_FILE" \
   -DANDROID_ABI="$ANDROID_ABI" -DANDROID_PLATFORM="android-$ANDROID_API" \
   -DHOST_C_COMPILER="$ANDROID_HOST_CC" -DHOST_CXX_COMPILER="$ANDROID_HOST_CXX" \

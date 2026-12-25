@@ -101,7 +101,8 @@ inline VkMemoryRequirements get_image_memory_requirements(const VkImageCreateInf
   VKDevice &device = VKBackend::get().device;
   VkMemoryRequirements2 reqs_out = {.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2};
 
-  if (device.extensions_get().maintenance4) {
+  if (device.extensions_get().maintenance4 &&
+      device.functions.vkGetDeviceImageMemoryRequirementsKHR != nullptr) {
     VkDeviceImageMemoryRequirements reqs_info = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_IMAGE_MEMORY_REQUIREMENTS,
         .pNext = nullptr,

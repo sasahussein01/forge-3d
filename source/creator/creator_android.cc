@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <android/log.h>
 #include <unistd.h>
@@ -86,9 +87,60 @@ int main(int argc, char *argv[])
   const std::string argv0 = std::string(extract_dir) + "/blender";
   argv[0] = const_cast<char *>(argv0.c_str());
 
+  /* Forge3D: SDLActivity in the shipped APK does not forward intent extras, so
+   * honour the same blender_args.txt convention as the NativeActivity path.
+   * Candidates cover the Java files dir (when exported) and the extracted
+   * runtime layout (<files>/blender/<version>). */
+  std::vector<std::string> arg_storage;
+  if (const char *env_args = getenv("FORGE3D_ARGS")) {
+    std::string token;
+    for (const char *c = env_args;; c++) {
+      if (*c == ' ' || *c == '\t' || *c == '\0') {
+        if (!token.empty()) {
+          arg_storage.push_back(token);
+          token.clear();
+        }
+        if (*c == '\0') {
+          break;
+        }
+      }
+      else {
+        token += *c;
+      }
+    }
+  }
+  if (arg_storage.empty()) {
+    std::vector<std::string> candidates;
+    if (const char *files_dir = getenv("FORGE3D_FILES_DIR")) {
+      candidates.push_back(std::string(files_dir) + "/blender_args.txt");
+    }
+    candidates.push_back(std::string(extract_dir) + "/../../blender_args.txt");
+    candidates.push_back("/data/user/0/org.blender.blender/files/blender_args.txt");
+    for (const std::string &path : candidates) {
+      FILE *file = fopen(path.c_str(), "r");
+      if (file == nullptr) {
+        continue;
+      }
+      char token[512];
+      while (fscanf(file, "%511s", token) == 1) {
+        arg_storage.emplace_back(token);
+      }
+      fclose(file);
+      if (!arg_storage.empty()) {
+        printf("creator: %zu launch argument(s) from %s\n", arg_storage.size(), path.c_str());
+        break;
+      }
+    }
+  }
+  std::vector<const char *> final_argv(argv, argv + argc);
+  for (const std::string &arg : arg_storage) {
+    printf("creator: launch argument: %s\n", arg.c_str());
+    final_argv.push_back(arg.c_str());
+  }
+
   printf("creator: entering Blender main().\n");
 
-  return creator_main(argc, const_cast<const char **>(argv));
+  return creator_main(int(final_argv.size()), final_argv.data());
 }
 
 /** \} */

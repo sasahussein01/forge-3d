@@ -642,8 +642,12 @@ void VKBackend::detect_workarounds(VKDevice &device)
   VKWorkarounds workarounds;
   VKExtensions extensions;
 
-  if (G.debug & G_DEBUG_GPU_FORCE_WORKAROUNDS) {
-    CLOG_WARN(&LOG, "Forcing workarounds and disabling features and extensions");
+  const std::string device_name = device.physical_device_properties_get().deviceName;
+  const bool software_vulkan = device_name.find("SwiftShader") != std::string::npos ||
+                               device_name.find("llvmpipe") != std::string::npos ||
+                               device_name.find("lavapipe") != std::string::npos;
+  if ((G.debug & G_DEBUG_GPU_FORCE_WORKAROUNDS) || software_vulkan) {
+    CLOG_WARN(&LOG, "Forcing workarounds and disabling features and extensions (software_vulkan=%d device=%s)", int(software_vulkan), device_name.c_str());
 
     /* Force workarounds and disable extensions. */
     workarounds.not_aligned_pixel_formats = true;
@@ -864,6 +868,12 @@ void VKBackend::detect_workarounds(VKDevice &device)
   }
   if (device.functions.vkCmdSetLineStippleEXT == nullptr) {
     extensions.line_rasterization = false;
+  }
+  if (device.functions.vkGetDeviceImageMemoryRequirementsKHR == nullptr) {
+    extensions.maintenance4 = false;
+  }
+  if (device.functions.vkGetMemoryFdKHR == nullptr) {
+    extensions.external_memory = false;
   }
   CLOG_WARN(&LOG,
             "Forge3D device [%s] api [%u.%u] geometry_shaders=%d dynamic_rendering=%d "

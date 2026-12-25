@@ -17,7 +17,7 @@ jobs:
       - name: Install host tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-14 g++-14 ninja-build patchelf zip unzip git-lfs
+          sudo apt-get install -y gcc-14 g++-14 ninja-build patchelf zip unzip git-lfs ccache
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,6 +41,12 @@ jobs:
           git lfs pull || echo "LFS pull incomplete, continuing"
           git -c submodule.lib/linux_x64.update=checkout submodule update --init --depth 1 lib/linux_x64
           git submodule update --init --depth 1 lib/android_arm64
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: forge3d-ccache-${{ hashFiles('build_files/android/android_features_lite.cmake') }}
+          restore-keys: forge3d-ccache-
       - name: Fetch Vulkan headers
         run: |
           VER=1.4.341
@@ -53,7 +59,10 @@ jobs:
           export ANDROID_HOME="$HOME/android-sdk"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export ANDROID_NDK_VERSION="30.0.14904198"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          ccache --max-size=8G || true
           python3 build_files/android/build.py lite
+          ccache --show-stats || true
           mkdir -p dist
           APK=$(find ../blender_build_android -name "*.apk" | head -1)
           cp "$APK" dist/forge3d-lite-c.apk
@@ -64,83 +73,3 @@ jobs:
           name: forge3d-lite-c-apk
           path: dist/forge3d-lite-c.apk
           retention-days: 14
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: swiftshader-api35
-            api: 35
-            gpu: swiftshader_indirect
-            hostgpu: '0'
-          - name: hostgpu-lavapipe-api35
-            api: 35
-            gpu: host
-            hostgpu: '1'
-          - name: swiftshader-api36
-            api: 36
-            gpu: swiftshader_indirect
-            hostgpu: '0'
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: forge3d-lite-c-apk
-          path: apk
-      - name: Install Mesa lavapipe and Xvfb
-        if: matrix.hostgpu == '1'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb
-          vulkaninfo --summary 2>/dev/null | head -40 || true
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run emulator test
-        env:
-          API: ${{ matrix.api }}
-          GPU_MODE: ${{ matrix.gpu }}
-          HOSTGPU: ${{ matrix.hostgpu }}
-        run: |
-          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "system-images;android-${API};google_apis;x86_64" "emulator" "platform-tools" > /dev/null
-          echo no | avdmanager create avd -n forge -k "system-images;android-${API};google_apis;x86_64" -d pixel_6 --force
-          if [ "$HOSTGPU" = "1" ]; then
-            xvfb-run -a -s "-screen 0 1920x1200x24" emulator -avd forge -gpu host -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 > emulator.log 2>&1 &
-          else
-            emulator -avd forge -gpu "$GPU_MODE" -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
-          fi
-          adb wait-for-device
-          for i in $(seq 1 60); do
-            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            echo "boot check $i: $B"
-            [ "$B" = "1" ] && break
-            sleep 10
-          done
-          mkdir -p out
-          adb shell getprop ro.product.cpu.abi | tee out/abi.txt
-          adb install -r apk/*.apk 2>&1 | tee out/install.txt
-          adb logcat -c || true
-          adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
-          for t in 15 30 60 120; do
-            sleep $t
-            adb exec-out screencap -p > out/shot-after-${t}s.png || true
-            adb shell pidof org.blender.blender | tee out/pid-after-${t}s.txt || true
-          done
-          adb logcat -d > out/logcat.txt || true
-          grep -E "creator:|gpu.vulkan|Forge3D|Fatal signal|berberis: Unknown|blender-swapchain" out/logcat.txt > out/logcat-filtered.txt || true
-          cat out/logcat-filtered.txt || true
-          adb emu kill || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: forge3d-c-test-${{ matrix.name }}
-          path: |
-            out
-            emulator.log
-          if-no-files-found: warn

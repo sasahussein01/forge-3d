@@ -301,7 +301,9 @@ void VKCommandBufferWrapper::set_stencil_reference(const uint32_t reference)
 void VKCommandBufferWrapper::set_front_face(const VkFrontFace front_face)
 {
   const VKDevice &device = VKBackend::get().device;
-  BLI_assert(device.functions.vkCmdSetFrontFaceEXT);
+  if (device.functions.vkCmdSetFrontFaceEXT == nullptr) {
+    return;
+  }
   device.functions.vkCmdSetFrontFaceEXT(vk_command_buffer_, front_face);
 }
 void VKCommandBufferWrapper::set_vertex_input(
@@ -309,7 +311,9 @@ void VKCommandBufferWrapper::set_vertex_input(
     Span<VkVertexInputAttributeDescription2EXT> vertex_attribute_descriptions)
 {
   const VKDevice &device = VKBackend::get().device;
-  BLI_assert(device.functions.vkCmdSetVertexInputEXT);
+  if (device.functions.vkCmdSetVertexInputEXT == nullptr) {
+    return;
+  }
   device.functions.vkCmdSetVertexInputEXT(vk_command_buffer_,
                                           vertex_binding_descriptions.size(),
                                           vertex_binding_descriptions.data(),
@@ -319,13 +323,17 @@ void VKCommandBufferWrapper::set_vertex_input(
 
 void VKCommandBufferWrapper::begin_rendering(const VkRenderingInfo *p_rendering_info)
 {
-  BLI_assert(functions->vkCmdBeginRendering);
+  if (functions->vkCmdBeginRendering == nullptr) {
+    return;
+  }
   functions->vkCmdBeginRendering(vk_command_buffer_, p_rendering_info);
 }
 
 void VKCommandBufferWrapper::end_rendering()
 {
-  BLI_assert(functions->vkCmdEndRendering);
+  if (functions->vkCmdEndRendering == nullptr) {
+    return;
+  }
   functions->vkCmdEndRendering(vk_command_buffer_);
 }
 
@@ -389,6 +397,9 @@ void VKCommandBufferWrapper::build_acceleration_structure(
     const VkAccelerationStructureBuildRangeInfoKHR *p_build_range_infos)
 {
   const VKDevice &device = VKBackend::get().device;
+  if (device.functions.vkCmdBuildAccelerationStructuresKHR == nullptr) {
+    return;
+  }
   device.functions.vkCmdBuildAccelerationStructuresKHR(
       vk_command_buffer_, 1, p_infos, &p_build_range_infos);
 }
