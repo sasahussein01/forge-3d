@@ -4,7 +4,9 @@
 
 package org.blender.blender;
 
+import android.app.ActivityManager;
 import android.app.NativeActivity;
+import android.content.SharedPreferences;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -17,6 +19,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.system.Os;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.os.Environment;
 import android.provider.DocumentsContract;
@@ -27,6 +30,7 @@ import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -80,6 +84,10 @@ public class BlenderActivity extends NativeActivity {
      * log is opened as the first thing it does. */
     chooseLogPath();
     publishHardwareNames();
+    /* Forge 3D: first-run flag, previous-crash marker, display
+     * derived UI scale and device RAM for the phone startup
+     * script. Before super.onCreate like the rest. */
+    publishPhoneProfile();
     /* Also before super.onCreate: the native side reads it while building argv. */
     publishLaunchFile(getIntent());
     super.onCreate(state);
@@ -89,10 +97,76 @@ public class BlenderActivity extends NativeActivity {
      * 180 degree turn. Portrait stays excluded either way. */
     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     enterImmersive();
+    /* Sculpting and rendering are long, mostly touchless
+     * stretches; do not let the screen sleep mid-work. */
+    getWindow().addFlags(
+        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     requestAllFilesAccess();
 
     inputView = new InputView(this);
     addContentView(inputView, new ViewGroup.LayoutParams(1, 1));
+  }
+
+
+  /* Forge 3D phone profile for scripts/startup/forge3d_phone.py: first-run
+   * flag, previous-crash detection, a UI scale derived from the real
+   * display, and device RAM so the performance preset sizes itself.
+   * Everything is best-effort; a missing value just leaves the script on
+   * its defaults. */
+  private void publishPhoneProfile() {
+    try {
+      SharedPreferences prefs = getSharedPreferences("forge3d", MODE_PRIVATE);
+      boolean firstRun = !prefs.getBoolean("setup_done", false);
+      Os.setenv("FORGE3D_FIRST_RUN", firstRun ? "1" : "0", true);
+      if (firstRun) {
+        prefs.edit().putBoolean("setup_done", true).apply();
+      }
+
+      /* Session-alive marker: created here, deleted in onDestroy. If it is
+       * still present at the next launch the previous process died without
+       * a clean shutdown, and the startup script restores its autosaved
+       * session copy. */
+      File alive = new File(getFilesDir(), "forge3d_session_alive");
+      Os.setenv("FORGE3D_PREVIOUS_CRASH", alive.exists() ? "1" : "0", true);
+      try (FileOutputStream out = new FileOutputStream(alive)) {
+        out.write(1);
+      }
+      catch (Exception ignored) {
+      }
+
+      DisplayMetrics dm = getResources().getDisplayMetrics();
+      float smallestDp = Math.min(dm.widthPixels, dm.heightPixels) / dm.density;
+      /* Finger targets: phones get the largest scale, big tablets the
+       * smallest. The user can override it in the Forge setup dialog. */
+      double scale = smallestDp < 600 ? 1.45 : (smallestDp < 840 ? 1.35 : 1.25);
+      Os.setenv("FORGE3D_UI_SCALE", String.valueOf(scale), true);
+      Os.setenv("FORGE3D_SMALLEST_DP", String.valueOf((int)smallestDp), true);
+
+      ActivityManager am = (ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+      if (am != null) {
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(info);
+        Os.setenv("FORGE3D_RAM_MB",
+                  String.valueOf(info.totalMem / (1024L * 1024L)), true);
+        Os.setenv("FORGE3D_LOW_RAM", am.isLowRamDevice() ? "1" : "0", true);
+      }
+      Os.setenv("FORGE3D_FILES_DIR", getFilesDir().getAbsolutePath(), true);
+    }
+    catch (Exception ex) {
+      Log.w(TAG, "Forge 3D phone profile unavailable", ex);
+    }
+  }
+
+  @Override
+  protected void onDestroy() {
+    /* Clean shutdown: clear the session-alive marker so the next launch
+     * does not treat this exit as a crash. */
+    try {
+      new File(getFilesDir(), "forge3d_session_alive").delete();
+    }
+    catch (Exception ignored) {
+    }
+    super.onDestroy();
   }
 
   /* Scoped storage confines the app to its sandbox, but Blender opens and saves
@@ -203,10 +277,15 @@ public class BlenderActivity extends NativeActivity {
       return null;
     }
     String action = intent.getAction();
-    if (!Intent.ACTION_VIEW.equals(action) && !Intent.ACTION_EDIT.equals(action)) {
+    if (!Intent.ACTION_VIEW.equals(action) && !Intent.ACTION_EDIT.equals(action)
+        && !Intent.ACTION_SEND.equals(action)) {
       return null;
     }
     Uri uri = intent.getData();
+    if (uri == null && Intent.ACTION_SEND.equals(action)) {
+      /* Share sheets carry the file as a stream extra, not data. */
+      uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+    }
     if (uri == null) {
       return null;
     }

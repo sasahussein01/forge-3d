@@ -7,6 +7,10 @@
          system splash, the window behind it and the icon share one
          background. -->
     <color name="blender_background">#101114</color>
+    <!-- Forge 3D champagne-gold accent, shared with the in-app
+         theme in scripts/startup/forge3d_phone.py. -->
+    <color name="forge_gold">#C9A86B</color>
+    <color name="forge_surface">#1C1C21</color>
 
     <!--
       Without a theme the app inherits the platform default, whose window is
@@ -24,6 +28,11 @@
         <item name="android:windowSplashScreenBackground">@color/blender_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/blender_background</item>
+        <item name="android:statusBarColor">@color/blender_background</item>
+        <item name="android:navigationBarColor">@color/blender_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/forge_gold</item>
     </style>
 
 </resources>

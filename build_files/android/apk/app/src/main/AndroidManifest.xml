@@ -24,6 +24,8 @@
         android:allowBackup="true"
         android:extractNativeLibs="true"
         android:largeHeap="true"
+        android:supportsRtl="true"
+        android:resizeableActivity="true"
         android:theme="@style/Theme.Blender">
 
         <!-- BlenderActivity extends NativeActivity; loads libblender.so and
@@ -38,7 +40,8 @@
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|density|navigation|uiMode"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize|stateHidden">
             <meta-data android:name="android.app.lib_name" android:value="blender" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -85,6 +88,17 @@
                     android:mimeType="*/*" android:pathPrefix="/external_primary/file" />
                 <data android:scheme="content" android:host="media"
                     android:mimeType="*/*" android:pathPrefix="/external_primary/downloads" />
+            </intent-filter>
+
+            <!-- "Share to Forge 3D": a .blend sent from a file manager or
+                 chat app arrives as ACTION_SEND with EXTRA_STREAM, which
+                 resolveBlendPath() now unwraps like a VIEW. -->
+            <intent-filter android:label="Forge 3D">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-blender" />
+                <data android:mimeType="application/octet-stream"
+                    android:pathSuffix=".blend" />
             </intent-filter>
         </activity>
     </application>
