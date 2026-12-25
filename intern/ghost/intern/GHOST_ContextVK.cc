@@ -501,11 +501,7 @@ struct GHOST_InstanceVK {
         continue;
       }
 
-      if (
-#ifndef __APPLE__
-          !device_vk.features.features.geometryShader ||
-#endif
-          !device_vk.features.features.fragmentStoresAndAtomics ||
+      if (!device_vk.features.features.fragmentStoresAndAtomics ||
           !device_vk.features.features.imageCubeArray)
       {
         /* This list must agree with `missing_capabilities_get` in `vk_backend.cc`.
@@ -518,8 +514,7 @@ struct GHOST_InstanceVK {
          * Vulkan backend treats them as optional. shaderClipDistance and
          * dualSrcBlend are left out for the same reason, for Mali. */
         CLOG_WARN(&LOG,
-                  "Device [%s] skipped: missing one of geometry shaders, fragment stores and "
-                  "atomics, or image cube array.",
+                  "Device [%s] skipped: missing fragment stores and atomics or image cube array.",
                   device_vk.properties.properties.deviceName);
         continue;
       }
@@ -695,9 +690,9 @@ struct GHOST_InstanceVK {
     queue_create_infos.push_back(graphic_queue_create_info);
 
     VkPhysicalDeviceFeatures device_features = {};
-#ifndef __APPLE__
-    device_features.geometryShader = VK_TRUE;
-#endif
+    /* Only enable what the device has: requesting geometryShader on SwiftShader
+     * fails vkCreateDevice outright. The backend degrades without it. */
+    device_features.geometryShader = device.features.features.geometryShader;
     device_features.vertexPipelineStoresAndAtomics =
         device.features.features.vertexPipelineStoresAndAtomics;
     /* Optional on mobile GPUs; only enable when supported (else vkCreateDevice
@@ -712,7 +707,7 @@ struct GHOST_InstanceVK {
     device_features.dualSrcBlend = device.features.features.dualSrcBlend;
     device_features.imageCubeArray = VK_TRUE;
     device_features.multiDrawIndirect = device.features.features.multiDrawIndirect;
-    device_features.drawIndirectFirstInstance = VK_TRUE;
+    device_features.drawIndirectFirstInstance = device.features.features.drawIndirectFirstInstance;
     device_features.samplerAnisotropy = device.features.features.samplerAnisotropy;
     device_features.wideLines = device.features.features.wideLines;
 
@@ -955,6 +950,20 @@ struct GHOST_InstanceVK {
     }
 
     volkLoadDeviceTable(&device.functions, device.vk_device);
+    /* Alias core/KHR twins both ways; a null entry point called later is a jump
+     * to address 0, which is how the emulator build died on its first frame. */
+    if (device.functions.vkCmdBeginRendering == nullptr) {
+      device.functions.vkCmdBeginRendering = device.functions.vkCmdBeginRenderingKHR;
+    }
+    if (device.functions.vkCmdEndRendering == nullptr) {
+      device.functions.vkCmdEndRendering = device.functions.vkCmdEndRenderingKHR;
+    }
+    if (device.functions.vkCmdBeginRenderingKHR == nullptr) {
+      device.functions.vkCmdBeginRenderingKHR = device.functions.vkCmdBeginRendering;
+    }
+    if (device.functions.vkCmdEndRenderingKHR == nullptr) {
+      device.functions.vkCmdEndRenderingKHR = device.functions.vkCmdEndRendering;
+    }
     device.init_generic_queue();
     device.init_memory_allocator(vk_instance);
     return true;
