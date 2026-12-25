@@ -1,0 +1,253 @@
+name: Forge 3D arm64 A2 test
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: runner label
+        required: true
+        default: macos-14
+        type: choice
+        options: [macos-14, macos-15, macos-26, ubuntu-24.04-arm, ubuntu-22.04-arm, windows-11-arm]
+      gpu:
+        description: emulator gpu mode
+        required: true
+        default: host
+        type: choice
+        options: [host, swiftshader_indirect, angle_indirect, guest, auto]
+      api:
+        description: api level
+        required: true
+        default: "35"
+        type: choice
+        options: ["35", "34", "33"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: forge3d-fix-a
+      - name: Download Forge 3D lite v2 APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-apk
+          run-id: 51805821667
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Patch v2 APK with fixed dex
+        run: |
+          set -x
+          ls -lh apk forge3d-fix-a
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          cp forge3d-fix-a/classes.dex classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix-a/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-v2-fixed.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-v2-fixed.apk && echo SIGN_OK
+          ls -lh apk-fixed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-v2-fixed-apk-a2
+          path: apk-fixed/forge3d-lite-v2-fixed.apk
+          retention-days: 3
+  test:
+    needs: patch
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 115
+    steps:
+      - name: Host info
+        shell: bash
+        run: |
+          uname -a; echo "runner=${{ inputs.runner }} gpu=${{ inputs.gpu }} api=${{ inputs.api }}"
+          ls -l /dev/kvm 2>&1 || true
+          df -h . | tail -1 || true
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge3d-v2-fixed-apk-a2
+          path: apk-fixed
+      - name: Write test script
+        shell: bash
+        run: |
+          cat > test.sh <<'EOS'
+          set -x
+          mkdir -p out
+          echo "runner-gpu-api recorded in workflow inputs" > out/meta.txt
+          adb shell getprop ro.product.cpu.abi | tee out/abi.txt
+          adb shell getprop ro.build.version.sdk | tee out/sdk.txt
+          adb shell dumpsys SurfaceFlinger 2>/dev/null | head -40 > out/surfaceflinger.txt || true
+          adb install -r -d apk-fixed/forge3d-lite-v2-fixed.apk 2>&1 | tee out/install.txt
+          adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell pm grant org.blender.blender android.permission.POST_NOTIFICATIONS || true
+          adb shell settings put global window_animation_scale 0 || true
+          adb shell settings put global transition_animation_scale 0 || true
+          adb logcat -c || true
+          date +%s > out/launch-epoch.txt
+          adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
+          elapsed=0
+          for target in 10 20 30 45 60 90 120 180; do
+            sleep $((target-elapsed)); elapsed=$target
+            if [ "$target" = "20" ]; then adb shell input tap 360 640 || true; sleep 2; fi
+            adb exec-out screencap -p > out/shot-after-${target}s.png || true
+            if [ ! -s out/shot-after-${target}s.png ]; then adb shell screencap -p /sdcard/shot.png && adb pull /sdcard/shot.png out/shot-after-${target}s.png || true; fi
+            ls -lh out/shot-after-${target}s.png || true
+            adb shell pidof org.blender.blender > out/pid-after-${target}s.txt 2>&1 || true
+            echo "pid@${target}s: $(cat out/pid-after-${target}s.txt)"
+            adb shell dumpsys window windows 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > out/focus-after-${target}s.txt || true
+            cat out/focus-after-${target}s.txt || true
+            adb logcat -d 2>/dev/null | grep -iE "blender|vulkan|gpu\.|SDL|FATAL|SIGSEGV|creator:" | tail -60 > out/logtail-after-${target}s.txt || true
+            tail -20 out/logtail-after-${target}s.txt || true
+          done
+          adb logcat -d > out/logcat.txt || true
+          ls -lh out
+          EOS
+          chmod +x test.sh
+          ls -lh apk-fixed
+      - name: Run arm64 emulator (macOS)
+        if: contains(inputs.runner, 'macos')
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 8192M
+          emulator-options: -no-snapshot -no-window -gpu ${{ inputs.gpu }} -noaudio -no-boot-anim -camera-back none -accel on
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: bash test.sh
+      - name: Setup Java (ubuntu arm)
+        if: contains(inputs.runner, 'ubuntu')
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install SDK + Mesa lavapipe + run arm64 emulator (ubuntu arm)
+        if: contains(inputs.runner, 'ubuntu')
+        timeout-minutes: 105
+        env:
+          GPU_MODE: ${{ inputs.gpu }}
+          API_LEVEL: ${{ inputs.api }}
+        run: |
+          set +e
+          mkdir -p out
+          exec > >(tee out/ubuntu-step.log) 2>&1
+          set -x
+          uname -m; java -version; ls -l /dev/kvm; nproc; free -m
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb libpulse0 libnss3 libx11-6 libxcb1 libxkbcommon0 libdbus-1-3 libfontconfig1 libgl1 libegl1 unzip curl adb libasound2t64 libxkbfile1 || sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb unzip curl adb
+          vulkaninfo --summary 2>/dev/null | head -40 || true
+          ls /usr/share/vulkan/icd.d/ || true
+          which adb; adb version || true
+          export ANDROID_HOME=$HOME/android-sdk
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          curl -sL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d $ANDROID_HOME/cmdline-tools
+          mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH
+          yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null 2>&1 || true
+          sdkmanager --sdk_root=$ANDROID_HOME "system-images;android-${API_LEVEL};google_apis;arm64-v8a"; echo SYSIMG_EXIT=$?
+          BUILD=$(curl -sI "https://ci.android.com/builds/latest/branches/aosp-emu-master-dev/targets/emulator-linux_aarch64/view/BUILD_INFO" | grep -oiE "submitted/[0-9]+" | head -1 | cut -d/ -f2)
+          echo "emulator ci build=$BUILD"
+          curl -sL -o /tmp/emulator-aarch64.zip "https://ci.android.com/builds/submitted/${BUILD}/emulator-linux_aarch64/latest/sdk-repo-linux_aarch64-emulator-${BUILD}.zip"
+          ls -lh /tmp/emulator-aarch64.zip
+          unzip -q /tmp/emulator-aarch64.zip -d $ANDROID_HOME
+          chmod +x $ANDROID_HOME/emulator/emulator $ANDROID_HOME/emulator/qemu/linux-aarch64/qemu-system-aarch64* 2>/dev/null || true
+          curl -s 'https://chromium.googlesource.com/android_tools/+/refs/heads/main/sdk/emulator/package.xml?format=TEXT' | base64 -d > $ANDROID_HOME/emulator/package.xml || true
+          $ANDROID_HOME/emulator/emulator -version || true
+          $ANDROID_HOME/emulator/emulator -accel-check || true
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME
+          echo no | avdmanager create avd -n forge -k "system-images;android-${API_LEVEL};google_apis;arm64-v8a" -d pixel_6 --force
+          CFG=$ANDROID_AVD_HOME/forge.avd/config.ini
+          sed -i 's/^hw.lcd.width=.*/hw.lcd.width=720/; s/^hw.lcd.height=.*/hw.lcd.height=1280/; s/^hw.ramSize=.*/hw.ramSize=3072/; s/^hw.cpu.ncore=.*/hw.cpu.ncore=4/' $CFG || true
+          grep -E "hw.lcd|hw.ramSize|hw.cpu|image.sysdir|abi.type" $CFG || true
+          (vulkaninfo --summary > out/host-vulkaninfo.txt 2>&1 || true)
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
+          echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES"
+          xvfb-run -a -s "-screen 0 1280x800x24" emulator -avd forge -gpu $GPU_MODE -accel off -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device || true
+          BOOTED=0
+          for i in $(seq 1 220); do
+            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: $B $(date -u +%H:%M:%S)"
+            if [ "$B" = "1" ]; then BOOTED=1; break; fi
+            sleep 15
+          done
+          echo "BOOTED=$BOOTED" | tee out/booted.txt
+          tail -100 emulator.log || true
+          if [ "$BOOTED" = "1" ]; then bash test.sh || true; else adb exec-out screencap -p > out/shot-boot-timeout.png || true; adb logcat -d > out/logcat.txt || true; fi
+          adb emu kill || true
+      - name: Run arm64 emulator (windows arm, manual)
+        if: contains(inputs.runner, 'windows')
+        timeout-minutes: 100
+        shell: pwsh
+        env:
+          GPU_MODE: ${{ inputs.gpu }}
+          API_LEVEL: ${{ inputs.api }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Start-Transcript -Path out/windows-step.log -Force
+          java -version
+          $env:ANDROID_HOME = "$env:USERPROFILE\android-sdk"
+          New-Item -ItemType Directory -Force "$env:ANDROID_HOME\cmdline-tools" | Out-Null
+          curl.exe -sL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip
+          Expand-Archive -Force cmdtools.zip -DestinationPath "$env:ANDROID_HOME\cmdline-tools"
+          Move-Item -Force "$env:ANDROID_HOME\cmdline-tools\cmdline-tools" "$env:ANDROID_HOME\cmdline-tools\latest"
+          $sdk = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
+          $avd = "$env:ANDROID_HOME\cmdline-tools\latest\bin\avdmanager.bat"
+          1..20 | ForEach-Object { "y" } | & $sdk --sdk_root=$env:ANDROID_HOME --licenses | Out-Null
+          & $sdk --sdk_root=$env:ANDROID_HOME "platform-tools" "emulator" "system-images;android-$env:API_LEVEL;google_apis;arm64-v8a"
+          Write-Host "SDKMANAGER_EXIT=$LASTEXITCODE"
+          Get-ChildItem "$env:ANDROID_HOME\emulator" | Select-Object -First 20 Name
+          & "$env:ANDROID_HOME\emulator\emulator.exe" -version
+          & "$env:ANDROID_HOME\emulator\emulator.exe" -accel-check
+          $env:ANDROID_AVD_HOME = "$env:USERPROFILE\.android\avd"
+          New-Item -ItemType Directory -Force $env:ANDROID_AVD_HOME | Out-Null
+          "no" | & $avd create avd -n forge -k "system-images;android-$env:API_LEVEL;google_apis;arm64-v8a" -d pixel_6 --force
+          $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+          $emu = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList "-avd forge -gpu $env:GPU_MODE -accel off -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics" -RedirectStandardOutput emulator.log -RedirectStandardError emulator-err.log -PassThru -NoNewWindow
+          Write-Host "emulator pid $($emu.Id)"
+          $booted = $false
+          for ($i=1; $i -le 160; $i++) {
+            Start-Sleep -Seconds 15
+            $b = (& $adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
+            Write-Host "boot check $i : $b"
+            if ($b -eq "1") { $booted = $true; break }
+            if ($emu.HasExited) { Write-Host "emulator exited $($emu.ExitCode)"; break }
+          }
+          "BOOTED=$booted" | Out-File out\booted.txt
+          Get-Content emulator.log -Tail 100 -ErrorAction SilentlyContinue
+          Get-Content emulator-err.log -Tail 50 -ErrorAction SilentlyContinue
+          if ($booted) {
+            $env:PATH = "$env:ANDROID_HOME\platform-tools;$env:PATH"
+            bash test.sh
+          } else {
+            & $adb exec-out screencap -p > out\shot-boot-timeout.png
+            & $adb logcat -d > out\logcat.txt
+          }
+          & $adb emu kill
+          Stop-Transcript
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-arm64-a2-${{ inputs.runner }}-${{ inputs.gpu }}-api${{ inputs.api }}
+          path: |
+            out
+            emulator.log
+            emulator-err.log
+          if-no-files-found: warn
