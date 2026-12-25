@@ -121,12 +121,12 @@ jobs:
           timeout 20 adb shell pidof org.blender.blender | tee out/pid.txt || true
           sleep 30; shot shot-75s-home
           # tap lower-center (dialog OK / Continue area), then capture workspace
-          adb shell input tap 1200 980 || true
+          adb shell input tap 1750 965 || true
           sleep 8; shot shot-after-tap1
-          adb shell input tap 1200 540 || true
+          adb shell input tap 1200 300 || true
           sleep 8; shot shot-after-tap2
           # tap right edge middle (Forge N-panel tab area)
-          adb shell input tap 2330 540 || true
+          adb shell input tap 2360 350 || true
           sleep 8; shot shot-after-tap3
           sleep 30; shot shot-final
           timeout 20 adb shell pidof org.blender.blender | tee out/pid-final.txt || true
