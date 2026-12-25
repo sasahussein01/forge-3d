@@ -170,12 +170,12 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
 
   vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
 
-#ifndef __APPLE__
-  /* Features currently not supported by Mesa KosmicKrisp. */
-  if (features.features.geometryShader == VK_FALSE) {
-    missing_capabilities.append("geometry shaders");
-  }
-#endif
+  /* geometryShader is not a hard requirement. SwiftShader (the Android emulator's
+   * software Vulkan device) and some mobile GPUs lack it, and rejecting the device
+   * here left no usable GPU at all and crashed during context creation. The backend
+   * degrades instead: GCaps.geometry_shader_support reports the real feature, the
+   * vertex-to-geometry workaround injection is skipped, and shaders with a genuine
+   * geometry stage are not compiled (see vk_shader.cc). */
   /* multiViewport, logicOp and provoking-vertex are not hard requirements: the
    * backend already treats logic_ops as optional, the framebuffer falls back to a
    * single viewport, and provoking vertex only affects the flat-shading vertex
@@ -660,6 +660,11 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.multi_draw_indirect = false;
     extensions.provoking_vertex = false;
     extensions.spirv_1_4 = false;
+    extensions.geometry_shaders =
+        device.physical_device_features_get().geometryShader == VK_TRUE;
+    if (device.functions.vkCmdBeginRendering == nullptr) {
+      extensions.dynamic_rendering = false;
+    }
     GCaps.ray_query_support = false;
     GCaps.stencil_export_support = false;
     GCaps.texture_pool_workaround = true;
@@ -837,6 +842,45 @@ void VKBackend::detect_workarounds(VKDevice &device)
 #ifdef __APPLE__
   extensions.extended_dynamic_state = false;
 #endif
+
+  extensions.geometry_shaders = device.physical_device_features_get().geometryShader == VK_TRUE;
+
+  /* An advertised extension is not proof its entry points loaded. Under ARM
+   * translation on the Android emulator (berberis) vkGetDeviceProcAddr returns
+   * null for functions its thunk table does not know, and calling through that
+   * null pointer is a jump to address 0 on the first frame. Only use an
+   * optional path when the function it calls actually resolved. */
+  if (device.functions.vkCmdBeginRendering == nullptr) {
+    extensions.dynamic_rendering = false;
+  }
+  if (device.functions.vkCmdSetFrontFaceEXT == nullptr) {
+    extensions.extended_dynamic_state = false;
+  }
+  if (device.functions.vkCmdSetVertexInputEXT == nullptr) {
+    extensions.vertex_input_dynamic_state = false;
+  }
+  if (device.functions.vkCmdSetRenderingAttachmentLocationsKHR == nullptr) {
+    extensions.dynamic_rendering_local_read = false;
+  }
+  if (device.functions.vkCmdSetLineStippleEXT == nullptr) {
+    extensions.line_rasterization = false;
+  }
+  CLOG_WARN(&LOG,
+            "Forge3D device [%s] api [%u.%u] geometry_shaders=%d dynamic_rendering=%d "
+            "extended_dynamic_state=%d vertex_input_dynamic_state=%d local_read=%d "
+            "line_rasterization=%d begin_rendering=%p set_front_face=%p set_vertex_input=%p",
+            device.physical_device_properties_get().deviceName,
+            VK_API_VERSION_MAJOR(device.physical_device_properties_get().apiVersion),
+            VK_API_VERSION_MINOR(device.physical_device_properties_get().apiVersion),
+            int(extensions.geometry_shaders),
+            int(extensions.dynamic_rendering),
+            int(extensions.extended_dynamic_state),
+            int(extensions.vertex_input_dynamic_state),
+            int(extensions.dynamic_rendering_local_read),
+            int(extensions.line_rasterization),
+            reinterpret_cast<void *>(device.functions.vkCmdBeginRendering),
+            reinterpret_cast<void *>(device.functions.vkCmdSetFrontFaceEXT),
+            reinterpret_cast<void *>(device.functions.vkCmdSetVertexInputEXT));
 
   device.workarounds_ = workarounds;
   device.extensions_ = extensions;
@@ -1129,7 +1173,7 @@ void VKBackend::capabilities_init(VKDevice &device)
 
   /* Reset all capabilities from previous context. */
   GCaps = {};
-  GCaps.geometry_shader_support = true;
+  GCaps.geometry_shader_support = device.physical_device_features_get().geometryShader == VK_TRUE;
   GCaps.stencil_export_support = device.supports_extension(
       VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
   GCaps.vertex_pipeline_stores_and_atomics_support =
