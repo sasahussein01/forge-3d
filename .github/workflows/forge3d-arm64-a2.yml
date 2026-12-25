@@ -135,13 +135,13 @@ jobs:
           emulator-boot-timeout: 1800
           script: bash test.sh
       - name: Setup Java (ubuntu arm)
-        if: contains(inputs.runner, 'ubuntu-')
+        if: startsWith(inputs.runner, 'ubuntu-2')
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - name: Install SDK + Mesa lavapipe + run arm64 emulator (ubuntu arm)
-        if: contains(inputs.runner, 'ubuntu-')
+        if: startsWith(inputs.runner, 'ubuntu-2')
         timeout-minutes: 105
         env:
           GPU_MODE: ${{ inputs.gpu }}
