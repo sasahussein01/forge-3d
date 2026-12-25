@@ -132,7 +132,7 @@ jobs:
           disk-size: 8192M
           emulator-options: -no-snapshot -no-window -gpu ${{ inputs.gpu }} -noaudio -no-boot-anim -camera-back none -accel on
           disable-animations: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           script: bash test.sh
       - name: Setup Java (ubuntu arm)
         if: contains(inputs.runner, 'ubuntu-')
