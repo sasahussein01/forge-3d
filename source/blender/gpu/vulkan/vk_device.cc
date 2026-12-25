@@ -194,6 +194,26 @@ void VKDevice::init(GHOST_IContext *ghost_context)
   VK_ALIAS_CORE_KHR(vkCmdBeginRendering);
   VK_ALIAS_CORE_KHR(vkCmdEndRendering);
 #undef VK_ALIAS_CORE_KHR
+  /* And the other way: some loaders resolve only the core name. */
+  if (functions.vkCmdBeginRenderingKHR == nullptr) {
+    functions.vkCmdBeginRenderingKHR = functions.vkCmdBeginRendering;
+  }
+  if (functions.vkCmdEndRenderingKHR == nullptr) {
+    functions.vkCmdEndRenderingKHR = functions.vkCmdEndRendering;
+  }
+  CLOG_WARN(&LOG,
+            "Forge3D entry points begin_rendering=%p end_rendering=%p "
+            "bind_descriptor_sets=%p push_constants=%p queue_submit=%p wait_semaphores=%p "
+            "set_front_face_ext=%p set_vertex_input_ext=%p local_read_locations=%p",
+            reinterpret_cast<void *>(functions.vkCmdBeginRendering),
+            reinterpret_cast<void *>(functions.vkCmdEndRendering),
+            reinterpret_cast<void *>(functions.vkCmdBindDescriptorSets),
+            reinterpret_cast<void *>(functions.vkCmdPushConstants),
+            reinterpret_cast<void *>(functions.vkQueueSubmit),
+            reinterpret_cast<void *>(functions.vkWaitSemaphores),
+            reinterpret_cast<void *>(functions.vkCmdSetFrontFaceEXT),
+            reinterpret_cast<void *>(functions.vkCmdSetVertexInputEXT),
+            reinterpret_cast<void *>(functions.vkCmdSetRenderingAttachmentLocationsKHR));
 
   init_physical_device_extensions();
   init_physical_device_properties();
