@@ -1,0 +1,70 @@
+name: Forge 3D UI interaction screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: Run id containing forge3d-lite-c-patched-apk artifact
+        required: true
+        default: '51857839225'
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-c-patched-apk
+          path: apk
+          run-id: ${{ inputs.apk_run_id }}
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator UI interaction
+        run: |
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools" > /dev/null
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          emulator -avd forge -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 60); do B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 5; done
+          mkdir -p out
+          adb install -r apk/*.apk 2>&1 | tee out/install.txt
+          adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
+          adb shell settings put system accelerometer_rotation 0 || true
+          adb shell settings put system user_rotation 1 || true
+          adb logcat -c || true
+          adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt
+          sleep 50
+          adb exec-out screencap -p > out/ui-01-first-run.png || true
+          adb shell input tap 775 640 || true
+          sleep 8
+          adb exec-out screencap -p > out/ui-02-after-phone-ok.png || true
+          adb shell input tap 1265 875 || true
+          sleep 8
+          adb exec-out screencap -p > out/ui-03-after-continue.png || true
+          adb shell input tap 1955 650 || true
+          sleep 8
+          adb exec-out screencap -p > out/ui-04-forge-tab.png || true
+          adb shell input swipe 1955 800 1955 300 400 || true
+          sleep 5
+          adb exec-out screencap -p > out/ui-05-forge-tab-scroll.png || true
+          adb shell pidof org.blender.blender | tee out/pid.txt || true
+          adb shell dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|mResumedActivity' > out/focus.txt || true
+          adb logcat -d > out/logcat.txt || true
+          grep -E "creator:|Forge3D|Forcing workarounds|blender-swapchain|Fatal signal|forge3d" out/logcat.txt > out/logcat-filtered.txt || true
+          cat out/pid.txt out/focus.txt out/logcat-filtered.txt || true
+          adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge3d-ui-interaction
+          path: |
+            out
+            emulator.log
+          if-no-files-found: warn
