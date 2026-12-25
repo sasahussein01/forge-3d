@@ -121,6 +121,10 @@ jobs:
           timeout 20 adb shell pidof org.blender.blender | tee out/pid.txt || true
           sleep 30; shot shot-75s-home
           # tap lower-center (dialog OK / Continue area), then capture workspace
+          adb shell input tap 420 385 || true
+          sleep 5; shot shot-template-tap
+          adb shell input keyevent 66 || true
+          sleep 3
           adb shell input tap 1440 910 || true
           sleep 8; shot shot-after-tap1
           adb shell input tap 1200 300 || true
