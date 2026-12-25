@@ -207,24 +207,83 @@ jobs:
           $ErrorActionPreference = "Continue"
           New-Item -ItemType Directory -Force out | Out-Null
           Start-Transcript -Path out/windows-step.log -Force
-          java -version
           $env:ANDROID_HOME = "$env:USERPROFILE\android-sdk"
-          New-Item -ItemType Directory -Force "$env:ANDROID_HOME\cmdline-tools" | Out-Null
-          curl.exe -sL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip
-          Expand-Archive -Force cmdtools.zip -DestinationPath "$env:ANDROID_HOME\cmdline-tools"
-          Move-Item -Force "$env:ANDROID_HOME\cmdline-tools\cmdline-tools" "$env:ANDROID_HOME\cmdline-tools\latest"
-          $sdk = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
-          $avd = "$env:ANDROID_HOME\cmdline-tools\latest\bin\avdmanager.bat"
-          1..20 | ForEach-Object { "y" } | & $sdk --sdk_root=$env:ANDROID_HOME --licenses | Out-Null
-          & $sdk --sdk_root=$env:ANDROID_HOME "platform-tools" "emulator" "system-images;android-$env:API_LEVEL;google_apis;arm64-v8a"
-          Write-Host "SDKMANAGER_EXIT=$LASTEXITCODE"
-          Get-ChildItem "$env:ANDROID_HOME\emulator" | Select-Object -First 20 Name
+          New-Item -ItemType Directory -Force $env:ANDROID_HOME | Out-Null
+          curl.exe -sL -o emulator.zip https://dl.google.com/android/repository/emulator_windows_aarch64-17269585.zip
+          curl.exe -sL -o platform-tools.zip https://dl.google.com/android/repository/platform-tools-latest-windows.zip
+          $img = switch ($env:API_LEVEL) { "35" {"arm64-v8a-35_r09.zip"} "34" {"arm64-v8a-34_r14.zip"} "33" {"arm64-v8a-33_r17.zip"} }
+          curl.exe -sL -o sysimg.zip "https://dl.google.com/android/repository/sys-img/google_apis/$img"
+          Get-ChildItem *.zip | Select-Object Name,Length
+          Expand-Archive -Force emulator.zip -DestinationPath $env:ANDROID_HOME
+          Expand-Archive -Force platform-tools.zip -DestinationPath $env:ANDROID_HOME
+          $sysdir = "$env:ANDROID_HOME\system-images\android-$env:API_LEVEL\google_apis"
+          New-Item -ItemType Directory -Force $sysdir | Out-Null
+          Expand-Archive -Force sysimg.zip -DestinationPath $sysdir
+          Get-ChildItem $env:ANDROID_HOME | Select-Object Name
+          Get-ChildItem "$sysdir\arm64-v8a" | Select-Object -First 20 Name
           & "$env:ANDROID_HOME\emulator\emulator.exe" -version
           & "$env:ANDROID_HOME\emulator\emulator.exe" -accel-check
           $env:ANDROID_AVD_HOME = "$env:USERPROFILE\.android\avd"
-          New-Item -ItemType Directory -Force $env:ANDROID_AVD_HOME | Out-Null
-          "no" | & $avd create avd -n forge -k "system-images;android-$env:API_LEVEL;google_apis;arm64-v8a" -d pixel_6 --force
+          $avddir = "$env:ANDROID_AVD_HOME\forge.avd"
+          New-Item -ItemType Directory -Force $avddir | Out-Null
+          $syspath = "system-images\android-$env:API_LEVEL\google_apis\arm64-v8a\"
+          @"
+          avd.ini.encoding=UTF-8
+          path=$avddir
+          path.rel=avd\forge.avd
+          target=android-$env:API_LEVEL
+          "@ | Out-File -Encoding ascii "$env:ANDROID_AVD_HOME\forge.ini"
+          @"
+          AvdId=forge
+          PlayStore.enabled=false
+          abi.type=arm64-v8a
+          avd.ini.displayname=forge
+          avd.ini.encoding=UTF-8
+          disk.dataPartition.size=8192M
+          fastboot.chosenSnapshotFile=
+          fastboot.forceChosenSnapshotBoot=no
+          fastboot.forceColdBoot=yes
+          fastboot.forceFastBoot=no
+          hw.accelerometer=yes
+          hw.arc=false
+          hw.audioInput=yes
+          hw.battery=yes
+          hw.camera.back=none
+          hw.camera.front=none
+          hw.cpu.arch=arm64
+          hw.cpu.ncore=4
+          hw.dPad=no
+          hw.device.hash2=MD5:00000000000000000000000000000000
+          hw.device.manufacturer=Google
+          hw.device.name=pixel_6
+          hw.gps=yes
+          hw.gpu.enabled=yes
+          hw.gpu.mode=auto
+          hw.initialOrientation=portrait
+          hw.keyboard=no
+          hw.lcd.density=320
+          hw.lcd.height=1280
+          hw.lcd.width=720
+          hw.mainKeys=no
+          hw.ramSize=3072
+          hw.sdCard=no
+          hw.sensors.orientation=yes
+          hw.sensors.proximity=yes
+          hw.trackBall=no
+          image.sysdir.1=$syspath
+          runtime.network.latency=none
+          runtime.network.speed=full
+          showDeviceFrame=no
+          skin.dynamic=yes
+          skin.name=720x1280
+          skin.path=_no_skin
+          tag.display=Google APIs
+          tag.id=google_apis
+          vm.heapSize=512
+          "@ | Out-File -Encoding ascii "$avddir\config.ini"
+          Get-Content "$avddir\config.ini"
           $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+          & $adb version
           $emu = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList "-avd forge -gpu $env:GPU_MODE -accel ${{ inputs.accel }} -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics" -RedirectStandardOutput emulator.log -RedirectStandardError emulator-err.log -PassThru -NoNewWindow
           Write-Host "emulator pid $($emu.Id)"
           $booted = $false
@@ -247,7 +306,6 @@ jobs:
           }
           & $adb emu kill
           Stop-Transcript
-
       - name: Run arm64 emulator TCG (ubuntu x86_64)
         if: inputs.runner == 'ubuntu-latest'
         timeout-minutes: 105
