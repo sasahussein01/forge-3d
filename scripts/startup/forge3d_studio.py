@@ -1,0 +1,511 @@
+# Forge 3D Studio v4 — phone-first workspace redesign
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
+Forge Studio، قوالب وموديلات بنقرة، بلا قوائم سطح مكتب صغيرة.
+
+Defensive: every step is isolated; a failure never blocks startup.
+Loads after forge3d_phone.py / forge3d_stage_d.py (alphabetical) and
+reuses their operators (forge3d.template / material / lighting /
+model_action / sculpt_tool / shortcut / export_one_tap ...).
+"""
+
+import os
+
+import bpy
+from bpy.app.handlers import persistent
+from bpy.types import Operator, Panel
+
+bl_info = {
+    "name": "Forge 3D Studio (phone-first UI)",
+    "author": "Forge 3D",
+    "version": (4, 0, 0),
+    "blender": (4, 2, 0),
+    "category": "3D View",
+    "description": "Phone-first workspace: huge touch toolbar, home "
+                   "screen, one-tap templates/models, calm dark gold.",
+}
+
+GOLD = (0.79, 0.66, 0.42)
+_done = {"reshaped": False, "home_shown": False}
+
+
+def _set(obj, attr, value):
+    if obj is None or not hasattr(obj, attr):
+        return False
+    try:
+        setattr(obj, attr, value)
+        return True
+    except Exception:
+        return False
+
+
+# ------------------------------------------------------------------ prefs
+def apply_big_ui():
+    prefs = bpy.context.preferences
+    view = prefs.view
+    _set(view, "ui_scale", 1.45)
+    _set(view, "ui_line_width", "THICK")
+    _set(view, "show_splash", False)
+    _set(view, "show_tooltips", True)
+    # Bigger fonts everywhere (widget text, labels, titles, tooltips).
+    try:
+        style = prefs.ui_styles[0]
+        for group, points in (("widget", 15), ("widget_label", 15),
+                              ("panel_title", 17), ("tooltip", 14)):
+            item = getattr(style, group, None)
+            if item is not None:
+                _set(item, "points", points)
+                _set(item, "shadow", 0)
+    except Exception as exc:
+        print("Forge Studio: font scale skipped:", exc)
+
+
+# ------------------------------------------------------------- workspaces
+_KEEP = ("Layout", "Modeling", "Sculpting", "Shading", "Animation",
+         "Rendering")
+
+
+def tidy_workspaces():
+    try:
+        for ws in list(bpy.data.workspaces):
+            if ws.name not in _KEEP and len(bpy.data.workspaces) > 1:
+                try:
+                    bpy.data.workspaces.remove(ws)
+                except Exception:
+                    pass
+        layout = bpy.data.workspaces.get("Layout")
+        if layout is not None:
+            layout.name = "Forge Studio"
+            bpy.context.window.workspace = layout
+    except Exception as exc:
+        print("Forge Studio: workspaces skipped:", exc)
+
+
+# ------------------------------------------------------------ screen shape
+def _close_area(screen, drop_type):
+    """Close an area so the viewport grows (area_join fails on T-junctions)."""
+    drop = next((a for a in screen.areas if a.type == drop_type), None)
+    if drop is None:
+        return False
+    try:
+        win = bpy.context.window
+        with bpy.context.temp_override(window=win, screen=screen, area=drop):
+            bpy.ops.screen.area_close()
+        return True
+    except Exception as exc:
+        print("Forge Studio: area_close %s skipped: %s" % (drop_type, exc))
+        return False
+
+
+def reshape_screen():
+    screen = bpy.context.screen
+    if screen is None:
+        return
+    # Phone layout: viewport + one properties column. Drop the timeline
+    # and outliner (desktop clutter); Forge panels live in the N-panel.
+    _close_area(screen, "DOPESHEET_EDITOR")
+    _close_area(screen, "OUTLINER")
+    for area in screen.areas:
+        space = area.spaces.active
+        if area.type == "VIEW_3D":
+            _set(space, "show_region_toolbar", False)   # tiny desktop tools
+            _set(space, "show_region_header", False)    # mode/menu header
+            _set(space, "show_region_tool_header", True)  # our big toolbar
+            _set(space, "show_region_ui", True)         # Forge N-panels
+            _set(space, "show_gizmo", True)
+            _set(space, "show_gizmo_navigate", True)
+            _set(space, "show_gizmo_tool", True)
+            try:
+                space.shading.type = "MATERIAL"
+                space.shading.use_scene_lights = True
+                space.shading.use_scene_world = True
+            except Exception:
+                pass
+            overlay = getattr(space, "overlay", None)
+            _set(overlay, "show_stats", False)
+            _set(overlay, "show_text", False)
+            _set(overlay, "show_floor", True)
+            _set(overlay, "show_axis_x", True)
+            _set(overlay, "show_axis_y", True)
+            _set(overlay, "show_cursor", False)
+        elif area.type == "PROPERTIES":
+            _set(space, "show_region_header", True)
+
+
+# ------------------------------------------------------------- starter scene
+def starter_scene():
+    """Only for the untouched default file: a calm gold hero scene."""
+    if bpy.data.filepath:
+        return
+    names = {o.name for o in bpy.data.objects}
+    if names != {"Cube", "Camera", "Light"}:
+        return
+    try:
+        cube = bpy.data.objects["Cube"]
+        cube.name = "Forge Cube"
+        cube.scale = (1.0, 1.0, 1.0)
+        cube.rotation_euler = (0.0, 0.0, 0.6)
+        bevel = cube.modifiers.new("ForgeBevel", "BEVEL")
+        bevel.width = 0.08
+        bevel.segments = 4
+        mat = bpy.data.materials.new("Forge Gold")
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        if bsdf is not None:
+            bsdf.inputs["Base Color"].default_value = (*GOLD, 1.0)
+            bsdf.inputs["Metallic"].default_value = 1.0
+            bsdf.inputs["Roughness"].default_value = 0.3
+        cube.data.materials.append(mat)
+        # Dark ground disc + soft area light for an elegant first frame.
+        bpy.ops.mesh.primitive_circle_add(radius=6, fill_type="NGON",
+                                          location=(0, 0, -1.02))
+        ground = bpy.context.active_object
+        ground.name = "Forge Ground"
+        gmat = bpy.data.materials.new("Forge Ground Mat")
+        gmat.use_nodes = True
+        gbsdf = gmat.node_tree.nodes.get("Principled BSDF")
+        if gbsdf is not None:
+            gbsdf.inputs["Base Color"].default_value = (0.05, 0.05, 0.06, 1)
+            gbsdf.inputs["Roughness"].default_value = 0.9
+        ground.data.materials.append(gmat)
+        light = bpy.data.objects["Light"]
+        light.data.type = "AREA"
+        light.data.energy = 800
+        light.data.size = 4
+        light.location = (4, -3, 6)
+        world = bpy.context.scene.world
+        if world is not None:
+            world.use_nodes = True
+            bg = world.node_tree.nodes.get("Background")
+            if bg is not None:
+                bg.inputs[0].default_value = (0.02, 0.02, 0.025, 1)
+                bg.inputs[1].default_value = 0.6
+        bpy.context.view_layer.objects.active = cube
+        cube.select_set(True)
+        ground.select_set(False)
+    except Exception as exc:
+        print("Forge Studio: starter scene skipped:", exc)
+
+
+# ---------------------------------------------------------------- operators
+class FORGE3D_OT_home(Operator):
+    """شاشة بداية Forge Studio بأزرار ضخمة"""
+    bl_idname = "forge3d.home"
+    bl_label = "Forge Studio — ابدأ من هنا"
+    bl_options = {"REGISTER"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=1050)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text="Forge 3D Studio — صمّم من هاتفك",
+                     icon="MESH_CUBE")
+        layout.label(text="اختر قالبًا جاهزًا أو أضف شكلًا وابدأ فورًا")
+        layout.separator()
+        layout.label(text="قوالب مشاهد جاهزة — نقرة واحدة", icon="SCENE_DATA")
+        grid = layout.grid_flow(row_major=True, columns=3, align=True)
+        grid.scale_y = 2.6
+        for kind, label, icon in (
+                ("PRODUCT", "منتج", "PACKAGE"),
+                ("ROOM", "غرفة", "HOME"),
+                ("ISLAND", "جزيرة", "WORLD"),
+                ("CHARACTER", "شخصية", "ARMATURE_DATA"),
+                ("CAR", "سيارة", "AUTO"),
+                ("LOGO", "شعار", "FONT_DATA")):
+            grid.operator("forge3d.template", text=label,
+                          icon=icon).kind = kind
+        layout.separator()
+        layout.label(text="أضف شكلًا", icon="ADD")
+        grid = layout.grid_flow(row_major=True, columns=3, align=True)
+        grid.scale_y = 2.6
+        for action, label, icon in (
+                ("ADD_CUBE", "مكعب", "MESH_CUBE"),
+                ("ADD_SPHERE", "كرة", "MESH_UVSPHERE"),
+                ("ADD_CYLINDER", "أسطوانة", "MESH_CYLINDER"),
+                ("ADD_CONE", "مخروط", "MESH_CONE"),
+                ("ADD_TORUS", "حلقة", "MESH_TORUS"),
+                ("ADD_PLANE", "سطح", "MESH_PLANE")):
+            grid.operator("forge3d.model_action", text=label,
+                          icon=icon).action = action
+        layout.separator()
+        row = layout.row(align=True)
+        row.scale_y = 2.4
+        row.operator("wm.open_mainfile", text="فتح مشروع",
+                     icon="FILE_FOLDER")
+        row.operator("forge3d.help_ar", text="تعليمات عربية",
+                     icon="HELP")
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+
+class FORGE3D_OT_mode(Operator):
+    bl_idname = "forge3d.studio_mode"
+    bl_label = "وضع العمل"
+    mode: bpy.props.EnumProperty(items=[
+        ("OBJECT", "مجسّم", ""), ("EDIT", "تحرير", ""),
+        ("SCULPT", "نحت", "")])
+
+    def execute(self, context):
+        try:
+            bpy.ops.object.mode_set(mode=self.mode)
+        except Exception as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+# ------------------------------------------------------------- big toolbar
+def _draw_big_toolbar(self, context):
+    layout = self.layout
+    row = layout.row(align=True)
+    row.scale_y = 2.1
+    row.scale_x = 1.35
+    row.operator("forge3d.home", text="الرئيسية", icon="HOME")
+    row.operator("forge3d.model_action", text="إضافة",
+                 icon="ADD").action = "ADD_CUBE"
+    row.operator("transform.translate", text="تحريك", icon="ORIENTATION_GLOBAL")
+    row.operator("transform.rotate", text="تدوير", icon="DRIVER_ROTATIONAL_DIFFERENCE")
+    row.operator("transform.resize", text="تكبير", icon="FULLSCREEN_ENTER")
+    row.operator("forge3d.studio_mode", text="تحرير",
+                 icon="EDITMODE_HLT").mode = "EDIT"
+    row.operator("forge3d.studio_mode", text="نحت",
+                 icon="SCULPTMODE_HLT").mode = "SCULPT"
+    row.operator("forge3d.shortcut", text="نسخ",
+                 icon="DUPLICATE").action = "DUPLICATE"
+    row.operator("forge3d.shortcut", text="حذف",
+                 icon="TRASH").action = "DELETE"
+    row.operator("ed.undo", text="", icon="LOOP_BACK")
+    row.operator("ed.redo", text="", icon="LOOP_FORWARDS")
+    row.operator("forge3d.shortcut", text="حفظ",
+                 icon="FILE_TICK").action = "SAVE"
+
+
+# ------------------------------------------------------------------ panels
+class _StudioPanel(Panel):
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Forge"
+
+
+class FORGE3D_PT_studio_create(_StudioPanel):
+    bl_label = "إنشاء Create"
+    bl_order = 0
+
+    def draw(self, context):
+        layout = self.layout
+        col = layout.column(align=True)
+        col.scale_y = 2.3
+        col.operator("forge3d.home", text="شاشة البداية والقوالب",
+                     icon="HOME")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for action, label, icon in (
+                ("ADD_CUBE", "مكعب", "MESH_CUBE"),
+                ("ADD_SPHERE", "كرة", "MESH_UVSPHERE"),
+                ("ADD_CYLINDER", "أسطوانة", "MESH_CYLINDER"),
+                ("ADD_CONE", "مخروط", "MESH_CONE"),
+                ("ADD_TORUS", "حلقة", "MESH_TORUS"),
+                ("ADD_PLANE", "سطح", "MESH_PLANE")):
+            grid.operator("forge3d.model_action", text=label,
+                          icon=icon).action = action
+        layout.label(text="قوالب مشاهد", icon="SCENE_DATA")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, label, icon in (
+                ("PRODUCT", "منتج", "PACKAGE"), ("ROOM", "غرفة", "HOME"),
+                ("ISLAND", "جزيرة", "WORLD"),
+                ("CHARACTER", "شخصية", "ARMATURE_DATA"),
+                ("CAR", "سيارة", "AUTO"), ("LOGO", "شعار", "FONT_DATA")):
+            grid.operator("forge3d.template", text=label,
+                          icon=icon).kind = kind
+
+
+class FORGE3D_PT_studio_edit(_StudioPanel):
+    bl_label = "تحرير ونحت Edit"
+    bl_order = 1
+
+    def draw(self, context):
+        layout = self.layout
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        grid.operator("forge3d.studio_mode", text="مجسّم",
+                      icon="OBJECT_DATAMODE").mode = "OBJECT"
+        grid.operator("forge3d.studio_mode", text="تحرير",
+                      icon="EDITMODE_HLT").mode = "EDIT"
+        grid.operator("forge3d.studio_mode", text="نحت",
+                      icon="SCULPTMODE_HLT").mode = "SCULPT"
+        grid.operator("forge3d.shortcut", text="توسيط",
+                      icon="FULLSCREEN_ENTER").action = "FRAME_ALL"
+        layout.label(text="أدوات نحت لمسية", icon="BRUSH_DATA")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.0
+        for kind, label in (("DRAW", "رسم"), ("CLAY", "طين"),
+                            ("SMOOTH", "تنعيم"), ("GRAB", "سحب"),
+                            ("PINCH", "ضغط"), ("CREASE", "تجعيد"),
+                            ("FLATTEN", "تسطيح"), ("SCRAPE", "كشط")):
+            grid.operator("forge3d.sculpt_tool", text=label).kind = kind
+        layout.label(text="نمذجة مبسطة", icon="MODIFIER")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.0
+        for action, label in (("SUBDIVIDE", "تقسيم"), ("MIRROR", "مرآة"),
+                              ("ARRAY", "تكرار"), ("SOLIDIFY", "سماكة"),
+                              ("BEVEL", "حواف ناعمة"), ("SMOOTH", "تنعيم")):
+            grid.operator("forge3d.model_action", text=label).action = action
+
+
+class FORGE3D_PT_studio_look(_StudioPanel):
+    bl_label = "خامات وإضاءة Look"
+    bl_order = 2
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text="خامة بنقرة", icon="MATERIAL")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.0
+        for kind, label in (("GOLD", "ذهبي"), ("CHROME", "كروم"),
+                            ("MARBLE", "رخام"), ("WOOD", "خشب"),
+                            ("GLASS", "زجاج"), ("NEON", "نيون"),
+                            ("CLAY", "طين"), ("MATTE_BLACK", "أسود مطفي")):
+            grid.operator("forge3d.material", text=label).kind = kind
+        layout.label(text="إضاءة جاهزة", icon="LIGHT_SUN")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.0
+        for kind, label in (("THREE_POINT", "استوديو"), ("SUNSET", "غروب"),
+                            ("SOFTBOX", "سوفت بوكس"), ("NEON", "نيون ليلي")):
+            grid.operator("forge3d.lighting", text=label).kind = kind
+        row = layout.row(align=True)
+        row.scale_y = 2.0
+        for mode, label in (("SOLID", "مصمت"), ("MATERIAL", "خامات"),
+                            ("RENDERED", "معاينة")):
+            row.operator("forge3d.shading", text=label).mode = mode
+
+
+class FORGE3D_PT_studio_finish(_StudioPanel):
+    bl_label = "حفظ وتصدير Finish"
+    bl_order = 3
+
+    def draw(self, context):
+        layout = self.layout
+        col = layout.column(align=True)
+        col.scale_y = 2.3
+        col.operator("forge3d.shortcut", text="حفظ المشروع",
+                     icon="FILE_TICK").action = "SAVE"
+        col.operator("wm.open_mainfile", text="فتح مشروع",
+                     icon="FILE_FOLDER")
+        col.operator("render.render", text="تصوير Render",
+                     icon="RENDER_STILL")
+        layout.label(text="تصدير بنقرة", icon="EXPORT")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.0
+        for fmt, label in (("GLB", "GLB"), ("OBJ", "OBJ"),
+                           ("BLEND", ".blend")):
+            try:
+                grid.operator("forge3d.export_one_tap",
+                              text=label).kind = fmt
+            except Exception:
+                pass
+        col = layout.column(align=True)
+        col.scale_y = 2.0
+        col.operator("forge3d.help_ar", text="تعليمات عربية", icon="HELP")
+
+
+_CLASSES = (FORGE3D_OT_home, FORGE3D_OT_mode, FORGE3D_PT_studio_create,
+            FORGE3D_PT_studio_edit, FORGE3D_PT_studio_look,
+            FORGE3D_PT_studio_finish)
+
+
+# ------------------------------------------------------------------ startup
+def _mark_phone_setup_done():
+    """Studio home replaces the old Phone Setup dialog."""
+    try:
+        import json
+        folder = bpy.utils.user_resource("CONFIG", create=True)
+        path = os.path.join(folder, "forge3d_phone.json")
+        data = {}
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            pass
+        data["first_run_done"] = True
+        data["ui_scale"] = 1.45
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, sort_keys=True)
+    except Exception as exc:
+        print("Forge Studio: phone config mark skipped:", exc)
+
+
+def _deferred():
+    _mark_phone_setup_done()
+    try:
+        apply_big_ui()
+    except Exception as exc:
+        print("Forge Studio: big UI skipped:", exc)
+    # Close splash / Quick Setup if it is up, then save prefs so the
+    # desktop quick-setup never returns on this device.
+    for op in ("splash_close",):
+        try:
+            getattr(bpy.ops.wm, op)()
+        except Exception:
+            pass
+    try:
+        tidy_workspaces()
+        reshape_screen()
+        starter_scene()
+        _done["reshaped"] = True
+    except Exception as exc:
+        print("Forge Studio: reshape skipped:", exc)
+    try:
+        bpy.ops.wm.save_userpref()
+    except Exception as exc:
+        print("Forge Studio: save_userpref skipped:", exc)
+    if not _done["home_shown"] and os.environ.get("FORGE3D_NO_HOME") != "1":
+        _done["home_shown"] = True
+        try:
+            bpy.ops.forge3d.home("INVOKE_DEFAULT")
+        except Exception as exc:
+            print("Forge Studio: home skipped:", exc)
+    return None
+
+
+@persistent
+def _on_load(_filepath):
+    if not bpy.app.timers.is_registered(_deferred):
+        bpy.app.timers.register(_deferred, first_interval=1.2,
+                                persistent=True)
+
+
+def register():
+    for cls in _CLASSES:
+        try:
+            bpy.utils.register_class(cls)
+        except Exception as exc:
+            print("Forge Studio: cannot register %s: %s"
+                  % (cls.__name__, exc))
+    try:
+        bpy.types.VIEW3D_HT_tool_header.append(_draw_big_toolbar)
+    except Exception as exc:
+        print("Forge Studio: toolbar skipped:", exc)
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
+    apply_big_ui()
+    if not bpy.app.timers.is_registered(_deferred):
+        bpy.app.timers.register(_deferred, first_interval=1.2,
+                                persistent=True)
+    print("Forge 3D Studio v4: phone-first UI loaded")
+
+
+def unregister():
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
+    try:
+        bpy.types.VIEW3D_HT_tool_header.remove(_draw_big_toolbar)
+    except Exception:
+        pass
+    for cls in reversed(_CLASSES):
+        try:
+            bpy.utils.unregister_class(cls)
+        except Exception:
+            pass
