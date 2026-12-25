@@ -29,6 +29,64 @@ GOLD = (0.79, 0.66, 0.42)
 _done = {"reshaped": False, "home_shown": False}
 
 
+
+# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+_FORMS = {
+ "ء":("\ufe80",None,None,None),"آ":("\ufe81","\ufe82",None,None),
+ "أ":("\ufe83","\ufe84",None,None),"ؤ":("\ufe85","\ufe86",None,None),
+ "إ":("\ufe87","\ufe88",None,None),"ئ":("\ufe89","\ufe8a","\ufe8b","\ufe8c"),
+ "ا":("\ufe8d","\ufe8e",None,None),"ب":("\ufe8f","\ufe90","\ufe91","\ufe92"),
+ "ة":("\ufe93","\ufe94",None,None),"ت":("\ufe95","\ufe96","\ufe97","\ufe98"),
+ "ث":("\ufe99","\ufe9a","\ufe9b","\ufe9c"),"ج":("\ufe9d","\ufe9e","\ufe9f","\ufea0"),
+ "ح":("\ufea1","\ufea2","\ufea3","\ufea4"),"خ":("\ufea5","\ufea6","\ufea7","\ufea8"),
+ "د":("\ufea9","\ufeaa",None,None),"ذ":("\ufeab","\ufeac",None,None),
+ "ر":("\ufead","\ufeae",None,None),"ز":("\ufeaf","\ufeb0",None,None),
+ "س":("\ufeb1","\ufeb2","\ufeb3","\ufeb4"),"ش":("\ufeb5","\ufeb6","\ufeb7","\ufeb8"),
+ "ص":("\ufeb9","\ufeba","\ufebb","\ufebc"),"ض":("\ufebd","\ufebe","\ufebf","\ufec0"),
+ "ط":("\ufec1","\ufec2","\ufec3","\ufec4"),"ظ":("\ufec5","\ufec6","\ufec7","\ufec8"),
+ "ع":("\ufec9","\ufeca","\ufecb","\ufecc"),"غ":("\ufecd","\ufece","\ufecf","\ufed0"),
+ "ف":("\ufed1","\ufed2","\ufed3","\ufed4"),"ق":("\ufed5","\ufed6","\ufed7","\ufed8"),
+ "ك":("\ufed9","\ufeda","\ufedb","\ufedc"),"ل":("\ufedd","\ufede","\ufedf","\ufee0"),
+ "م":("\ufee1","\ufee2","\ufee3","\ufee4"),"ن":("\ufee5","\ufee6","\ufee7","\ufee8"),
+ "ه":("\ufee9","\ufeea","\ufeeb","\ufeec"),"و":("\ufeed","\ufeee",None,None),
+ "ى":("\ufeef","\ufef0",None,None),"ي":("\ufef1","\ufef2","\ufef3","\ufef4"),
+}
+_RIGHT_JOIN = set("اأإآدذرزوؤةى")
+
+def _shape_word(word):
+    out = []
+    n = len(word)
+    for i, ch in enumerate(word):
+        forms = _FORMS.get(ch)
+        if forms is None:
+            out.append(ch)
+            continue
+        prev = word[i - 1] if i > 0 else ""
+        nxt = word[i + 1] if i + 1 < n else ""
+        join_prev = prev in _FORMS and prev not in _RIGHT_JOIN
+        join_next = nxt in _FORMS and forms[2] is not None
+        if join_prev and join_next:
+            out.append(forms[3] or forms[1] or forms[0])
+        elif join_prev:
+            out.append(forms[1] or forms[0])
+        elif join_next:
+            out.append(forms[2] or forms[0])
+        else:
+            out.append(forms[0])
+    return "".join(reversed(out))
+
+def A(text):
+    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    if not any("\u0600" <= c <= "\u06ff" for c in text):
+        return text
+    parts = []
+    for token in text.split(" "):
+        if any("\u0600" <= c <= "\u06ff" for c in token):
+            parts.append(_shape_word(token))
+        else:
+            parts.append(token)
+    return " ".join(reversed(parts))
+
 def _set(obj, attr, value):
     if obj is None or not hasattr(obj, attr):
         return False
@@ -184,21 +242,21 @@ def starter_scene():
 class FORGE3D_OT_home(Operator):
     """شاشة بداية Forge Studio بأزرار ضخمة"""
     bl_idname = "forge3d.home"
-    bl_label = "Forge Studio — ابدأ من هنا"
+    bl_label = "Forge Studio Home"
     bl_options = {"REGISTER"}
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=1050)
+        return context.window_manager.invoke_props_dialog(self, width=640)
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text="Forge 3D Studio — صمّم من هاتفك",
+        layout.label(text=A("Forge 3D Studio — صمّم من هاتفك"),
                      icon="MESH_CUBE")
-        layout.label(text="اختر قالبًا جاهزًا أو أضف شكلًا وابدأ فورًا")
+        layout.label(text=A("اختر قالبًا جاهزًا أو أضف شكلًا وابدأ فورًا"))
         layout.separator()
-        layout.label(text="قوالب مشاهد جاهزة — نقرة واحدة", icon="SCENE_DATA")
+        layout.label(text=A("قوالب مشاهد جاهزة — نقرة واحدة"), icon="SCENE_DATA")
         grid = layout.grid_flow(row_major=True, columns=3, align=True)
-        grid.scale_y = 2.6
+        grid.scale_y = 2.2
         for kind, label, icon in (
                 ("PRODUCT", "منتج", "PACKAGE"),
                 ("ROOM", "غرفة", "HOME"),
@@ -206,12 +264,12 @@ class FORGE3D_OT_home(Operator):
                 ("CHARACTER", "شخصية", "ARMATURE_DATA"),
                 ("CAR", "سيارة", "AUTO"),
                 ("LOGO", "شعار", "FONT_DATA")):
-            grid.operator("forge3d.template", text=label,
+            grid.operator("forge3d.template", text=A(label),
                           icon=icon).kind = kind
         layout.separator()
-        layout.label(text="أضف شكلًا", icon="ADD")
+        layout.label(text=A("أضف شكلًا"), icon="ADD")
         grid = layout.grid_flow(row_major=True, columns=3, align=True)
-        grid.scale_y = 2.6
+        grid.scale_y = 2.2
         for action, label, icon in (
                 ("ADD_CUBE", "مكعب", "MESH_CUBE"),
                 ("ADD_SPHERE", "كرة", "MESH_UVSPHERE"),
@@ -219,14 +277,14 @@ class FORGE3D_OT_home(Operator):
                 ("ADD_CONE", "مخروط", "MESH_CONE"),
                 ("ADD_TORUS", "حلقة", "MESH_TORUS"),
                 ("ADD_PLANE", "سطح", "MESH_PLANE")):
-            grid.operator("forge3d.model_action", text=label,
+            grid.operator("forge3d.model_action", text=A(label),
                           icon=icon).action = action
         layout.separator()
         row = layout.row(align=True)
         row.scale_y = 2.4
-        row.operator("wm.open_mainfile", text="فتح مشروع",
+        row.operator("wm.open_mainfile", text=A("فتح مشروع"),
                      icon="FILE_FOLDER")
-        row.operator("forge3d.help_ar", text="تعليمات عربية",
+        row.operator("forge3d.help_ar", text=A("تعليمات عربية"),
                      icon="HELP")
 
     def execute(self, context):
@@ -235,7 +293,7 @@ class FORGE3D_OT_home(Operator):
 
 class FORGE3D_OT_mode(Operator):
     bl_idname = "forge3d.studio_mode"
-    bl_label = "وضع العمل"
+    bl_label = "Work Mode"
     mode: bpy.props.EnumProperty(items=[
         ("OBJECT", "مجسّم", ""), ("EDIT", "تحرير", ""),
         ("SCULPT", "نحت", "")])
@@ -255,23 +313,23 @@ def _draw_big_toolbar(self, context):
     row = layout.row(align=True)
     row.scale_y = 2.1
     row.scale_x = 1.35
-    row.operator("forge3d.home", text="الرئيسية", icon="HOME")
-    row.operator("forge3d.model_action", text="إضافة",
+    row.operator("forge3d.home", text=A("الرئيسية"), icon="HOME")
+    row.operator("forge3d.model_action", text=A("إضافة"),
                  icon="ADD").action = "ADD_CUBE"
-    row.operator("transform.translate", text="تحريك", icon="ORIENTATION_GLOBAL")
-    row.operator("transform.rotate", text="تدوير", icon="DRIVER_ROTATIONAL_DIFFERENCE")
-    row.operator("transform.resize", text="تكبير", icon="FULLSCREEN_ENTER")
-    row.operator("forge3d.studio_mode", text="تحرير",
+    row.operator("transform.translate", text=A("تحريك"), icon="ORIENTATION_GLOBAL")
+    row.operator("transform.rotate", text=A("تدوير"), icon="DRIVER_ROTATIONAL_DIFFERENCE")
+    row.operator("transform.resize", text=A("تكبير"), icon="FULLSCREEN_ENTER")
+    row.operator("forge3d.studio_mode", text=A("تحرير"),
                  icon="EDITMODE_HLT").mode = "EDIT"
-    row.operator("forge3d.studio_mode", text="نحت",
+    row.operator("forge3d.studio_mode", text=A("نحت"),
                  icon="SCULPTMODE_HLT").mode = "SCULPT"
-    row.operator("forge3d.shortcut", text="نسخ",
+    row.operator("forge3d.shortcut", text=A("نسخ"),
                  icon="DUPLICATE").action = "DUPLICATE"
-    row.operator("forge3d.shortcut", text="حذف",
+    row.operator("forge3d.shortcut", text=A("حذف"),
                  icon="TRASH").action = "DELETE"
     row.operator("ed.undo", text="", icon="LOOP_BACK")
     row.operator("ed.redo", text="", icon="LOOP_FORWARDS")
-    row.operator("forge3d.shortcut", text="حفظ",
+    row.operator("forge3d.shortcut", text=A("حفظ"),
                  icon="FILE_TICK").action = "SAVE"
 
 
@@ -283,14 +341,14 @@ class _StudioPanel(Panel):
 
 
 class FORGE3D_PT_studio_create(_StudioPanel):
-    bl_label = "إنشاء Create"
+    bl_label = "1 Create"
     bl_order = 0
 
     def draw(self, context):
         layout = self.layout
         col = layout.column(align=True)
         col.scale_y = 2.3
-        col.operator("forge3d.home", text="شاشة البداية والقوالب",
+        col.operator("forge3d.home", text=A("شاشة البداية والقوالب"),
                      icon="HOME")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.2
@@ -301,9 +359,9 @@ class FORGE3D_PT_studio_create(_StudioPanel):
                 ("ADD_CONE", "مخروط", "MESH_CONE"),
                 ("ADD_TORUS", "حلقة", "MESH_TORUS"),
                 ("ADD_PLANE", "سطح", "MESH_PLANE")):
-            grid.operator("forge3d.model_action", text=label,
+            grid.operator("forge3d.model_action", text=A(label),
                           icon=icon).action = action
-        layout.label(text="قوالب مشاهد", icon="SCENE_DATA")
+        layout.label(text=A("قوالب مشاهد"), icon="SCENE_DATA")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.2
         for kind, label, icon in (
@@ -311,97 +369,97 @@ class FORGE3D_PT_studio_create(_StudioPanel):
                 ("ISLAND", "جزيرة", "WORLD"),
                 ("CHARACTER", "شخصية", "ARMATURE_DATA"),
                 ("CAR", "سيارة", "AUTO"), ("LOGO", "شعار", "FONT_DATA")):
-            grid.operator("forge3d.template", text=label,
+            grid.operator("forge3d.template", text=A(label),
                           icon=icon).kind = kind
 
 
 class FORGE3D_PT_studio_edit(_StudioPanel):
-    bl_label = "تحرير ونحت Edit"
+    bl_label = "2 Edit & Sculpt"
     bl_order = 1
 
     def draw(self, context):
         layout = self.layout
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.2
-        grid.operator("forge3d.studio_mode", text="مجسّم",
+        grid.operator("forge3d.studio_mode", text=A("مجسّم"),
                       icon="OBJECT_DATAMODE").mode = "OBJECT"
-        grid.operator("forge3d.studio_mode", text="تحرير",
+        grid.operator("forge3d.studio_mode", text=A("تحرير"),
                       icon="EDITMODE_HLT").mode = "EDIT"
-        grid.operator("forge3d.studio_mode", text="نحت",
+        grid.operator("forge3d.studio_mode", text=A("نحت"),
                       icon="SCULPTMODE_HLT").mode = "SCULPT"
-        grid.operator("forge3d.shortcut", text="توسيط",
+        grid.operator("forge3d.shortcut", text=A("توسيط"),
                       icon="FULLSCREEN_ENTER").action = "FRAME_ALL"
-        layout.label(text="أدوات نحت لمسية", icon="BRUSH_DATA")
+        layout.label(text=A("أدوات نحت لمسية"), icon="BRUSH_DATA")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.0
         for kind, label in (("DRAW", "رسم"), ("CLAY", "طين"),
                             ("SMOOTH", "تنعيم"), ("GRAB", "سحب"),
                             ("PINCH", "ضغط"), ("CREASE", "تجعيد"),
                             ("FLATTEN", "تسطيح"), ("SCRAPE", "كشط")):
-            grid.operator("forge3d.sculpt_tool", text=label).kind = kind
-        layout.label(text="نمذجة مبسطة", icon="MODIFIER")
+            grid.operator("forge3d.sculpt_tool", text=A(label)).kind = kind
+        layout.label(text=A("نمذجة مبسطة"), icon="MODIFIER")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.0
         for action, label in (("SUBDIVIDE", "تقسيم"), ("MIRROR", "مرآة"),
                               ("ARRAY", "تكرار"), ("SOLIDIFY", "سماكة"),
                               ("BEVEL", "حواف ناعمة"), ("SMOOTH", "تنعيم")):
-            grid.operator("forge3d.model_action", text=label).action = action
+            grid.operator("forge3d.model_action", text=A(label)).action = action
 
 
 class FORGE3D_PT_studio_look(_StudioPanel):
-    bl_label = "خامات وإضاءة Look"
+    bl_label = "3 Look"
     bl_order = 2
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text="خامة بنقرة", icon="MATERIAL")
+        layout.label(text=A("خامة بنقرة"), icon="MATERIAL")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.0
         for kind, label in (("GOLD", "ذهبي"), ("CHROME", "كروم"),
                             ("MARBLE", "رخام"), ("WOOD", "خشب"),
                             ("GLASS", "زجاج"), ("NEON", "نيون"),
                             ("CLAY", "طين"), ("MATTE_BLACK", "أسود مطفي")):
-            grid.operator("forge3d.material", text=label).kind = kind
-        layout.label(text="إضاءة جاهزة", icon="LIGHT_SUN")
+            grid.operator("forge3d.material", text=A(label)).kind = kind
+        layout.label(text=A("إضاءة جاهزة"), icon="LIGHT_SUN")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.0
         for kind, label in (("THREE_POINT", "استوديو"), ("SUNSET", "غروب"),
                             ("SOFTBOX", "سوفت بوكس"), ("NEON", "نيون ليلي")):
-            grid.operator("forge3d.lighting", text=label).kind = kind
+            grid.operator("forge3d.lighting", text=A(label)).kind = kind
         row = layout.row(align=True)
         row.scale_y = 2.0
         for mode, label in (("SOLID", "مصمت"), ("MATERIAL", "خامات"),
                             ("RENDERED", "معاينة")):
-            row.operator("forge3d.shading", text=label).mode = mode
+            row.operator("forge3d.shading", text=A(label)).mode = mode
 
 
 class FORGE3D_PT_studio_finish(_StudioPanel):
-    bl_label = "حفظ وتصدير Finish"
+    bl_label = "4 Finish"
     bl_order = 3
 
     def draw(self, context):
         layout = self.layout
         col = layout.column(align=True)
         col.scale_y = 2.3
-        col.operator("forge3d.shortcut", text="حفظ المشروع",
+        col.operator("forge3d.shortcut", text=A("حفظ المشروع"),
                      icon="FILE_TICK").action = "SAVE"
-        col.operator("wm.open_mainfile", text="فتح مشروع",
+        col.operator("wm.open_mainfile", text=A("فتح مشروع"),
                      icon="FILE_FOLDER")
-        col.operator("render.render", text="تصوير Render",
+        col.operator("render.render", text=A("تصوير Render"),
                      icon="RENDER_STILL")
-        layout.label(text="تصدير بنقرة", icon="EXPORT")
+        layout.label(text=A("تصدير بنقرة"), icon="EXPORT")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.0
         for fmt, label in (("GLB", "GLB"), ("OBJ", "OBJ"),
                            ("BLEND", ".blend")):
             try:
                 grid.operator("forge3d.export_one_tap",
-                              text=label).kind = fmt
+                              text=A(label)).kind = fmt
             except Exception:
                 pass
         col = layout.column(align=True)
         col.scale_y = 2.0
-        col.operator("forge3d.help_ar", text="تعليمات عربية", icon="HELP")
+        col.operator("forge3d.help_ar", text=A("تعليمات عربية"), icon="HELP")
 
 
 _CLASSES = (FORGE3D_OT_home, FORGE3D_OT_mode, FORGE3D_PT_studio_create,
