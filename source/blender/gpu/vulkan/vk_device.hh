@@ -151,6 +151,13 @@ struct VKExtensions {
    */
   bool shader_clip_distance = false;
 
+  /**
+   * Device supports the `geometryShader` feature. When false, no geometry stage
+   * may be created: workaround injection is skipped and genuine geometry shaders
+   * are dropped instead of rejecting the whole device.
+   */
+  bool geometry_shaders = true;
+
   /** Log enabled features and extensions. */
   void log() const;
 };
