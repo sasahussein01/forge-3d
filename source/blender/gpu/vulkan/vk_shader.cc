@@ -576,6 +576,13 @@ void VKShader::vertex_shader_from_glsl(const shader::ShaderCreateInfo & /*info*/
 void VKShader::geometry_shader_from_glsl(const shader::ShaderCreateInfo & /*info*/,
                                          MutableSpan<StringRefNull> sources)
 {
+  if (!VKBackend::get().device.extensions_get().geometry_shaders) {
+    /* No geometry stage on this device (e.g. SwiftShader). Leave the module null;
+     * the pipeline builder already treats that as a two-stage pipeline. */
+    CLOG_WARN(&LOG, "Skipping geometry stage for %s: device has no geometry shaders",
+              name_get().c_str());
+    return;
+  }
   build_shader_module(sources, shaderc_geometry_shader, geometry_module);
 }
 
@@ -895,8 +902,9 @@ std::string VKShader::vertex_interface_declare(const shader::ShaderCreateInfo &i
     location += 6;
   }
 
-  const bool has_geometry_stage = do_geometry_shader_injection(&info) ||
-                                  !info.geometry_source_.is_empty();
+  const bool has_geometry_stage = extensions.geometry_shaders &&
+                                  (do_geometry_shader_injection(&info) ||
+                                   !info.geometry_source_.is_empty());
   const bool do_layer_output = flag_is_set(info.builtins_combined(), BuiltinBits::LAYER);
   const bool do_viewport_output = flag_is_set(info.builtins_combined(),
                                               BuiltinBits::VIEWPORT_INDEX);
@@ -1334,6 +1342,9 @@ std::string VKShader::workaround_geometry_shader_source_create(
 bool VKShader::do_geometry_shader_injection(const shader::ShaderCreateInfo *info) const
 {
   const VKExtensions &extensions = VKBackend::get().device.extensions_get();
+  if (!extensions.geometry_shaders) {
+    return false;
+  }
   BuiltinBits builtins = info->builtins_combined();
   if (!extensions.fragment_shader_barycentric &&
       flag_is_set(builtins, BuiltinBits::BARYCENTRIC_COORD))
