@@ -67,16 +67,9 @@ _KEEP = ("Layout", "Modeling", "Sculpting", "Shading", "Animation",
 
 def tidy_workspaces():
     try:
-        for ws in list(bpy.data.workspaces):
-            if ws.name not in _KEEP and len(bpy.data.workspaces) > 1:
-                try:
-                    bpy.data.workspaces.remove(ws)
-                except Exception:
-                    pass
         layout = bpy.data.workspaces.get("Layout")
         if layout is not None:
             layout.name = "Forge Studio"
-            bpy.context.window.workspace = layout
     except Exception as exc:
         print("Forge Studio: workspaces skipped:", exc)
 
@@ -103,8 +96,8 @@ def reshape_screen():
         return
     # Phone layout: viewport + one properties column. Drop the timeline
     # and outliner (desktop clutter); Forge panels live in the N-panel.
-    _close_area(screen, "DOPESHEET_EDITOR")
-    _close_area(screen, "OUTLINER")
+    # Areas are kept (closing them crashed on the emulator build);
+    # desktop clutter is hidden via region flags below instead.
     for area in screen.areas:
         space = area.spaces.active
         if area.type == "VIEW_3D":
@@ -440,6 +433,7 @@ def _mark_phone_setup_done():
 def _deferred():
     _mark_phone_setup_done()
     try:
+        print("Forge Studio step: apply_big_ui()", flush=True)
         apply_big_ui()
     except Exception as exc:
         print("Forge Studio: big UI skipped:", exc)
@@ -451,8 +445,11 @@ def _deferred():
         except Exception:
             pass
     try:
+        print("Forge Studio step: tidy_workspaces()", flush=True)
         tidy_workspaces()
+        print("Forge Studio step: reshape_screen()", flush=True)
         reshape_screen()
+        print("Forge Studio step: starter_scene()", flush=True)
         starter_scene()
         _done["reshaped"] = True
     except Exception as exc:
@@ -464,6 +461,7 @@ def _deferred():
     if not _done["home_shown"] and os.environ.get("FORGE3D_NO_HOME") != "1":
         _done["home_shown"] = True
         try:
+            print("Forge Studio step: home", flush=True)
             bpy.ops.forge3d.home("INVOKE_DEFAULT")
         except Exception as exc:
             print("Forge Studio: home skipped:", exc)
