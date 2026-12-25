@@ -162,7 +162,7 @@ def reshape_screen():
             _set(space, "show_region_toolbar", False)   # tiny desktop tools
             _set(space, "show_region_header", False)    # mode/menu header
             _set(space, "show_region_tool_header", True)  # our big toolbar
-            _set(space, "show_region_ui", True)         # Forge N-panels
+            _set(space, "show_region_ui", False)        # Forge panels on demand
             _set(space, "show_gizmo", True)
             _set(space, "show_gizmo_navigate", True)
             _set(space, "show_gizmo_tool", True)
@@ -204,11 +204,11 @@ def starter_scene():
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         if bsdf is not None:
             bsdf.inputs["Base Color"].default_value = (*GOLD, 1.0)
-            bsdf.inputs["Metallic"].default_value = 1.0
-            bsdf.inputs["Roughness"].default_value = 0.3
+            bsdf.inputs["Metallic"].default_value = 0.55
+            bsdf.inputs["Roughness"].default_value = 0.35
         cube.data.materials.append(mat)
         # Dark ground disc + soft area light for an elegant first frame.
-        bpy.ops.mesh.primitive_circle_add(radius=6, fill_type="NGON",
+        bpy.ops.mesh.primitive_circle_add(radius=4, fill_type="NGON",
                                           location=(0, 0, -1.02))
         ground = bpy.context.active_object
         ground.name = "Forge Ground"
@@ -231,9 +231,10 @@ def starter_scene():
             if bg is not None:
                 bg.inputs[0].default_value = (0.02, 0.02, 0.025, 1)
                 bg.inputs[1].default_value = 0.6
+        for obj in bpy.data.objects:
+            obj.select_set(False)
         bpy.context.view_layer.objects.active = cube
         cube.select_set(True)
-        ground.select_set(False)
     except Exception as exc:
         print("Forge Studio: starter scene skipped:", exc)
 
@@ -311,8 +312,8 @@ class FORGE3D_OT_mode(Operator):
 def _draw_big_toolbar(self, context):
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 2.1
-    row.scale_x = 1.35
+    row.scale_y = 1.35
+    row.scale_x = 1.05
     row.operator("forge3d.home", text=A("الرئيسية"), icon="HOME")
     row.operator("forge3d.model_action", text=A("إضافة"),
                  icon="ADD").action = "ADD_CUBE"
