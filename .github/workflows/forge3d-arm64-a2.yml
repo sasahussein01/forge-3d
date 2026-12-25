@@ -7,13 +7,19 @@ on:
         required: true
         default: macos-14
         type: choice
-        options: [macos-14, macos-15, macos-26, ubuntu-24.04-arm, ubuntu-22.04-arm, windows-11-arm]
+        options: [macos-14, macos-15, macos-26, ubuntu-24.04-arm, ubuntu-22.04-arm, windows-11-arm, ubuntu-latest]
       gpu:
         description: emulator gpu mode
         required: true
         default: host
         type: choice
         options: [host, swiftshader_indirect, angle_indirect, guest, auto]
+      accel:
+        description: emulator accel
+        required: true
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       api:
         description: api level
         required: true
@@ -69,7 +75,7 @@ jobs:
       - name: Host info
         shell: bash
         run: |
-          uname -a; echo "runner=${{ inputs.runner }} gpu=${{ inputs.gpu }} api=${{ inputs.api }}"
+          uname -a; echo "runner=${{ inputs.runner }} gpu=${{ inputs.gpu }} api=${{ inputs.api }} accel=${{ inputs.accel }}"
           ls -l /dev/kvm 2>&1 || true
           df -h . | tail -1 || true
       - uses: actions/download-artifact@v4
@@ -129,13 +135,13 @@ jobs:
           emulator-boot-timeout: 900
           script: bash test.sh
       - name: Setup Java (ubuntu arm)
-        if: contains(inputs.runner, 'ubuntu')
+        if: contains(inputs.runner, 'ubuntu-')
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - name: Install SDK + Mesa lavapipe + run arm64 emulator (ubuntu arm)
-        if: contains(inputs.runner, 'ubuntu')
+        if: contains(inputs.runner, 'ubuntu-')
         timeout-minutes: 105
         env:
           GPU_MODE: ${{ inputs.gpu }}
@@ -219,7 +225,7 @@ jobs:
           New-Item -ItemType Directory -Force $env:ANDROID_AVD_HOME | Out-Null
           "no" | & $avd create avd -n forge -k "system-images;android-$env:API_LEVEL;google_apis;arm64-v8a" -d pixel_6 --force
           $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
-          $emu = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList "-avd forge -gpu $env:GPU_MODE -accel off -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics" -RedirectStandardOutput emulator.log -RedirectStandardError emulator-err.log -PassThru -NoNewWindow
+          $emu = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList "-avd forge -gpu $env:GPU_MODE -accel ${{ inputs.accel }} -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics" -RedirectStandardOutput emulator.log -RedirectStandardError emulator-err.log -PassThru -NoNewWindow
           Write-Host "emulator pid $($emu.Id)"
           $booted = $false
           for ($i=1; $i -le 160; $i++) {
@@ -241,6 +247,50 @@ jobs:
           }
           & $adb emu kill
           Stop-Transcript
+
+      - name: Run arm64 emulator TCG (ubuntu x86_64)
+        if: inputs.runner == 'ubuntu-latest'
+        timeout-minutes: 105
+        env:
+          GPU_MODE: ${{ inputs.gpu }}
+          API_LEVEL: ${{ inputs.api }}
+        run: |
+          set +e
+          mkdir -p out
+          exec > >(tee out/ubuntu-x86-step.log) 2>&1
+          set -x
+          uname -m; ls -l /dev/kvm; nproc; free -m; echo $ANDROID_HOME
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb libpulse0 libnss3 libxkbcommon0 libegl1 adb || true
+          vulkaninfo --summary 2>/dev/null | head -30 || true
+          ls /usr/share/vulkan/icd.d/ || true
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "emulator" "platform-tools" "system-images;android-${API_LEVEL};google_apis;arm64-v8a"; echo SDK_EXIT=$?
+          emulator -version || true
+          emulator -accel-check || true
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME
+          echo no | avdmanager create avd -n forge -k "system-images;android-${API_LEVEL};google_apis;arm64-v8a" -d pixel_6 --force
+          CFG=$ANDROID_AVD_HOME/forge.avd/config.ini
+          sed -i 's/^hw.lcd.width=.*/hw.lcd.width=720/; s/^hw.lcd.height=.*/hw.lcd.height=1280/; s/^hw.ramSize=.*/hw.ramSize=3072/; s/^hw.cpu.ncore=.*/hw.cpu.ncore=4/' $CFG || true
+          grep -E "hw.lcd|hw.ramSize|hw.cpu|image.sysdir|abi.type" $CFG || true
+          (vulkaninfo --summary > out/host-vulkaninfo.txt 2>&1 || true)
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
+          echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES"
+          xvfb-run -a -s "-screen 0 1280x800x24" emulator -avd forge -gpu $GPU_MODE -accel off -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 3072 -cores 4 -no-metrics > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device || true
+          BOOTED=0
+          for i in $(seq 1 220); do
+            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: $B $(date -u +%H:%M:%S)"
+            if [ "$B" = "1" ]; then BOOTED=1; break; fi
+            sleep 15
+          done
+          echo "BOOTED=$BOOTED" | tee out/booted.txt
+          tail -100 emulator.log || true
+          if [ "$BOOTED" = "1" ]; then bash test.sh || true; else adb exec-out screencap -p > out/shot-boot-timeout.png || true; adb logcat -d > out/logcat.txt || true; fi
+          adb emu kill || true
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
