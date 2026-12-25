@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - name: Host info
+        shell: bash
         run: |
           uname -a; echo "runner=${{ inputs.runner }} gpu=${{ inputs.gpu }} api=${{ inputs.api }}"
           ls -l /dev/kvm 2>&1 || true
@@ -76,6 +77,7 @@ jobs:
           name: forge3d-fixed-apk-a
           path: apk-fixed
       - name: Write test script
+        shell: bash
         run: |
           cat > test.sh <<'EOS'
           set -x
