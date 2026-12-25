@@ -6,6 +6,10 @@ on:
         description: Build run id containing forge3d-lite-c-apk artifact
         required: true
         default: '51851195690'
+      no_home:
+        description: Skip home dialog to screenshot workspace
+        required: false
+        default: '0'
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -24,6 +28,8 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: apk
       - name: Patch APK with Studio v4 UI, SDL dex and libforgeenv
+        env:
+          NO_HOME: ${{ inputs.no_home }}
         run: |
           set -x
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
@@ -37,6 +43,8 @@ jobs:
                        if not i.filename.startswith("META-INF/")]
           open("runtime.zip","wb").write(runtime)
           studio = open("scripts/startup/forge3d_studio.py","rb").read()
+          if os.environ.get("NO_HOME") == "1":
+              studio = studio.replace(b'os.environ.get("FORGE3D_NO_HOME") != "1"', b'False')
           with zipfile.ZipFile("runtime.zip") as rt, zipfile.ZipFile(
                   "runtime-new.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as out:
               for item in rt.infolist():
