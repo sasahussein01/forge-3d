@@ -1,0 +1,138 @@
+name: Forge 3D Studio v4 phone UI emulator test
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: Build run id containing forge3d-lite-c-apk artifact
+        required: true
+        default: '51851195690'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout fix dex and studio script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            forge3d-fix
+            scripts/startup/forge3d_studio.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-c-apk
+          run-id: ${{ inputs.apk_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Patch APK with Studio v4 UI, SDL dex and libforgeenv
+        run: |
+          set -x
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          python3 - <<'PY'
+          import zipfile, os, shutil
+          # patch runtime inside patched.apk
+          with zipfile.ZipFile("patched.apk") as apk:
+              runtime = apk.read("assets/blender_runtime.zip")
+              items = [(i, apk.read(i.filename)) for i in apk.infolist()
+                       if not i.filename.startswith("META-INF/")]
+          open("runtime.zip","wb").write(runtime)
+          studio = open("scripts/startup/forge3d_studio.py","rb").read()
+          with zipfile.ZipFile("runtime.zip") as rt, zipfile.ZipFile(
+                  "runtime-new.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as out:
+              for item in rt.infolist():
+                  data = rt.read(item.filename)
+                  if item.filename == "scripts/startup/forge3d_phone.py":
+                      text = data.decode()
+                      text = text.replace('"first_run_done": False',
+                                          '"first_run_done": True')
+                      text = text.replace('_set(view, "show_splash", True)',
+                                          '_set(view, "show_splash", False)')
+                      data = text.encode()
+                  out.writestr(item, data)
+              out.writestr("scripts/startup/forge3d_studio.py", studio)
+          print("studio script bytes", len(studio))
+          with zipfile.ZipFile("patched2.apk","w",zipfile.ZIP_DEFLATED,
+                               compresslevel=1) as out:
+              for item, data in items:
+                  if item.filename == "assets/blender_runtime.zip":
+                      out.write("runtime-new.zip", item.filename,
+                                compress_type=zipfile.ZIP_STORED)
+                  else:
+                      out.writestr(item, data,
+                                   compress_type=item.compress_type)
+          shutil.move("patched2.apk", "patched.apk")
+          PY
+          cp forge3d-fix/classes.dex classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-v4-studio.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-v4-studio.apk && echo SIGN_OK
+          ls -lh apk-fixed/ && sha256sum apk-fixed/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-lite-v4-studio-apk
+          path: apk-fixed/forge3d-lite-v4-studio.apk
+          retention-days: 14
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run emulator test with screenshots and taps
+        timeout-minutes: 35
+        run: |
+          set -x
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME out
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          emulator -avd forge -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device || true
+          for i in $(seq 1 36); do
+            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: $B"
+            [ "$B" = "1" ] && break
+            sleep 10
+          done
+          timeout 300 adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt || true
+          timeout 20 adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
+          adb shell settings put system accelerometer_rotation 0 || true
+          adb shell settings put system user_rotation 1 || true
+          adb logcat -c || true
+          timeout 30 adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt || true
+          shot() { timeout 30 adb exec-out screencap -p > "out/$1.png" || true; ls -lh "out/$1.png" || true; }
+          sleep 45; shot shot-45s-home
+          timeout 20 adb shell pidof org.blender.blender | tee out/pid.txt || true
+          sleep 30; shot shot-75s-home
+          # tap lower-center (dialog OK / Continue area), then capture workspace
+          adb shell input tap 1200 980 || true
+          sleep 8; shot shot-after-tap1
+          adb shell input tap 1200 540 || true
+          sleep 8; shot shot-after-tap2
+          # tap right edge middle (Forge N-panel tab area)
+          adb shell input tap 2330 540 || true
+          sleep 8; shot shot-after-tap3
+          sleep 30; shot shot-final
+          timeout 20 adb shell pidof org.blender.blender | tee out/pid-final.txt || true
+          timeout 60 adb logcat -d > out/logcat.txt || true
+          grep -E "Forge Studio|Forge 3D|creator:|Fatal signal|SIGSEGV|Traceback|Error:" out/logcat.txt > out/logcat-filtered.txt || true
+          cat out/logcat-filtered.txt || true
+          ls -lh out
+          adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge3d-studio-v4-test
+          path: |
+            out
+            emulator.log
+          if-no-files-found: warn
