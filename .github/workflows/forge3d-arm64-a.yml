@@ -7,7 +7,7 @@ on:
         required: true
         default: macos-14
         type: choice
-        options: [macos-14, macos-15, macos-26, ubuntu-24.04-arm, ubuntu-22.04-arm]
+        options: [macos-14, macos-15, macos-26, ubuntu-24.04-arm, ubuntu-22.04-arm, windows-11-arm]
       gpu:
         description: emulator gpu mode
         required: true
@@ -106,8 +106,8 @@ jobs:
           ls -lh out
           EOS
           chmod +x test.sh
-      - name: Run arm64 emulator (macOS)
-        if: contains(inputs.runner, 'macos')
+      - name: Run arm64 emulator (macOS/Windows)
+        if: contains(inputs.runner, 'macos') || contains(inputs.runner, 'windows')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ inputs.api }}
