@@ -93,7 +93,7 @@ jobs:
           elapsed=0
           for target in 10 20 30 45 60 90 120 180; do
             sleep $((target-elapsed)); elapsed=$target
-            if [ "$target" = "20" ]; then adb shell input tap 1750 500 || true; sleep 2; fi
+            if [ "$target" = "20" ]; then adb shell input tap 620 300 || true; sleep 2; fi
             adb exec-out screencap -p > out/shot-after-${target}s.png || true
             adb shell pidof org.blender.blender > out/pid-after-${target}s.txt 2>&1 || true
             echo "pid@${target}s: $(cat out/pid-after-${target}s.txt)"
