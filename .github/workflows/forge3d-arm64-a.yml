@@ -64,7 +64,7 @@ jobs:
   test:
     needs: patch
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 55
+    timeout-minutes: 75
     steps:
       - name: Host info
         run: |
@@ -128,7 +128,7 @@ jobs:
           java-version: "17"
       - name: Install SDK + Mesa lavapipe + run arm64 emulator (ubuntu arm)
         if: contains(inputs.runner, 'ubuntu')
-        timeout-minutes: 45
+        timeout-minutes: 65
         env:
           GPU_MODE: ${{ inputs.gpu }}
           API_LEVEL: ${{ inputs.api }}
@@ -139,29 +139,43 @@ jobs:
           set -x
           uname -m; java -version; ls -l /dev/kvm; nproc; free -m
           sudo apt-get update -qq
-          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb libpulse0 libnss3 libx11-6 libxcb1 libxkbcommon0 libdbus-1-3 libfontconfig1 libgl1 libegl1 unzip curl || true
+          sudo apt-get install -y -qq mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb libpulse0 libnss3 libx11-6 libxcb1 libxkbcommon0 libdbus-1-3 libfontconfig1 libgl1 libegl1 unzip curl adb libasound2t64 libxkbfile1 || sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb unzip curl adb
           vulkaninfo --summary 2>/dev/null | head -40 || true
+          ls /usr/share/vulkan/icd.d/ || true
+          which adb; adb version || true
           export ANDROID_HOME=$HOME/android-sdk
           mkdir -p $ANDROID_HOME/cmdline-tools
           curl -sL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q /tmp/cmdtools.zip -d $ANDROID_HOME/cmdline-tools
           mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH
           yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null 2>&1 || true
-          sdkmanager --sdk_root=$ANDROID_HOME --list_installed || true
-          sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "emulator" "system-images;android-${API_LEVEL};google_apis;arm64-v8a"; echo SDKMANAGER_EXIT=$?
-          ls -R $ANDROID_HOME/emulator 2>/dev/null | head -30; ls $ANDROID_HOME/platform-tools 2>/dev/null | head
-          ls $ANDROID_HOME/emulator/ || true
-          file $ANDROID_HOME/emulator/emulator || true
+          sdkmanager --sdk_root=$ANDROID_HOME "system-images;android-${API_LEVEL};google_apis;arm64-v8a"; echo SYSIMG_EXIT=$?
+          ls $ANDROID_HOME/system-images/android-${API_LEVEL}/google_apis/ || true
+          BUILD=$(curl -sI "https://ci.android.com/builds/latest/branches/aosp-emu-master-dev/targets/emulator-linux_aarch64/view/BUILD_INFO" | grep -oiE "submitted/[0-9]+" | head -1 | cut -d/ -f2)
+          echo "emulator ci build=$BUILD"
+          curl -sL -o /tmp/emulator-aarch64.zip "https://ci.android.com/builds/submitted/${BUILD}/emulator-linux_aarch64/latest/sdk-repo-linux_aarch64-emulator-${BUILD}.zip"
+          ls -lh /tmp/emulator-aarch64.zip
+          unzip -q /tmp/emulator-aarch64.zip -d $ANDROID_HOME
+          ls $ANDROID_HOME/emulator | head -20
+          chmod +x $ANDROID_HOME/emulator/emulator $ANDROID_HOME/emulator/qemu/linux-aarch64/qemu-system-aarch64* 2>/dev/null || true
+          curl -s 'https://chromium.googlesource.com/android_tools/+/refs/heads/main/sdk/emulator/package.xml?format=TEXT' | base64 -d > $ANDROID_HOME/emulator/package.xml || true
+          $ANDROID_HOME/emulator/emulator -version || true
+          file $ANDROID_HOME/emulator/qemu/linux-aarch64/qemu-system-aarch64 2>/dev/null || ls $ANDROID_HOME/emulator/qemu/ || true
           export ANDROID_AVD_HOME=$HOME/.android/avd
           mkdir -p $ANDROID_AVD_HOME
           echo no | avdmanager create avd -n forge -k "system-images;android-${API_LEVEL};google_apis;arm64-v8a" -d pixel_6 --force
+          CFG=$ANDROID_AVD_HOME/forge.avd/config.ini
+          sed -i 's/^hw.lcd.width=.*/hw.lcd.width=720/; s/^hw.lcd.height=.*/hw.lcd.height=1280/; s/^hw.ramSize=.*/hw.ramSize=4096/' $CFG || true
+          grep -E "hw.lcd|hw.ramSize|image.sysdir|abi.type" $CFG || true
           emulator -list-avds || true
           mkdir -p out
           (vulkaninfo --summary > out/host-vulkaninfo.txt 2>&1 || true)
-          xvfb-run -a -s "-screen 0 1920x1200x24" emulator -avd forge -gpu $GPU_MODE -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 > emulator.log 2>&1 &
-          timeout 180 adb wait-for-device || true
-          for i in $(seq 1 60); do
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
+          echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES"
+          xvfb-run -a -s "-screen 0 1280x800x24" emulator -avd forge -gpu $GPU_MODE -accel off -no-snapshot -no-window -noaudio -no-boot-anim -camera-back none -memory 4096 -cores 4 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device || true
+          for i in $(seq 1 100); do
             B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             echo "boot check $i: $B"
             [ "$B" = "1" ] && break
