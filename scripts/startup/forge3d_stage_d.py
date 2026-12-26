@@ -1,6 +1,6 @@
-# Forge 3D v20 — Stage D phone pack
+# Forge 3D v21 — Stage D phone pack
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v20: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
+"""Forge 3D v21: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
 
 This module is defensive by design: every operator reports instead of
 raising, so a failure here can never block Forge 3D startup.
@@ -74,17 +74,17 @@ def A(text):
 
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "20"
+APP_VERSION = "21"
 TOUCH_SCALE_Y = 2.6
 TOUCH_SCALE_Y_SOFT = 2.4
 
 bl_info = {
     "name": APP_NAME + " — " + A("حزمة الهاتف"),
     "author": APP_NAME,
-    "version": (20, 0, 0),
+    "version": (21, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": A("v20: 28 قالبًا عربيًا و48 خامة و26 إضاءة ونحت "
+    "description": A("v21: 40 قالبًا عربيًا و64 خامة و36 إضاءة ونحت "
                      "ونمذجة لمسية وتصدير ورندر ودروس عربية للهاتف"),
 }
 
@@ -913,6 +913,279 @@ def _tpl_bus():
     _world((0.52, 0.72, 0.95), 0.9)
 
 
+
+# ------------------------------------------------------------ v21 templates
+def _tpl_abu_simbel():
+    stone = _material("Forge Sandstone", (0.82, 0.68, 0.47), 0.0, 0.9)
+    dark = _material("Forge StoneDark", (0.55, 0.44, 0.32), 0.0, 0.92)
+    _cube("Cliff", (0, 1.6, 2.2), (4.6, 1.6, 2.2), stone, bevel=0.12)
+    _cube("Facade", (0, 0.05, 2.0), (4.2, 0.35, 2.0), dark, bevel=0.06)
+    for x in (-3.0, -1.15, 1.15, 3.0):
+        _cube("StatueBody", (x, -0.55, 1.15), (0.55, 0.5, 1.15), stone,
+              bevel=0.10)
+        _sphere("StatueHead", (x, -0.55, 2.62), 0.38, stone,
+                scale=(0.9, 0.85, 1.05))
+        _cone("StatueCrown", (x, -0.55, 3.18), 0.34, 0.55, dark)
+    _cube("Door", (0, -0.38, 0.85), (0.42, 0.10, 0.85),
+          _material("Forge DoorDark", (0.10, 0.08, 0.07), 0.0, 0.9))
+    _cube("Sand", (0, -1.2, -0.06), (6.5, 3.2, 0.06),
+          _material("Forge Sand", (0.90, 0.78, 0.52), 0.0, 1.0))
+    _light("Sun", 'SUN', (6, -4, 9), 4.0, color=(1, 0.93, 0.78),
+           rotation=(0.9, 0.3, 0.7))
+    _camera("ForgeCam", (7.5, -9.5, 5.5), (64, 0, 38))
+    _world((0.52, 0.70, 0.95), 0.9)
+
+
+def _tpl_qaitbay():
+    stone = _material("Forge FortStone", (0.80, 0.72, 0.58), 0.0, 0.9)
+    _cube("Sea", (0, -2.6, -0.08), (7.5, 3.0, 0.08),
+          _material("Forge Sea", (0.16, 0.52, 0.78), 0.1, 0.18, alpha=0.9))
+    _cube("Rock", (0, 0.8, 0.25), (4.4, 2.4, 0.25),
+          _material("Forge Rock", (0.52, 0.48, 0.42), 0.0, 0.95))
+    _cube("Wall", (0, 0.6, 1.25), (3.4, 1.7, 0.75), stone, bevel=0.06)
+    _cube("Keep", (0, 0.9, 2.85), (1.25, 1.05, 1.05), stone, bevel=0.06)
+    for x, y in ((-3.1, -0.7), (3.1, -0.7), (-3.1, 1.9), (3.1, 1.9)):
+        _cylinder("Tower", (x, y, 1.55), 0.55, 2.5, stone)
+        _cone("TowerRoof", (x, y, 3.15), 0.68, 0.8,
+              _material("Forge RoofTeal", (0.18, 0.52, 0.55), 0.2, 0.5))
+    _sphere("Dome", (0, 0.9, 4.05), 0.95,
+            _material("Forge DomeTeal", (0.20, 0.58, 0.60), 0.25, 0.4),
+            scale=(1, 1, 0.75))
+    _light("Sun", 'SUN', (6, -4, 9), 3.9, color=(1, 0.95, 0.85),
+           rotation=(0.9, 0.3, 0.7))
+    _camera("ForgeCam", (8.0, -9.0, 5.5), (64, 0, 42))
+    _world((0.48, 0.69, 0.95), 0.9)
+
+
+def _tpl_petra():
+    rose = _material("Forge PetraRose", (0.82, 0.58, 0.44), 0.0, 0.9)
+    dark = _material("Forge PetraDark", (0.62, 0.42, 0.32), 0.0, 0.92)
+    _cube("Cliff", (0, 1.4, 2.4), (3.6, 1.4, 2.4), dark, bevel=0.12)
+    _cube("Facade", (0, 0.1, 2.1), (2.5, 0.3, 2.1), rose, bevel=0.05)
+    for x in (-1.9, -0.95, 0.95, 1.9):
+        _cylinder("Column", (x, -0.35, 1.5), 0.20, 2.6, rose)
+    _cube("Pediment", (0, -0.3, 3.05), (2.45, 0.28, 0.28), dark)
+    _cylinder("Tholos", (0, -0.3, 3.75), 0.55, 0.9, rose)
+    _cone("TholosRoof", (0, -0.3, 4.5), 0.68, 0.7, dark)
+    _cube("Door", (0, -0.28, 1.0), (0.45, 0.12, 1.0),
+          _material("Forge PetraDoor", (0.12, 0.09, 0.08), 0.0, 0.9))
+    _cube("Sand", (0, -1.4, -0.06), (5.5, 2.8, 0.06),
+          _material("Forge PetraSand", (0.88, 0.72, 0.50), 0.0, 1.0))
+    _light("Sun", 'SUN', (5, -5, 9), 3.8, color=(1, 0.90, 0.72),
+           rotation=(0.9, 0.25, 0.6))
+    _camera("ForgeCam", (6.0, -9.0, 5.0), (66, 0, 34))
+    _world((0.54, 0.70, 0.94), 0.9)
+
+
+def _tpl_burj_khalifa():
+    glass = _material("Forge BurjGlass", (0.45, 0.68, 0.88), 0.6, 0.18)
+    steel = _material("Forge BurjSteel", (0.72, 0.76, 0.82), 0.9, 0.3)
+    _cylinder("Ground", (0, 0, -0.06), 5.2, 0.12,
+              _material("Forge Plaza", (0.30, 0.34, 0.40), 0.0, 0.9))
+    _cylinder("Lake", (2.8, -2.2, 0.02), 1.7, 0.06,
+              _material("Forge Lake", (0.20, 0.58, 0.82), 0.1, 0.15,
+                        alpha=0.9))
+    heights = (2.2, 4.2, 6.0, 7.6, 8.9, 9.9)
+    radii = (1.25, 1.0, 0.78, 0.58, 0.40, 0.24)
+    for i, (h, r) in enumerate(zip(heights, radii)):
+        _cylinder("Tier", (0, 0, h / 2), r, h, glass if i % 2 else steel)
+    _cone("Spire", (0, 0, 10.55), 0.16, 1.5, steel)
+    for x, y in ((-3.2, 1.8), (3.4, 1.6), (-2.6, -2.8)):
+        _cube("Tower", (x, y, 1.1), (0.55, 0.55, 1.1), glass, bevel=0.05)
+    _light("Sun", 'SUN', (7, -5, 10), 3.9, color=(1, 0.96, 0.88),
+           rotation=(0.85, 0.3, 0.7))
+    _camera("ForgeCam", (9.5, -11.5, 7.5), (62, 0, 40))
+    _world((0.46, 0.67, 0.94), 0.9)
+
+
+def _tpl_home_cinema():
+    wall = _material("Forge CinemaWall", (0.16, 0.16, 0.22), 0.0, 0.95)
+    _cube("Floor", (0, 0, -0.05), (3.4, 3.0, 0.05),
+          _material("Forge CinemaFloor", (0.24, 0.18, 0.14), 0.0, 0.9))
+    _cube("BackWall", (0, 2.9, 1.6), (3.4, 0.06, 1.6), wall)
+    _cube("SideWall", (-3.4, 0, 1.6), (0.06, 3.0, 1.6), wall)
+    _cube("Screen", (0, 2.78, 1.75), (2.15, 0.05, 1.05),
+          _material("Forge Screen", (0.55, 0.80, 1.0), 0.0, 0.4,
+                    emission=(0.45, 0.72, 1.0), emission_strength=1.6))
+    sofa = _material("Forge CinemaSofa", (0.55, 0.16, 0.22), 0.0, 0.95)
+    for x in (-1.25, 0, 1.25):
+        _cube("Seat", (x, -0.7, 0.42), (0.58, 0.55, 0.42), sofa, bevel=0.09)
+        _cube("SeatBack", (x, -1.22, 0.85), (0.58, 0.16, 0.55), sofa,
+              bevel=0.09)
+    for x in (-2.75, 2.75):
+        _cube("Speaker", (x, 2.45, 0.85), (0.28, 0.28, 0.85),
+              _material("Forge Speaker", (0.08, 0.08, 0.10), 0.2, 0.7),
+              bevel=0.04)
+    _light("ScreenGlow", 'AREA', (0, 2.2, 2.4), 520,
+           color=(0.55, 0.75, 1.0), size=4)
+    _camera("ForgeCam", (4.6, -5.6, 3.4), (64, 0, 40))
+    _world((0.08, 0.08, 0.14), 0.65)
+
+
+def _tpl_flower_shop():
+    wall = _material("Forge FlowerWall", (0.94, 0.90, 0.84), 0.0, 0.92)
+    _cube("Floor", (0, 0, -0.05), (3.4, 3.0, 0.05),
+          _material("Forge FlowerFloor", (0.72, 0.62, 0.48), 0.0, 0.85))
+    _cube("BackWall", (0, 2.9, 1.6), (3.4, 0.06, 1.6), wall)
+    _cube("SideWall", (-3.4, 0, 1.6), (0.06, 3.0, 1.6), wall)
+    _cube("Counter", (0, -1.15, 0.55), (2.2, 0.5, 0.55),
+          _material("Forge CounterWood", (0.58, 0.42, 0.28), 0.0, 0.75),
+          bevel=0.04)
+    colors = ((0.92, 0.35, 0.45), (0.97, 0.78, 0.35), (0.72, 0.52, 0.92),
+              (0.96, 0.62, 0.72), (0.95, 0.50, 0.30), (0.88, 0.88, 0.95))
+    for i, color in enumerate(colors):
+        x = -2.4 + i * 0.96
+        _cylinder("Vase", (x, 1.35, 0.45), 0.26, 0.9,
+                  _material("Forge Vase", (0.55, 0.72, 0.78), 0.2, 0.35))
+        _sphere("Bouquet", (x, 1.35, 1.35), 0.42,
+                _material("Forge Flower%d" % i, color, 0.0, 0.85),
+                scale=(1, 1, 0.85))
+        _sphere("Leaves", (x, 1.35, 1.02), 0.34,
+                _material("Forge Leaves", (0.30, 0.62, 0.34), 0.0, 0.9),
+                scale=(1.1, 1.1, 0.55))
+    _light("Key", 'AREA', (3.5, -3.5, 5), 780, color=(1, 0.95, 0.90),
+           size=4)
+    _camera("ForgeCam", (4.8, -5.8, 3.6), (64, 0, 40))
+    _world((0.62, 0.72, 0.86), 0.62)
+
+
+def _tpl_football():
+    _cube("Pitch", (0, 0, -0.05), (5.2, 3.4, 0.05),
+          _material("Forge Pitch", (0.24, 0.62, 0.30), 0.0, 0.95))
+    line = _material("Forge Line", (0.96, 0.96, 0.94), 0.0, 0.8)
+    _cube("CenterLine", (0, 0, 0.02), (0.05, 3.3, 0.02), line)
+    _cylinder("CenterCircle", (0, 0, 0.02), 0.85, 0.03, line)
+    for side in (-1, 1):
+        _cube("GoalBox", (side * 4.55, 0, 0.02), (0.05, 1.5, 0.02), line)
+        for y in (-1.0, 1.0):
+            _cylinder("Post", (side * 5.0, y, 0.55), 0.05, 1.1, line)
+        _cylinder("Crossbar", (side * 5.0, 0, 1.1), 0.05, 2.05, line,
+                  rotation=(1.5708, 0, 0))
+    _sphere("Ball", (0.7, -0.5, 0.34), 0.34,
+            _material("Forge Ball", (0.96, 0.96, 0.95), 0.0, 0.55))
+    for x, y in ((-5.8, 0), (5.8, 0), (0, 4.2), (0, -4.2)):
+        _cube("Stand", (x, y, 0.9), (0.7 if x else 5.4, 3.6 if x else 0.7,
+              0.9), _material("Forge Stand", (0.30, 0.42, 0.72), 0.0, 0.85),
+              bevel=0.08)
+    _light("Sun", 'SUN', (7, -5, 10), 3.9, color=(1, 0.97, 0.90),
+           rotation=(0.85, 0.3, 0.7))
+    _camera("ForgeCam", (9.0, -10.5, 7.5), (58, 0, 42))
+    _world((0.46, 0.68, 0.95), 0.9)
+
+
+def _tpl_chess():
+    light_sq = _material("Forge ChessLight", (0.94, 0.88, 0.74), 0.0, 0.7)
+    dark_sq = _material("Forge ChessDark", (0.28, 0.20, 0.16), 0.0, 0.7)
+    _cube("Table", (0, 0, -0.12), (3.1, 3.1, 0.12),
+          _material("Forge ChessTable", (0.36, 0.24, 0.16), 0.0, 0.8))
+    for ix in range(8):
+        for iy in range(8):
+            _cube("Square", (-2.45 + ix * 0.7, -2.45 + iy * 0.7, 0.03),
+                  (0.34, 0.34, 0.03),
+                  light_sq if (ix + iy) % 2 else dark_sq)
+    cream = _material("Forge ChessCream", (0.96, 0.92, 0.84), 0.1, 0.45)
+    black = _material("Forge ChessBlack", (0.10, 0.10, 0.12), 0.2, 0.45)
+    for i in range(8):
+        x = -2.45 + i * 0.7
+        _cylinder("PawnW", (x, -1.75, 0.28), 0.17, 0.5, cream)
+        _sphere("PawnWHead", (x, -1.75, 0.62), 0.17, cream)
+        _cylinder("PawnB", (x, 1.75, 0.28), 0.17, black)
+        _sphere("PawnBHead", (x, 1.75, 0.62), 0.17, black)
+    for x, mat, y in ((-0.35, cream, -2.45), (0.35, black, 2.45)):
+        _cylinder("King", (x, y, 0.5), 0.22, 0.95, mat)
+        _sphere("KingTop", (x, y, 1.12), 0.20, mat)
+    _light("Key", 'AREA', (4, -4, 6), 760, color=(1, 0.95, 0.87), size=4)
+    _camera("ForgeCam", (5.5, -6.5, 5.5), (55, 0, 42))
+    _world((0.08, 0.08, 0.11), 0.7)
+
+
+def _tpl_drone():
+    body = _material("Forge DroneBody", (0.16, 0.17, 0.20), 0.5, 0.4)
+    accent = _material("Forge DroneAccent", (0.96, 0.56, 0.24), 0.3, 0.45)
+    _cylinder("Podium", (0, 0, 0.18), 2.3, 0.36,
+              _material("Forge DronePodium", (0.10, 0.11, 0.14), 0.3, 0.6))
+    _cube("DroneBody", (0, 0, 2.15), (0.85, 0.62, 0.24), body, bevel=0.12)
+    _sphere("CameraBall", (0, -0.72, 1.98), 0.30, accent)
+    _cylinder("Lens", (0, -0.98, 1.98), 0.16, 0.16,
+              _material("Forge Lens", (0.08, 0.20, 0.38), 0.6, 0.12),
+              rotation=(1.5708, 0, 0))
+    for x, y in ((-1.35, -1.05), (1.35, -1.05), (-1.35, 1.05),
+                 (1.35, 1.05)):
+        _cube("Arm", (x * 0.55, y * 0.55, 2.22), (0.62, 0.12, 0.08), body,
+              bevel=0.03)
+        _cylinder("Motor", (x, y, 2.30), 0.17, 0.20, accent)
+        _cube("Propeller", (x, y, 2.46), (0.62, 0.07, 0.02),
+              _material("Forge Prop", (0.75, 0.78, 0.82), 0.6, 0.35))
+    _light("Key", 'AREA', (4, -4, 6), 740, color=(1, 0.96, 0.90), size=4)
+    _camera("ForgeCam", (5.2, -6.4, 4.4), (62, 0, 40))
+    _world((0.10, 0.13, 0.20), 0.72)
+
+
+def _tpl_camel():
+    fur = _material("Forge CamelFur", (0.78, 0.60, 0.40), 0.0, 0.95)
+    dark = _material("Forge CamelDark", (0.52, 0.38, 0.24), 0.0, 0.95)
+    _cube("Sand", (0, 0, -0.06), (5.5, 3.6, 0.06),
+          _material("Forge CamelSand", (0.90, 0.76, 0.50), 0.0, 1.0))
+    _sphere("Body", (0, 0, 2.05), 1.0, fur, scale=(1.65, 0.78, 0.82))
+    _sphere("Hump", (-0.15, 0, 2.95), 0.62, fur, scale=(1.0, 0.72, 0.9))
+    _cylinder("Neck", (1.72, 0, 2.75), 0.30, 1.7, fur,
+              rotation=(0, -0.55, 0))
+    _sphere("Head", (2.42, 0, 3.62), 0.42, fur, scale=(1.25, 0.72, 0.8))
+    for x, y in ((-1.05, -0.42), (-1.05, 0.42), (1.05, -0.42),
+                 (1.05, 0.42)):
+        _cylinder("Leg", (x, y, 0.95), 0.17, 1.9, fur)
+        _sphere("Foot", (x, y, 0.10), 0.24, dark, scale=(1.15, 0.9, 0.45))
+    _cube("Saddle", (-0.15, 0, 3.42), (0.62, 0.62, 0.14),
+          _material("Forge Saddle", (0.72, 0.22, 0.28), 0.0, 0.9),
+          bevel=0.05)
+    _light("Sun", 'SUN', (7, -5, 10), 4.0, color=(1, 0.93, 0.78),
+           rotation=(0.9, 0.3, 0.7))
+    _camera("ForgeCam", (7.0, -8.5, 5.2), (66, 0, 40))
+    _world((0.52, 0.70, 0.95), 0.9)
+
+
+def _tpl_lavender():
+    _cube("Ground", (0, 0.8, -0.06), (6.5, 4.6, 0.06),
+          _material("Forge LavGround", (0.42, 0.58, 0.34), 0.0, 0.95))
+    purple = _material("Forge Lavender", (0.58, 0.44, 0.88), 0.0, 0.9)
+    deep = _material("Forge LavenderDeep", (0.46, 0.34, 0.78), 0.0, 0.9)
+    for row in range(6):
+        y = -2.6 + row * 1.05
+        _cube("Row", (0, y, 0.28), (5.6, 0.34, 0.28),
+              purple if row % 2 else deep, bevel=0.14)
+        for i in range(9):
+            _sphere("Bloom", (-4.8 + i * 1.2, y, 0.68), 0.30,
+                    purple if (i + row) % 2 else deep,
+                    scale=(1, 0.8, 0.75))
+    _sphere("SunBall", (4.6, 3.8, 3.6), 0.55,
+            _material("Forge LavSun", (1.0, 0.84, 0.48), 0.0, 0.5,
+                      emission=(1.0, 0.78, 0.40), emission_strength=1.8))
+    _light("Sun", 'SUN', (7, -4, 9), 3.8, color=(1, 0.92, 0.78),
+           rotation=(0.95, 0.3, 0.75))
+    _camera("ForgeCam", (8.0, -10.0, 6.5), (60, 0, 40))
+    _world((0.56, 0.66, 0.94), 0.9)
+
+
+def _tpl_glacier():
+    ice = _material("Forge Ice", (0.78, 0.90, 0.98), 0.05, 0.28, alpha=0.92)
+    deep = _material("Forge IceDeep", (0.42, 0.70, 0.92), 0.05, 0.35,
+                     alpha=0.9)
+    _cube("Sea", (0, -2.4, -0.08), (7.5, 3.2, 0.08),
+          _material("Forge GlacierSea", (0.14, 0.44, 0.68), 0.1, 0.2,
+                    alpha=0.92))
+    _cube("IceShelf", (0, 1.4, 0.55), (5.6, 2.6, 0.55), ice, bevel=0.18)
+    for x, h, r in ((-3.4, 3.2, 1.25), (-1.2, 4.3, 1.5), (1.3, 3.7, 1.35),
+                    (3.6, 2.8, 1.1)):
+        _cone("Peak", (x, 2.0, h / 2 + 0.6), r, h, ice, vertices=7)
+        _cone("PeakShadow", (x + 0.55, 1.55, h / 3 + 0.5), r * 0.62,
+              h * 0.66, deep, vertices=7)
+    for x, y in ((-2.6, -1.8), (0.4, -2.5), (3.0, -1.6)):
+        _sphere("Iceberg", (x, y, 0.28), 0.72, ice, scale=(1.25, 0.9, 0.55))
+    _light("Key", 'AREA', (5, -5, 8), 720, color=(0.85, 0.93, 1.0), size=5)
+    _camera("ForgeCam", (8.5, -10.5, 6.5), (62, 0, 40))
+    _world((0.16, 0.32, 0.56), 0.85)
+
+
 TEMPLATES = {
     'PRODUCT': ("منتج احترافي", _tpl_product),
     'ROOM': ("غرفة", _tpl_room),
@@ -943,6 +1216,19 @@ TEMPLATES = {
     'SPACE_ROCKET': ("صاروخ فضائي", _tpl_space_rocket),
     'TRUCK': ("شاحنة توصيل", _tpl_truck),
     'BUS': ("أتوبيس مدرسي", _tpl_bus),
+    # v21 Arabic templates
+    'ABU_SIMBEL': ("أبو سمبل", _tpl_abu_simbel),
+    'QAITBAY': ("قلعة قايتباي", _tpl_qaitbay),
+    'PETRA': ("خزنة البتراء", _tpl_petra),
+    'BURJ_KHALIFA': ("برج خليفة", _tpl_burj_khalifa),
+    'HOME_CINEMA': ("سينما منزلية", _tpl_home_cinema),
+    'FLOWER_SHOP': ("محل ورد", _tpl_flower_shop),
+    'FOOTBALL': ("استاد كرة قدم", _tpl_football),
+    'CHESS': ("رقعة شطرنج", _tpl_chess),
+    'DRONE': ("درون تصوير", _tpl_drone),
+    'CAMEL': ("جمل صحراوي", _tpl_camel),
+    'LAVENDER': ("حقل لافندر", _tpl_lavender),
+    'GLACIER': ("نهر جليدي", _tpl_glacier),
 }
 
 MATERIALS = {
@@ -1036,6 +1322,41 @@ MATERIALS = {
         "Ice Crystal", (0.78, 0.92, 1.0), 0.05, 0.12, alpha=0.72)),
     'SAND_GOLD': ("رمل ذهبي", lambda: _material(
         "Sand Gold", (0.92, 0.76, 0.48), 0.35, 0.65)),
+    # v21 materials
+    'MOONSTONE': ("حجر قمر", lambda: _material(
+        "Moonstone", (0.88, 0.90, 0.96), 0.25, 0.20)),
+    'AQUAMARINE': ("أكوامارين", lambda: _material(
+        "Aquamarine", (0.45, 0.85, 0.88), 0.12, 0.15)),
+    'PERIDOT': ("زبرجد", lambda: _material(
+        "Peridot", (0.62, 0.85, 0.35), 0.12, 0.16)),
+    'ONYX': ("عقيق أسود", lambda: _material(
+        "Onyx", (0.09, 0.09, 0.11), 0.20, 0.22)),
+    'CARRARA': ("رخام كارارا", lambda: _material(
+        "Carrara Marble", (0.95, 0.94, 0.92), 0.0, 0.22)),
+    'SLATE': ("حجر أردواز", lambda: _material(
+        "Slate Stone", (0.36, 0.42, 0.50), 0.05, 0.82)),
+    'TEAK': ("خشب ساج", lambda: _material(
+        "Teak Wood", (0.62, 0.45, 0.28), 0.0, 0.66)),
+    'EBONY': ("خشب أبنوس", lambda: _material(
+        "Ebony Wood", (0.16, 0.12, 0.10), 0.0, 0.52)),
+    'NUBUCK': ("جلد نوبوك", lambda: _material(
+        "Nubuck Leather", (0.72, 0.58, 0.44), 0.0, 0.97)),
+    'METAL_PURPLE': ("معدن بنفسجي", lambda: _material(
+        "Purple Metal", (0.55, 0.38, 0.88), 0.95, 0.30)),
+    'METAL_TEAL': ("معدن فيروزي", lambda: _material(
+        "Teal Metal", (0.18, 0.68, 0.70), 0.95, 0.30)),
+    'GLASS_PINK': ("زجاج وردي", lambda: _material(
+        "Pink Glass", (0.96, 0.65, 0.78), 0.0, 0.08, alpha=0.48)),
+    'GLASS_TEAL': ("زجاج فيروزي", lambda: _material(
+        "Teal Glass", (0.30, 0.82, 0.82), 0.0, 0.08, alpha=0.48)),
+    'NEON_LIME': ("نيون ليموني", lambda: _material(
+        "Neon Lime", (0.68, 1.0, 0.35), 0.0, 0.4,
+        emission=(0.58, 0.98, 0.25), emission_strength=3.0)),
+    'GLOW_PINK': ("توهج وردي", lambda: _material(
+        "Glow Pink", (1.0, 0.62, 0.80), 0.0, 0.55,
+        emission=(1.0, 0.52, 0.72), emission_strength=2.2)),
+    'NILE_CLAY': ("طين النيل", lambda: _material(
+        "Nile Clay", (0.52, 0.38, 0.28), 0.0, 0.94)),
 }
 
 
@@ -1247,6 +1568,88 @@ def _rig_game_arcade():
     _world((0.05, 0.04, 0.14), 0.75)
 
 
+
+# v21 lighting rigs
+def _rig_abu_simbel():
+    _light("AbuSun", 'SUN', (7, -3, 6), 4.2, color=(1, 0.82, 0.52),
+           rotation=(1.05, 0.3, 0.9))
+    _light("AbuFill", 'AREA', (-4, -3.5, 4), 260, color=(1, 0.88, 0.70),
+           size=4)
+    _world((0.70, 0.60, 0.50), 0.75)
+
+
+def _rig_qaitbay_sea():
+    _light("QaitbaySun", 'SUN', (6, -4, 10), 3.9, color=(1, 0.96, 0.88),
+           rotation=(0.85, 0.25, 0.65))
+    _light("SeaBounce", 'AREA', (-4.5, -3.5, 4), 340,
+           color=(0.65, 0.86, 1.0), size=5)
+    _world((0.48, 0.68, 0.92), 0.9)
+
+
+def _rig_dubai_night():
+    _light("DubaiBlue", 'AREA', (4.5, -3.5, 5.5), 680,
+           color=(0.55, 0.80, 1.0), size=3.5)
+    _light("DubaiGold", 'AREA', (-4.5, -2.5, 4), 560,
+           color=(1.0, 0.78, 0.42), size=3.5)
+    _world((0.05, 0.08, 0.18), 0.8)
+
+
+def _rig_cinema_home():
+    _light("CinemaScreen", 'AREA', (0, 4.5, 4.5), 760,
+           color=(0.55, 0.75, 1.0), size=4)
+    _light("CinemaWarm", 'POINT', (3.5, -3, 2.4), 190,
+           color=(1, 0.80, 0.55), size=1)
+    _world((0.06, 0.07, 0.14), 0.65)
+
+
+def _rig_flower_shop():
+    _light("FlowerKey", 'AREA', (3.5, -4, 5.5), 820,
+           color=(1, 0.94, 0.88), size=4.5)
+    _light("FlowerFill", 'AREA', (-4.5, -2.5, 4), 360,
+           color=(0.92, 0.98, 0.90), size=4)
+    _world((0.80, 0.76, 0.72), 0.68)
+
+
+def _rig_stadium_night():
+    _light("StadiumL", 'SPOT', (6, -6, 9), 1900, color=(1, 0.98, 0.94),
+           size=2, rotation=(0.65, 0.3, 0.6))
+    _light("StadiumR", 'SPOT', (-6, -6, 9), 1900, color=(1, 0.98, 0.94),
+           size=2, rotation=(0.65, -0.3, -0.6))
+    _world((0.06, 0.09, 0.18), 0.8)
+
+
+def _rig_bowling_neon():
+    _light("BowlingCyan", 'AREA', (4.5, -3.5, 5), 620,
+           color=(0.30, 0.85, 1.0), size=3.5)
+    _light("BowlingPink", 'AREA', (-4.5, -2.5, 4), 560,
+           color=(1.0, 0.42, 0.82), size=3.5)
+    _world((0.07, 0.06, 0.16), 0.78)
+
+
+def _rig_savanna_gold():
+    _light("SavannaSun", 'SUN', (8, -3, 5), 4.0, color=(1, 0.76, 0.46),
+           rotation=(1.1, 0.3, 1.0))
+    _light("SavannaFill", 'AREA', (-4.5, -3.5, 4), 250,
+           color=(1, 0.86, 0.66), size=4)
+    _world((0.76, 0.60, 0.42), 0.82)
+
+
+def _rig_lavender_dusk():
+    _light("LavenderSun", 'SUN', (7, -2, 3.6), 3.4, color=(1, 0.68, 0.50),
+           rotation=(1.2, 0.3, 1.1))
+    _light("LavenderFill", 'AREA', (-4.5, -3.5, 4), 280,
+           color=(0.72, 0.62, 0.98), size=4)
+    _world((0.52, 0.44, 0.68), 0.75)
+
+
+def _rig_glacier_day():
+    _light("GlacierSun", 'SUN', (6, -4, 11), 3.7, color=(0.96, 0.98, 1.0),
+           rotation=(0.75, 0.25, 0.6))
+    _light("GlacierFill", 'AREA', (-5, -4, 5), 440,
+           color=(0.80, 0.92, 1.0), size=6)
+    _world((0.72, 0.84, 0.96), 0.95)
+
+
 LIGHTING = {
     'THREE_POINT': ("إضاءة ثلاث نقاط", _rig_three_point),
     'SUNSET': ("غروب", _rig_sunset),
@@ -1275,6 +1678,17 @@ LIGHTING = {
     'BAMBOO_MIST': ("ضباب الخيزران", _rig_bamboo_mist),
     'ICE_CAVE': ("كهف جليدي", _rig_ice_cave),
     'GAME_ARCADE': ("أركيد ألعاب", _rig_game_arcade),
+    # v21 lighting
+    'ABU_SIMBEL_SUN': ("شمس أبو سمبل", _rig_abu_simbel),
+    'QAITBAY_SEA': ("بحر قايتباي", _rig_qaitbay_sea),
+    'DUBAI_NIGHT': ("ليل دبي", _rig_dubai_night),
+    'CINEMA_HOME': ("سينما منزلية", _rig_cinema_home),
+    'FLOWER_SHOP': ("محل ورد", _rig_flower_shop),
+    'STADIUM_NIGHT': ("استاد ليلي", _rig_stadium_night),
+    'BOWLING_NEON': ("بولينج نيون", _rig_bowling_neon),
+    'SAVANNA_GOLD': ("سافانا ذهبية", _rig_savanna_gold),
+    'LAVENDER_DUSK': ("غسق اللافندر", _rig_lavender_dusk),
+    'GLACIER_DAY': ("نهار جليدي", _rig_glacier_day),
 }
 
 
@@ -1440,6 +1854,15 @@ class FORGE3D_OT_model(Operator):
         ('BEVEL_BIG', A("حواف كبيرة"), ""),
         ('CAST_CUBE', A("تحويل لمكعب"), ""),
         ('SIMPLE_BEND', A("انحناء كبير"), ""),
+        # v21 model actions / shapes
+        ('ADD_METABALL', A("كرة ميتا"), ""),
+        ('ADD_GREASE', A("قلم شحم"), ""),
+        ('ADD_LIGHTPROBE', A("مسبار إضاءة"), ""),
+        ('ADD_NURBS_PATH', A("مسار نيربس"), ""),
+        ('ADD_NURBS_CIRCLE', A("دائرة نيربس"), ""),
+        ('ADD_NURBS_CURVE', A("منحنى نيربس"), ""),
+        ('ARRAY_RING', A("تكرار حلقي"), ""),
+        ('BEVEL_SOFT', A("حواف ناعمة خفيفة"), ""),
     ])
 
     def execute(self, context):
@@ -1554,6 +1977,36 @@ class FORGE3D_OT_model(Operator):
             elif a == 'ADD_FORCE':
                 bpy.ops.object.effector_add(type='FORCE',
                                             location=(0, 0, 2.5))
+            elif a == 'ADD_METABALL':
+                bpy.ops.object.metaball_add(type='BALL', location=(0, 0, 1.2))
+            elif a == 'ADD_GREASE':
+                bpy.ops.object.grease_pencil_add(type='EMPTY')
+            elif a == 'ADD_LIGHTPROBE':
+                bpy.ops.object.lightprobe_add(type='SPHERE',
+                                              location=(0, 0, 2.2))
+            elif a == 'ADD_NURBS_PATH':
+                bpy.ops.curve.primitive_nurbs_path_add()
+            elif a == 'ADD_NURBS_CIRCLE':
+                bpy.ops.curve.primitive_nurbs_circle_add(radius=1.0)
+            elif a == 'ADD_NURBS_CURVE':
+                bpy.ops.curve.primitive_nurbs_curve_add()
+            elif a in {'ARRAY_RING', 'BEVEL_SOFT'}:
+                obj = _active(context)
+                if obj is None or obj.type != 'MESH':
+                    self.report({'WARNING'}, A("اختر مجسما أولا"))
+                    return {'CANCELLED'}
+                _object_mode(context)
+                if a == 'ARRAY_RING':
+                    mod = obj.modifiers.new("ForgeArrayRing", 'ARRAY')
+                    step = max(0.2, obj.dimensions[0] * 1.35)
+                    mod.count = 8
+                    mod.use_relative_offset = False
+                    mod.use_constant_offset = True
+                    mod.constant_offset_displace = (step, 0, 0)
+                else:
+                    mod = obj.modifiers.new("ForgeBevelSoft", 'BEVEL')
+                    mod.width = 0.015
+                    mod.segments = 2
             elif a in {'MIRROR_XZ', 'ARRAY_6', 'BEVEL_BIG', 'CAST_CUBE',
                        'SIMPLE_BEND'}:
                 obj = _active(context)
@@ -2062,7 +2515,7 @@ TUTORIAL_STEPS = (
       "صيغة STL تناسب الطباعة ثلاثية الأبعاد",
       "زر المشاركة ينسخ مسار الملف لأي تطبيق")),
     ("جديد: مشاهد أكثر",
-     ("126 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("162 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "أهرامات الجيزة ومسجد ومنطاد وغواصة وقطة",
       "ابحث بالعربي عن اسم المشهد واضغط الزر",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -2139,6 +2592,36 @@ TUTORIAL_STEPS = (
     ("بحث عربي v20",
      ("684 أداة في البحث العربي",
       "اكتب برج القاهرة أو خامة لازورد أو رندر مربع",
+      "النتائج تظهر بأزرار ضخمة جاهزة للمس",
+      "جرّب كلمة بسيطة لو لم تجد نتيجة")),
+    ("مشاهد وقوالب v21",
+     ("162 مشهدًا: أبو سمبل وقلعة قايتباي وبرج خليفة",
+      "40 قالبًا عربيًا سريعًا من لوحة القوالب",
+      "جمل وحصان وأسد وقرش وكمان بنقرة",
+      "المشهد يضاف دون مسح عملك الحالي")),
+    ("خامات وإضاءة v21",
+     ("120 خامة: حجر قمر وأكوامارين وطين النيل",
+      "إضاءة ليل دبي واستاد ليلي وغسق اللافندر",
+      "جرّب خامة ثم إضاءة ثم كاميرا معلم",
+      "كلها بأزرار ضخمة من لوحات Forge 3D")),
+    ("حركات ونمذجة v21",
+     ("مشية جمل وعدو حصان وسباحة قرش وتحليق درون",
+      "تكرار حلقي وحواف ناعمة وتشويه شبكي",
+      "رافعة كاميرا وحلزون كاميرا للتصوير",
+      "ابحث بالعربي عن اسم الحركة أو الأداة")),
+    ("نحت ورسم v21",
+     ("فرشاة دقيقة وجريئة وفوكسل أدق بنقرة",
+      "تلوين معينات ونجوم وطوب وتدرج قوس قزح",
+      "80 لون رسم جاهزًا من لافندر لجليدي",
+      "ابدأ بفرشاة كبيرة ثم صغّرها للتفاصيل")),
+    ("تصدير ورندر v21",
+     ("تصدير STL وFBX للمحدد فقط وglTF مضمّن",
+      "رندر ريلز ويوتيوب 4K وملصق A3 وأيقونة",
+      "اختر كاميرا مطاردة درون قبل التصوير",
+      "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
+    ("بحث عربي v21",
+     ("892 أداة في البحث العربي",
+      "اكتب أبو سمبل أو خامة حجر قمر أو رندر ريلز",
       "النتائج تظهر بأزرار ضخمة جاهزة للمس",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
 )
