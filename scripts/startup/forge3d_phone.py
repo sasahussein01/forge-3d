@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v19 — phone layer (internal engine build).
+"""Forge 3D v20 — phone layer (internal engine build).
 
 One startup module that turns the stock engine into a phone-first app without
 replacing any engine functionality:
@@ -106,20 +106,20 @@ SURFACE_3 = (0.20, 0.20, 0.23, 1.0)
 BACKDROP = (0.08, 0.08, 0.10, 1.0)
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "19"
+APP_VERSION = "20"
 TOUCH_SCALE_Y = 2.6       # huge touch targets everywhere in Studio panels
 TOUCH_SCALE_Y_SOFT = 2.4
 PRESET_LABELS_AR = {"LITE": "خفيف", "BALANCED": "متوازن",
                     "QUALITY": "جودة عالية", "AUTO": "تلقائي"}
 
 bl_info = {
-    "name": "Forge 3D — " + A("طبقة الهاتف") + " v19",
+    "name": "Forge 3D — " + A("طبقة الهاتف") + " v20",
     "author": "Forge 3D",
-    "version": (19, 0, 0),
+    "version": (20, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": A("ثيم داكن ذهبي وأزرار لمس ضخمة وأداء وحفظ تلقائي "
-                     "واستعادة جلسة ودرس تفاعلي بالعربية للهاتف"),
+    "description": A("v20: ثيم داكن ذهبي وأزرار لمس ضخمة و126 مشهدًا "
+                     "و684 أداة بحث عربي ودروس عربية للهاتف"),
 }
 
 
@@ -954,7 +954,7 @@ TUTORIAL_STEPS = (
       "زر المشاركة ينسخ مسار الملف لأي تطبيق",
       "وضع توفير البطارية يطيل وقت العمل")),
     ("جديد في هذا الإصدار",
-     ("90 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("126 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "خامات وإضاءة وحركات جاهزة أكثر من قبل",
       "ابحث بالعربي عن أي أداة واضغط الزر الكبير",
       "كل الأزرار كبيرة ومصممة للمس على الهاتف")),
@@ -964,7 +964,7 @@ TUTORIAL_STEPS = (
       "اختر كاميرا جاهزة قبل التصوير النهائي",
       "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
     ("مشاهد جديدة سابقة",
-     ("90 مشهدًا وموديلًا: أهرامات ومسجد وبيت شجرة",
+     ("مشاهد عربية: أهرامات ومسجد وبيت شجرة",
       "منطاد ومروحية وغواصة ودراجة وجيتار وبيانو",
       "ديناصور وقطة لطيفة وحوض سمك متحرك",
       "كل مشهد بخامات وإضاءة وكاميرا جاهزة")),
@@ -983,46 +983,106 @@ TUTORIAL_STEPS = (
       "رندر مسودة سريعة للمعاينة",
       "رندر ملصق كبير بأعلى دقة",
       "أزرار لمس أضخم في كل اللوحات")),
-    ("مشاهد v19 الجديدة",
-     ("90 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+    ("مشاهد عربية إضافية",
+     ("126 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "معبد مصري وفلوكة النيل ومخبز وورشة",
       "تنين وفيل وكلب وبطريق وطقم طبول",
       "ابحث بالعربي عن المشهد واضغط الزر الكبير")),
-    ("خامات v19",
+    ("خامات إضافية",
      ("بلاتين وذهبي أسود وجمشت وفيروز",
       "بلوط وجوز وكتان وحرير وردي",
       "زجاج أحمر وبنفسجي ونيون أزرق وأحمر",
       "حمم بركانية وتوهج جليدي بنقرة واحدة")),
-    ("إضاءة وكاميرات v19",
+    ("إضاءة وكاميرات إضافية",
      ("شمس مصرية وغسق النيل وشفق قطبي",
       "إضاءة مخبز وورشة وفضاء أزرق ونار تنين",
       "كاميرات بطولية وعمودية للقصص وأيزومترية",
       "جرّب إضاءة ثم كاميرا قبل الرندر")),
-    ("حركات v19",
+    ("حركات إضافية",
      ("تدحرج أمامي وجانبي وقفز ودوران",
       "مسار ثمانية ومتعرج وسقوط وارتداد",
       "إعصار دوار وطفو مع دوران ونبض ودوران",
       "مسح الكاميرا وصعودها لتصوير سينمائي")),
-    ("نمذجة v19",
+    ("نمذجة إضافية",
      ("مرآة مزدوجة وشبكة مكررة بصفوف وأعمدة",
       "قماش واقعي وجسم لين وهيكل جلدي",
       "ظهور تدريجي وقناع إخفاء وتفاصيل متعددة",
       "نقل سريع لليمين واليسار والأمام والخلف")),
-    ("نحت v19",
+    ("نحت إضافي",
      ("تماثل يمين وشمال أثناء النحت",
       "تفاصيل ديناميكية وإعادة شبكة فوكسل",
       "مسح القناع وعكسه ومجموعات الوجوه",
       "غمر التفاصيل وإعادة ضبط الفرشاة")),
-    ("رسم v19",
+    ("رسم إضافي",
      ("تلوين مخطط وشرائط ومنقط ودائري",
       "تلوين لونين وتلوين عشوائي مرح",
       "ألوان رملي وسماوي وعشبي وشوكولاتة",
       "لوّن بنقرة ثم أكمل بفرشاة الرسم")),
-    ("تصدير ورندر v19",
+    ("تصدير ورندر إضافي",
      ("تصدير ABC لحركة السينما وX3D للويب",
       "رندر سينمائي وطباعة كبيرة وسوشيال",
       "رندر قصة عمودية لهاتفك بنقرة",
       "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
+    ("مشاهد v20 الجديدة",
+     ("126 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+      "برج القاهرة ومكتبة الإسكندرية وخان الخليلي",
+      "كوبري قصر النيل ودار الأوبرا وقلعة القاهرة",
+      "ابحث بالعربي عن المشهد واضغط الزر الكبير")),
+    ("خامات v20",
+     ("92 خامة: لازورد ويشم وأوبال وتوباز",
+      "تيرازو وفلين وراتان وشمواه بنقرة",
+      "زجاج مدخن وذهبي ونيون أخضر وتوهج أزرق",
+      "كريستال ثلجي ورمل ذهبي للمشاهد المصرية")),
+    ("إضاءة v20",
+     ("فجر النيل وظهر القاهرة وبحر الإسكندرية",
+      "غسق الصحراء وفوانيس السوق وذهبي المسجد",
+      "توهج الشعاب وضباب الخيزران وكهف جليدي",
+      "جرّب إضاءة ثم كاميرا قبل الرندر")),
+    ("كاميرات v20",
+     ("كاميرا درون دائرية وعلوية بنقرة",
+      "سيلفي ومنتج 45 وعمارة وداخلي واسع",
+      "متابعة لعبة وسباق منخفض وتحت الماء",
+      "مصغرة وإزاحة ميل وبورتريه جانبي")),
+    ("حركات v20",
+     ("قفز النينجا ورقصة الروبوت وطفو البالون",
+      "إطلاق صاروخ ودوران ركوب ورفرفة فراشة",
+      "انقضاض قطة وخبط فيل ورفرفة تنين",
+      "دوران سريع للكاميرا وإمالتها سينمائيًا")),
+    ("نمذجة v20",
+     ("مرآة مزدوجة وصف سداسي وحواف كبيرة",
+      "تحويل لمكعب وأسطوانة وانحناء كبير",
+      "تدوير وتكبير وتصغير وتمديد بنقرة",
+      "هيكل عظمي وسماعة وقوة فيزيائية")),
+    ("نحت v20",
+     ("تماثل أمام وخلف وفوق وتحت وثلاثي كامل",
+      "فرشاة أكبر وأصغر وأقوى وأخف بنقرة",
+      "قناع كامل ومجموعات وجوه بالزاوية",
+      "إعادة شبكة رباعية وتوسيط المجسّم")),
+    ("رسم v20",
+     ("تلوين قطري وشبكي وهدف دائري وحلزوني",
+      "تدرج أفقي وأمامي وتدرج غروب ملون",
+      "مربعات كبيرة وموجي ونقط شبكية",
+      "60 لون رسم من مرجاني فاتح لليلي")),
+    ("تصدير v20",
+     ("تصدير DAE لصيغة كولادا بنقرة",
+      "تصدير BVH لحركة الهيكل العظمي",
+      "تصدير GLB وOBJ للمحدد فقط",
+      "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
+    ("رندر v20",
+     ("رندر مربع وعمودي كامل وواسع بنقرة",
+      "مصغرة سريعة وخلفية هاتف وفائق العرض",
+      "بورتريه وأفقي بأبعاد جاهزة للنشر",
+      "اختر كاميرا درون قبل التصوير النهائي")),
+    ("قوالب عربية v20",
+     ("28 قالبًا عربيًا سريعًا بنقرة واحدة",
+      "برج القاهرة ومكتبة وخان وكوبري ومتاهة",
+      "بومة وثعلب وسلحفاة وشاحنة وأتوبيس",
+      "القالب يبني مشهدًا كاملًا ثم عدّله براحتك")),
+    ("بحث عربي v20",
+     ("684 أداة في البحث العربي",
+      "اكتب برج القاهرة أو خامة لازورد",
+      "اكتب كاميرا درون أو رندر مربع أو درس",
+      "النتائج تظهر بأزرار ضخمة جاهزة للمس")),
 )
 
 
@@ -1045,7 +1105,7 @@ class FORGE3D_OT_studio_tutorial(bpy.types.Operator):
         layout = self.layout
         idx = int(self.step)
         title, lines = TUTORIAL_STEPS[idx]
-        layout.label(text=APP_NAME, icon="MESH_CUBE")
+        layout.label(text=APP_NAME + "  v" + APP_VERSION, icon="MESH_CUBE")
         layout.label(text=A(title))
         layout.label(text=A("الخطوة") + " %d / %d" % (idx + 1,
                                                       len(TUTORIAL_STEPS)))
@@ -1180,7 +1240,7 @@ class FORGE3D_OT_studio_open_recent(bpy.types.Operator):
 class FORGE3D_OT_studio_export(bpy.types.Operator):
     bl_idname = "forge3d.studio_export"
     bl_label = A("تصدير المشروع")
-    bl_description = A("صدّر مشروعك بتسع صيغ منها ABC وX3D")
+    bl_description = A("صدّر مشروعك: GLB وOBJ وDAE وBVH والمحدد ونسخة المشروع")
     bl_options = {"REGISTER"}
 
     kind: bpy.props.EnumProperty(
@@ -1194,6 +1254,10 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
                ("USD", "USD", A("للواقع المعزز")),
                ("ABC", "ABC", A("حركة للسينما")),
                ("X3D", "X3D", A("صيغة ويب ثلاثية")),
+               ("DAE", "DAE", A("صيغة كولادا")),
+               ("BVH", "BVH", A("حركة هيكل عظمي")),
+               ("GLB_SELECTED", A("GLB للمحدد"), A("المحدد فقط")),
+               ("OBJ_SELECTED", A("OBJ للمحدد"), A("المحدد فقط")),
                ("BLEND", A("نسخة المشروع"), A("ملف قابل للتحرير"))],
         default="GLB")
 
@@ -1234,6 +1298,34 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
                     bpy.ops.export_scene.x3d(filepath=path)
                 except Exception:
                     bpy.ops.wm.x3d_export(filepath=path)
+            elif self.kind == "DAE":
+                path = os.path.join(folder, base + ".dae")
+                try:
+                    bpy.ops.wm.collada_export(filepath=path)
+                except Exception:
+                    bpy.ops.export_scene.dae(filepath=path)
+            elif self.kind == "BVH":
+                path = os.path.join(folder, base + ".bvh")
+                try:
+                    bpy.ops.export_anim.bvh(filepath=path)
+                except Exception:
+                    bpy.ops.wm.bvh_export(filepath=path)
+            elif self.kind == "GLB_SELECTED":
+                path = os.path.join(folder, base + "-selected.glb")
+                try:
+                    bpy.ops.export_scene.gltf(filepath=path,
+                                              export_format="GLB",
+                                              use_selection=True)
+                except TypeError:
+                    bpy.ops.export_scene.gltf(filepath=path,
+                                              export_format="GLB")
+            elif self.kind == "OBJ_SELECTED":
+                path = os.path.join(folder, base + "-selected.obj")
+                try:
+                    bpy.ops.wm.obj_export(
+                        filepath=path, export_selected_objects=True)
+                except TypeError:
+                    bpy.ops.wm.obj_export(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
@@ -1259,17 +1351,40 @@ class FORGE3D_OT_studio_render(bpy.types.Operator):
                ("ULTRA", A("فائقة"), ""), ("POSTER", A("ملصق كبير"), ""),
                ("CINEMA", A("سينمائي"), ""), ("PRINT", A("طباعة كبيرة"), ""),
                ("SOCIAL", A("سوشيال سريع"), ""),
-               ("STORY", A("قصة عمودية"), "")],
+               ("STORY", A("قصة عمودية"), ""),
+               ("SQUARE", A("مربع"), ""),
+               ("VERTICAL", A("عمودي كامل"), ""),
+               ("WIDE", A("واسع"), ""),
+               ("THUMBNAIL", A("مصغرة سريعة"), ""),
+               ("WALLPAPER", A("خلفية هاتف"), ""),
+               ("ULTRAWIDE", A("فائق العرض"), ""),
+               ("PORTRAIT", A("بورتريه"), ""),
+               ("LANDSCAPE", A("أفقي"), "")],
         default="BALANCED")
 
     def execute(self, context):
         scene = context.scene
         samples = {"DRAFT": 8, "FAST": 16, "BALANCED": 32, "HIGH": 64,
                    "ULTRA": 128, "POSTER": 192, "CINEMA": 96,
-                   "PRINT": 160, "SOCIAL": 40, "STORY": 48}[self.quality]
+                   "PRINT": 160, "SOCIAL": 40, "STORY": 48,
+                   "SQUARE": 64, "VERTICAL": 64, "WIDE": 64,
+                   "THUMBNAIL": 16, "WALLPAPER": 96, "ULTRAWIDE": 96,
+                   "PORTRAIT": 80, "LANDSCAPE": 80}[self.quality]
         percent = {"DRAFT": 35, "FAST": 50, "BALANCED": 75, "HIGH": 100,
                    "ULTRA": 100, "POSTER": 125, "CINEMA": 100,
-                   "PRINT": 150, "SOCIAL": 85, "STORY": 75}[self.quality]
+                   "PRINT": 150, "SOCIAL": 85, "STORY": 75,
+                   "SQUARE": 100, "VERTICAL": 100, "WIDE": 100,
+                   "THUMBNAIL": 100, "WALLPAPER": 100, "ULTRAWIDE": 100,
+                   "PORTRAIT": 100, "LANDSCAPE": 100}[self.quality]
+        resolution = {"SQUARE": (1080, 1080), "VERTICAL": (1080, 1920),
+                      "WIDE": (1920, 1080), "THUMBNAIL": (640, 360),
+                      "WALLPAPER": (1440, 2560),
+                      "ULTRAWIDE": (2560, 1080),
+                      "PORTRAIT": (1200, 1500),
+                      "LANDSCAPE": (1600, 1200)}.get(self.quality)
+        if resolution is not None:
+            _set(scene.render, "resolution_x", resolution[0])
+            _set(scene.render, "resolution_y", resolution[1])
         if _config.get("battery_saver"):
             samples, percent = 8, 50
         eevee = getattr(scene, "eevee", None)
@@ -1392,6 +1507,18 @@ class TOPBAR_MT_forge(bpy.types.Menu):
         layout.operator("forge3d.studio_render",
                         text=A("تصوير فائق الجودة"),
                         icon="RENDER_STILL").quality = "ULTRA"
+        layout.operator("forge3d.studio_export",
+                        text=A("تصدير DAE"),
+                        icon="EXPORT").kind = "DAE"
+        layout.operator("forge3d.studio_export",
+                        text=A("تصدير GLB للمحدد فقط"),
+                        icon="EXPORT").kind = "GLB_SELECTED"
+        layout.operator("forge3d.studio_render",
+                        text=A("تصوير مربع"),
+                        icon="RENDER_STILL").quality = "SQUARE"
+        layout.operator("forge3d.studio_render",
+                        text=A("تصوير خلفية هاتف"),
+                        icon="RENDER_STILL").quality = "WALLPAPER"
         layout.operator("forge3d.studio_share", text=A("مشاركة المشروع"),
                         icon="URL")
         layout.separator()
