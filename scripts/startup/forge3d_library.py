@@ -1,5 +1,5 @@
-# Forge 3D v24 — libraries: procedural textures/materials, ready
-# models (275), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
+# Forge 3D v25 — libraries: procedural textures/materials, ready
+# models (311), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
 # search + download with the user's own account token (session-only,
 # never stored in code), respecting licenses and attribution.
 # Part of Forge 3D Studio (GPL; see PROGRESS-AR.md).
@@ -75,7 +75,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — المكتبات",
     "author": "Forge 3D",
-    "version": (24, 0, 0),
+    "version": (25, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("مكتبات خامات ومواد وموديلات جاهزة واستيراد من الجهاز "
@@ -225,6 +225,31 @@ TEXTURES = [
     ("SUNSET_TEX", "غروب شاطئ", "wave", (0.99, 0.68, 0.44), (0.92, 0.42, 0.42), 4.0, 0.55, 0.0),
     ("BUTTERFLY_TEX", "أجنحة فراشة", "voronoi", (0.9, 0.62, 0.95), (0.55, 0.45, 0.95), 9.0, 0.45, 0.15),
     ("GLOBE_TEX", "كرة أرضية", "noise", (0.38, 0.68, 0.95), (0.45, 0.85, 0.55), 6.0, 0.4, 0.0),
+    # v25 procedural textures (+24 = 120)
+    ('OPAL_TEX', 'أوبال أبيض', 'voronoi', (0.96, 0.94, 0.92), (0.82, 0.85, 0.95), 6.0, 0.18, 0.1),
+    ('LAPIS_TEX', 'لازورد ملكي', 'noise', (0.18, 0.3, 0.78), (0.1, 0.18, 0.52), 9.0, 0.24, 0.05),
+    ('GARNET_TEX', 'عقيق أحمر', 'voronoi', (0.68, 0.2, 0.3), (0.42, 0.1, 0.18), 8.0, 0.2, 0.05),
+    ('PERIDOT_TEX', 'زبرجد أخضر', 'voronoi', (0.68, 0.9, 0.42), (0.42, 0.72, 0.25), 8.0, 0.2, 0.05),
+    ('EBONY_TEX', 'خشب أبنوس', 'wave', (0.18, 0.14, 0.12), (0.08, 0.06, 0.05), 6.0, 0.55, 0.0),
+    ('TEAK_TEX', 'خشب ساج', 'wave', (0.76, 0.56, 0.36), (0.56, 0.38, 0.22), 5.0, 0.62, 0.0),
+    ('BURGUNDY_VELVET_TEX', 'مخمل عنابي', 'noise', (0.52, 0.18, 0.3), (0.34, 0.1, 0.2), 20.0, 0.98, 0.0),
+    ('TITANIUM_TEX', 'تيتانيوم مصقول', 'wave', (0.68, 0.71, 0.76), (0.48, 0.51, 0.58), 26.0, 0.3, 1.0),
+    ('CHAMPAGNE_METAL_TEX', 'معدن شمبين', 'wave', (0.92, 0.8, 0.58), (0.76, 0.62, 0.4), 20.0, 0.28, 1.0),
+    ('AMBER_GLASS_TEX', 'زجاج كهرماني', 'voronoi', (0.97, 0.74, 0.38), (0.85, 0.52, 0.18), 7.0, 0.12, 0.05),
+    ('NEON_VIOLET_TEX', 'نيون بنفسجي', 'checker', (0.78, 0.5, 1.0), (0.34, 0.2, 0.68), 10.0, 0.42, 0.0),
+    ('NEON_CYAN_TEX', 'نيون سماوي', 'checker', (0.3, 0.94, 0.99), (0.1, 0.45, 0.68), 10.0, 0.42, 0.0),
+    ('COBALT_CERAMIC_TEX', 'سيراميك كوبالت', 'checker', (0.24, 0.42, 0.9), (0.92, 0.95, 0.99), 7.0, 0.22, 0.0),
+    ('MUSTARD_CERAMIC_TEX', 'سيراميك خردلي', 'brick', (0.92, 0.72, 0.32), (0.76, 0.55, 0.2), 5.0, 0.3, 0.0),
+    ('LOTUS_TEX', 'بركة لوتس', 'wave', (0.38, 0.72, 0.78), (0.97, 0.66, 0.82), 5.0, 0.25, 0.0),
+    ('MAPLE_TEX', 'غابة قيقب', 'noise', (0.94, 0.52, 0.3), (0.97, 0.74, 0.38), 18.0, 0.92, 0.0),
+    ('CLIFF_TEX', 'منحدر ساحلي', 'noise', (0.76, 0.72, 0.66), (0.52, 0.5, 0.46), 8.0, 0.9, 0.0),
+    ('BASALT_TEX', 'أعمدة بازلتية', 'voronoi', (0.32, 0.32, 0.36), (0.18, 0.18, 0.22), 7.0, 0.8, 0.0),
+    ('CRYSTAL_TEX', 'كريستال بنفسجي', 'voronoi', (0.78, 0.68, 0.99), (0.52, 0.42, 0.88), 9.0, 0.16, 0.1),
+    ('TIGER_TEX', 'خطوط نمر', 'wave', (0.96, 0.62, 0.3), (0.22, 0.18, 0.16), 9.0, 0.7, 0.0),
+    ('ICE_RINK_TEX', 'جليد حلبة', 'wave', (0.9, 0.96, 0.99), (0.68, 0.85, 0.96), 4.0, 0.14, 0.0),
+    ('TERRACE_TEX', 'مدرجات خضراء', 'brick', (0.48, 0.72, 0.42), (0.34, 0.58, 0.32), 4.0, 0.9, 0.0),
+    ('CASTLE_STONE_TEX', 'حجر قلعة', 'brick', (0.88, 0.86, 0.8), (0.7, 0.68, 0.62), 4.0, 0.85, 0.0),
+    ('ARCH_GOLD_TEX', 'ذهب قوس النصر', 'noise', (0.92, 0.8, 0.58), (0.79, 0.66, 0.42), 10.0, 0.35, 0.7),
 ]
 
 
@@ -270,7 +295,7 @@ def _texture_material(entry):
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
     if key in ("LAVA", "NEON_GRID", "GALAXY", "AURORA_TEX", "VOLCANO_TEX",
-               "NEON_LILAC_TEX", "NEON_AMBER_TEX", "STARRY_TEX"):
+               "NEON_LILAC_TEX", "NEON_AMBER_TEX", "STARRY_TEX", "NEON_VIOLET_TEX", "NEON_CYAN_TEX"):
         ekey = ("Emission Color" if "Emission Color" in bsdf.inputs
                 else "Emission")
         if ekey in bsdf.inputs:
@@ -301,7 +326,7 @@ def apply_texture(key):
 
 
 # ------------------------------------------------------------- models
-# Ready-model catalog mirrors forge3d_scenes (275). The full Arabic
+# Ready-model catalog mirrors forge3d_scenes (311). The full Arabic
 # names live in the scenes script; here keys + a compact Arabic index
 # for the newest models, the rest display by key.
 _MODEL_AR = {
@@ -400,6 +425,43 @@ _MODEL_AR = {
     "AUTUMN_FOREST": "غابة خريفية",
     "STARRY_DESERT": "صحراء نجوم",
     "SNOW_PEAKS": "قمم ثلجية",
+    # v25 models
+    'TEA_ROOM': 'غرفة شاي',
+    'PRAYER_ROOM': 'غرفة صلاة',
+    'WARDROBE_ROOM': 'غرفة ملابس',
+    'SERVER_ROOM': 'غرفة خوادم',
+    'SUN_ROOM': 'غرفة شمسية',
+    'MACHU_PICCHU': 'ماتشو بيتشو',
+    'NEUSCHWANSTEIN': 'قلعة نويشفانشتاين',
+    'ANGKOR_WAT': 'معبد أنغكور',
+    'CHICHEN_ITZA': 'هرم تشيتشن إيتزا',
+    'PISA_TOWER': 'برج بيزا المائل',
+    'ARC_TRIOMPHE': 'قوس النصر',
+    'ICE_HOCKEY': 'هوكي جليد',
+    'BOXING_RING': 'حلبة ملاكمة',
+    'CLIMBING_WALL': 'جدار تسلق',
+    'LASER_TAG': 'ساحة ليزر',
+    'STAND_MIXER': 'عجانة مطبخ',
+    'SMART_RING': 'خاتم ذكي',
+    'GAMING_MOUSE': 'فأرة ألعاب',
+    'MECH_KEYBOARD': 'لوحة مفاتيح ميكانيكية',
+    'PROJECTOR': 'بروجكتور محمول',
+    'SPORT_BOTTLE': 'زجاجة ماء رياضية',
+    'LOGO_FOX': 'شعار ثعلب',
+    'LOGO_WING': 'شعار جناح',
+    'LOGO_FLAME': 'شعار لهب',
+    'TIGER': 'نمر',
+    'BEAR': 'دب بني',
+    'WOLF': 'ذئب',
+    'DEER': 'غزال',
+    'RABBIT': 'أرنب',
+    'SNAKE': 'ثعبان',
+    'EAGLE': 'نسر',
+    'LOTUS_POND': 'بركة لوتس',
+    'MAPLE_FOREST': 'غابة قيقب',
+    'COASTAL_CLIFFS': 'منحدرات ساحلية',
+    'BASALT_COLUMNS': 'أعمدة بازلتية',
+    'CRYSTAL_CAVE': 'كهف كريستال',
 }
 
 
@@ -485,6 +547,19 @@ _AR_QUERY = {
     "مكتب": "office", "مدرسة": "school", "مستشفى": "hospital",
     "جيتار": "guitar", "بيانو": "piano", "كاميرا": "camera",
     "ساعة": "watch", "حقيبة": "bag", "حذاء": "shoe", "نظارة": "glasses",
+    'نمر': 'tiger',
+    'دب': 'bear',
+    'ذئب': 'wolf',
+    'غزال': 'deer',
+    'أرنب': 'rabbit',
+    'ثعبان': 'snake',
+    'نسر': 'eagle',
+    'قوس': 'arch',
+    'خوادم': 'server',
+    'ملاكمة': 'boxing',
+    'تسلق': 'climbing',
+    'عجانة': 'mixer',
+    'خاتم': 'ring',
 }
 _LICENSE_AR = {
     "cc0": "ملك عام — استخدام حر", "cc-by": "نسب العمل لصاحبه",
@@ -510,7 +585,7 @@ def license_arabic(slug):
 
 
 def sketchfab_search(query, token="", license_filter="ALL",
-                     downloadable_only=True):
+                     downloadable_only=True, sort="RELEVANCE"):
     """Public Sketchfab search for downloadable models. Works without
     a token for search; download needs the user's own token."""
     q = urllib.parse.quote(translate_query(query))
@@ -546,6 +621,12 @@ def sketchfab_search(query, token="", license_filter="ALL",
         ok = aliases.get(wanted, (wanted,))
         results = [r for r in results
                    if str(r["license"]).lower().replace(" ", "-") in ok]
+    if sort == "FACES_ASC":
+        results.sort(key=lambda r: int(r.get("faceCount") or 0))
+    elif sort == "FACES_DESC":
+        results.sort(key=lambda r: -int(r.get("faceCount") or 0))
+    elif sort == "NAME":
+        results.sort(key=lambda r: str(r.get("name", "")).lower())
     return results
 
 
@@ -616,7 +697,13 @@ class FORGE3D_OT_sketchfab_search(Operator):
         ("ALL", A("كل التراخيص"), ""), ("cc0", A("ملك عام حر"), ""),
         ("cc-by", A("نسب العمل لصاحبه"), ""),
         ("cc-by-sa", A("نسب ومشاركة بالمثل"), ""),
-        ("cc-by-nc", A("غير تجاري"), "")], default="ALL")
+        ("cc-by-nc", A("غير تجاري"), ""),
+        ("cc-by-nd", A("بلا تعديل"), "")], default="ALL")
+    sort: EnumProperty(items=[
+        ("RELEVANCE", A("الأقرب للبحث"), ""),
+        ("FACES_ASC", A("وجوه أقل أولًا"), ""),
+        ("FACES_DESC", A("وجوه أكثر أولًا"), ""),
+        ("NAME", A("حسب الاسم"), "")], default="RELEVANCE")
     downloadable_only: BoolProperty(name=A("قابل للتنزيل فقط"),
                                     default=True)
 
@@ -624,7 +711,8 @@ class FORGE3D_OT_sketchfab_search(Operator):
         try:
             _SKETCHFAB["results"] = sketchfab_search(
                 self.query, license_filter=self.license_filter,
-                downloadable_only=self.downloadable_only)
+                downloadable_only=self.downloadable_only,
+                sort=self.sort)
             _SKETCHFAB["query"] = self.query + " ← " + translate_query(self.query)
             _SKETCHFAB["error"] = ""
             _SKETCHFAB["status"] = "ok"
@@ -802,6 +890,8 @@ class FORGE3D_OT_library_home(Operator):
         frow.scale_y = 1.55
         for lic, label in (("ALL", "كل التراخيص"), ("cc0", "ملك عام"),
                            ("cc-by", "نسب لصاحبه"),
+                           ("cc-by-sa", "مشاركة بالمثل"),
+                           ("cc-by-nd", "بلا تعديل"),
                            ("cc-by-nc", "غير تجاري")):
             op = frow.operator("forge3d.sketchfab_search", text=A(label))
             op.query = self.query or "سيارة"
@@ -812,6 +902,20 @@ class FORGE3D_OT_library_home(Operator):
                              ("روبوت", "روبوتات"), ("شجرة", "أشجار")):
             op = row.operator("forge3d.sketchfab_search", text=A(label))
             op.query = query
+        row2 = layout.row(align=True)
+        row2.scale_y = 1.8
+        for query, label in (("نمر", "نمور"), ("قلعة", "قلاع"),
+                             ("معبد", "معابد"), ("حيوان", "حيوانات")):
+            op = row2.operator("forge3d.sketchfab_search", text=A(label))
+            op.query = query
+        srow2 = layout.row(align=True)
+        srow2.scale_y = 1.55
+        for sort, label in (("FACES_ASC", "وجوه أقل"),
+                            ("FACES_DESC", "وجوه أكثر"),
+                            ("NAME", "حسب الاسم")):
+            op = srow2.operator("forge3d.sketchfab_search", text=A(label))
+            op.query = self.query or "سيارة"
+            op.sort = sort
         if _SKETCHFAB["status"] == "error":
             layout.label(text=A("فشل البحث") + ": " + _SKETCHFAB["error"],
                          icon="ERROR")
@@ -889,7 +993,7 @@ def register():
             except Exception:
                 print("Forge Library: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Library v24: %d textures, models, import, Sketchfab"
+    print("Forge 3D Library v25: %d textures, models, import, Sketchfab"
           % len(TEXTURES))
 
 
