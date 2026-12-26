@@ -1,4 +1,4 @@
-# Forge 3D Studio v14 — واجهة عربية كاملة، هاتف أولًا، ثيم داكن ذهبي
+# Forge 3D Studio v15 — واجهة عربية كاملة، هاتف أولًا، ثيم داكن ذهبي
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
 Forge 3D Studio فيها المشاهد الـ16 مصنفة وبحث الأدوات العربي،
@@ -23,7 +23,7 @@ from bpy.types import Header, Operator, Panel
 bl_info = {
     "name": "Forge 3D Studio",
     "author": "Forge 3D",
-    "version": (14, 0, 0),
+    "version": (15, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": "Forge 3D Studio: ﺔﻴﺒﻫﺫ ﺔﺴﻤﻠﺑ ﺉﺩﺎﻫ ﻦﻛﺍﺩ ﻢﻴﺛ ،ﻲﺑﺮﻋ ﺕﺍﻭﺩﺃ ﺚﺤﺑﻭ ﺓﺰﻫﺎﺟ ﺪﻫﺎﺸﻣ ،ﺔﻤﺨﺿ ﺲﻤﻟ ﺭﺍﺭﺯﺃ ،ﻒﺗﺎﻬﻠﻟ ﺔﻠﻣﺎﻛ ﺔﻴﺑﺮﻋ ﺔﻬﺟﺍﻭ.",
@@ -257,7 +257,7 @@ def _draw_shapes(layout, columns=3, scale_y=2.2):
     return drawn
 
 
-# ------------------------------------------------- v14 calm dark gold theme
+# ------------------------------------------------- v15 calm dark gold theme
 _DARK = (0.055, 0.055, 0.065, 1.0)       # خلفية داكنة هادئة
 _PANEL = (0.085, 0.085, 0.10, 1.0)       # أسطح اللوحات
 _BTN = (0.13, 0.13, 0.15, 1.0)           # أزرار لمس
@@ -340,7 +340,7 @@ def apply_forge_theme():
     _theme_set(view3d, "edge_select", _GOLD_RGBA)
     _theme_set(view3d, "face_select", (*GOLD, 0.45))
     _theme_set(view3d, "text_grease_pencil", _TEXT)
-    print("Forge 3D Studio v14: dark gold theme applied", flush=True)
+    print("Forge 3D Studio v15: dark gold theme applied", flush=True)
 
 
 # ------------------------------------------------------------------ prefs
@@ -453,10 +453,10 @@ def _phone_layout():
                     _set(space, "show_gizmo_tool", False)
                     overlay = getattr(space, "overlay", None)
                     _set(overlay, "show_overlays", False)
-                    print("Forge 3D Studio v14: timeline -> bottom strip",
+                    print("Forge 3D Studio v15: timeline -> bottom strip",
                           area.width, area.height, flush=True)
                 except Exception as exc:
-                    print("Forge 3D Studio v14: strip convert skipped:",
+                    print("Forge 3D Studio v15: strip convert skipped:",
                           exc, flush=True)
         # Join desktop columns into the main viewport, one at a time.
         for _ in range(4):
@@ -480,23 +480,23 @@ def _phone_layout():
                                    main.y + main.height // 2),
                         target_xy=(drop.x + drop.width // 2,
                                    drop.y + drop.height // 2))
-                print("Forge 3D Studio v14: joined desktop area, areas:",
+                print("Forge 3D Studio v15: joined desktop area, areas:",
                       [(a.type, a.width, a.height)
                        for a in bpy.context.screen.areas], flush=True)
             except Exception as exc:
-                print("Forge 3D Studio v14: area_join skipped:", exc,
+                print("Forge 3D Studio v15: area_join skipped:", exc,
                       flush=True)
                 break
         areas = bpy.context.screen.areas
         ok = len(areas) <= 2 and all(a.type == "VIEW_3D" for a in areas)
-        print("Forge 3D Studio v14: phone layout ok:", ok,
+        print("Forge 3D Studio v15: phone layout ok:", ok,
               [(a.type, a.width, a.height) for a in areas], flush=True)
         if ok:
             _done["bottom_strip"] = True
             _done["maximized"] = True
         return ok
     except Exception as exc:
-        print("Forge 3D Studio v14: phone layout skipped:", exc, flush=True)
+        print("Forge 3D Studio v15: phone layout skipped:", exc, flush=True)
         return False
 
 
@@ -517,7 +517,7 @@ def reshape_screen():
             _set(space, "show_region_ui", True)         # Forge panels, big touch
             for region in area.regions:
                 if region.type == "UI":
-                    _set(region, "active_panel_category", "Forge")
+                    _set(region, "active_panel_category", _target_category())
             _set(space, "show_gizmo", True)
             _set(space, "show_gizmo_navigate", True)
             _set(space, "show_gizmo_tool", True)
@@ -539,7 +539,7 @@ def reshape_screen():
             _set(space, "show_region_header", False)
     # إخفاء شريط الحالة العام (Memory/VRAM/version strip).
     _set(screen, "show_statusbar", False)
-    print("Forge 3D Studio v14: areas before maximize:",
+    print("Forge 3D Studio v15: areas before maximize:",
           [(a.type, a.width, a.height) for a in screen.areas], flush=True)
     # تكبير منفذ العرض ثلاثي الأبعاد بمشغّل ملء المنطقة الداخلي
     # (Focus/Maximize). This HIDES Outliner/Properties/Timeline
@@ -556,11 +556,11 @@ def reshape_screen():
                                                area=view3d):
                     bpy.ops.screen.screen_full_area(use_hide_panels=False)
                 _done["maximized"] = True
-                print("Forge 3D Studio v14: viewport maximized, areas now:",
+                print("Forge 3D Studio v15: viewport maximized, areas now:",
                       [a.type for a in bpy.context.screen.areas], flush=True)
                 _ensure_bottom_strip()
             except Exception as exc:
-                print("Forge 3D Studio v14: maximize skipped:", exc, flush=True)
+                print("Forge 3D Studio v15: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -707,7 +707,7 @@ class FORGE3D_OT_home(Operator):
         # Heights trimmed after emulator test: at 2.3/2.0/2.1 the
         # nature category + OK fell below the phone screen fold.
         row = layout.row(align=True)
-        row.scale_y = 1.6
+        row.scale_y = 1.45
         _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
         _btn(row, "forge3d.scenes_home", "المشاهد", "SCENE_DATA")
         _btn(row, "wm.open_mainfile", "فتح مشروع", "FILE_FOLDER")
@@ -716,7 +716,7 @@ class FORGE3D_OT_home(Operator):
         # Section tabs (redraws the dialog with the chosen section).
         try:
             tabs = layout.row(align=True)
-            tabs.scale_y = 1.5
+            tabs.scale_y = 1.35
             tabs.prop(self, "section", expand=True)
         except Exception:
             pass
@@ -738,7 +738,7 @@ class FORGE3D_OT_home(Operator):
         else:
             layout.label(text=A("مشاهد وموديلات جاهزة"),
                          icon="SCENE_DATA")
-            if _draw_scenes(layout, columns=4, scale_y=1.18) == 0:
+            if _draw_scenes(layout, columns=4, scale_y=1.05) == 0:
                 # No scenes script: classic templates take its place
                 # so the first screen is never empty or broken.
                 layout.label(
@@ -747,8 +747,8 @@ class FORGE3D_OT_home(Operator):
                 if _draw_classic_templates(layout, columns=3,
                                            scale_y=2.3) == 0:
                     _draw_shapes(layout, columns=3, scale_y=2.3)
-        layout.separator()
-        layout.label(text=A("Forge 3D Studio — واجهة عربية كاملة للهاتف"))
+        # v15: footer line removed; it was clipped below the
+        # phone fold in the v14 emulator screenshots.
 
     def execute(self, context):
         return {"FINISHED"}
@@ -806,7 +806,7 @@ class FORGE3D_OT_animate_preset(Operator):
             obj.location.z = base_z
             obj.rotation_euler.z = base_rot
             scene.frame_set(1)
-            print("Forge 3D Studio v14: animation preset", self.kind,
+            print("Forge 3D Studio v15: animation preset", self.kind,
                   "on", obj.name, flush=True)
         except Exception as exc:
             self.report({"WARNING"}, str(exc))
@@ -850,15 +850,16 @@ class FORGE3D_OT_toggle_desktop(Operator):
 
 # ------------------------------------------------------------- big toolbar
 def _draw_big_toolbar(self, context):
-    # الشريط العلوي: 12 زرًا (added «مشاهد» + «بحث», dropped تحرير/نسخ).
-    # Short labels (بداية/أضف/حرّك/دوّر/كبّر) at full scale_x = 1.0:
-    # emulator-verified readable with «حفظ» complete at the edge.
+    # الشريط العلوي v15: 9 أزرار فقط وscale_x=0.75. في v14 كان
+    # 12 زرًا بـscale_x=1.0 فتجاوز الشريط عرض الهاتف وقُصّت
+    # التسميات أفقيًا (بداية ظهرت داية). نحت/حذف/تراجع انتقلت
+    # للشريط السفلي واللوحات، فبقي العلوي للتنقل والتحويل والحفظ.
     # Every button is _btn-guarded; stage-D actions fall back to core
     # operators so the bar still works without the sibling scripts.
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 1.7
-    row.scale_x = 1.0
+    row.scale_y = 1.55
+    row.scale_x = 0.75
     _btn(row, "forge3d.home", "بداية", "HOME")
     _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
     _btn(row, "forge3d.studio_search", "بحث", "VIEWZOOM")
@@ -871,17 +872,6 @@ def _draw_big_toolbar(self, context):
     _btn(row, "transform.rotate", "دوّر",
          "DRIVER_ROTATIONAL_DIFFERENCE")
     _btn(row, "transform.resize", "كبّر", "FULLSCREEN_ENTER")
-    props = _btn(row, "forge3d.studio_mode", "نحت", "SCULPTMODE_HLT")
-    _set_prop(props, "mode", "SCULPT")
-    props = _btn(row, "forge3d.shortcut", "حذف", "TRASH")
-    if props is not None:
-        _set_prop(props, "action", "DELETE")
-    else:
-        _btn(row, "object.delete", "حذف", "TRASH")
-    try:
-        row.operator("ed.undo", text="", icon="LOOP_BACK")
-    except Exception:
-        _btn(row, "ed.undo", "تراجع", "LOOP_BACK")
     # زر رجوع أوضح — when desktop areas are shown the same
     # button reads «رجوع» (back to the phone layout), else «قوائم».
     try:
@@ -907,13 +897,17 @@ def _main_view3d(screen):
 
 def _draw_bottom_bar(self, context):
     """Big touch bottom bar: drawn in the tool-header of the short
-    bottom strip area created by _ensure_bottom_strip()."""
+    bottom strip area created by _ensure_bottom_strip().
+
+    v15: 8 labelled buttons + icon-only undo at scale_x=0.75 (was
+    10 labelled at 1.0, labels clipped). مشاهد/تصدير/قوائم live in
+    the top bar and the Forge panels, so nothing is lost.
+    """
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 1.6
-    row.scale_x = 1.0
+    row.scale_y = 1.5
+    row.scale_x = 0.75
     _btn(row, "forge3d.home", "بداية", "HOME")
-    _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
     props = _btn(row, "forge3d.model_action", "أضف", "ADD")
     if props is not None:
         _set_prop(props, "action", "ADD_CUBE")
@@ -925,22 +919,20 @@ def _draw_bottom_bar(self, context):
     _btn(row, "transform.resize", "كبّر", "FULLSCREEN_ENTER")
     props = _btn(row, "forge3d.studio_mode", "نحت", "SCULPTMODE_HLT")
     _set_prop(props, "mode", "SCULPT")
+    props = _btn(row, "forge3d.shortcut", "حذف", "TRASH")
+    if props is not None:
+        _set_prop(props, "action", "DELETE")
+    else:
+        _btn(row, "object.delete", "حذف", "TRASH")
     props = _btn(row, "forge3d.shortcut", "حفظ", "FILE_TICK")
     if props is not None:
         _set_prop(props, "action", "SAVE")
     else:
         _btn(row, "wm.save_as_mainfile", "حفظ", "FILE_TICK")
-    props = _btn(row, "forge3d.quick_export", "تصدير", "EXPORT")
-    if props is not None:
-        _set_prop(props, "kind", "GLB")
-    else:
-        _btn(row, "render.render", "تصوير", "RENDER_STILL")
     try:
-        desktop_shown = len(context.screen.areas) > 2
+        row.operator("ed.undo", text="", icon="LOOP_BACK")
     except Exception:
-        desktop_shown = False
-    _btn(row, "forge3d.toggle_desktop",
-         "رجوع" if desktop_shown else "قوائم", "FULLSCREEN_EXIT")
+        pass
 
 
 def _draw_phone_bar(self, context):
@@ -982,11 +974,11 @@ def _ensure_bottom_strip():
         if strip is not None and len(screen.areas) == 2:
             return True
         if len(screen.areas) != 1 or not view3d_areas:
-            print("Forge 3D Studio v14: bottom strip skipped, areas:",
+            print("Forge 3D Studio v15: bottom strip skipped, areas:",
                   [(a.type, a.height) for a in screen.areas], flush=True)
             return False
         main = view3d_areas[0]
-        print("Forge 3D Studio v14: regions:",
+        print("Forge 3D Studio v15: regions:",
               [(r.type, r.width, r.height) for r in main.regions],
               flush=True)
         win = bpy.context.window
@@ -996,7 +988,7 @@ def _ensure_bottom_strip():
                                       factor=0.13)
         areas = [a for a in bpy.context.screen.areas
                  if a.type == "VIEW_3D"]
-        print("Forge 3D Studio v14: after split:",
+        print("Forge 3D Studio v15: after split:",
               [(a.type, a.width, a.height, a.y)
                for a in bpy.context.screen.areas], flush=True)
         if len(areas) < 2:
@@ -1025,13 +1017,13 @@ def _ensure_bottom_strip():
         _set(mspace, "show_region_tool_header", True)
         for region in main.regions:
             if region.type == "UI":
-                _set(region, "active_panel_category", "Forge")
+                _set(region, "active_panel_category", _target_category())
         _done["bottom_strip"] = True
-        print("Forge 3D Studio v14: bottom strip ready, strip height:",
+        print("Forge 3D Studio v15: bottom strip ready, strip height:",
               strip.height, flush=True)
         return True
     except Exception as exc:
-        print("Forge 3D Studio v14: bottom strip skipped:", exc, flush=True)
+        print("Forge 3D Studio v15: bottom strip skipped:", exc, flush=True)
         return False
 
 
@@ -1065,37 +1057,66 @@ def _bottom_strip_retry():
                 space.shading.light = "FLAT"
                 space.shading.color_type = "SINGLE"
                 space.shading.single_color = (0.055, 0.05, 0.04)
-                print("Forge 3D Studio v14: strip reconfigured",
+                print("Forge 3D Studio v15: strip reconfigured",
                       strip.width, strip.height, flush=True)
             except Exception as exc:
-                print("Forge 3D Studio v14: strip reconfig skipped:",
+                print("Forge 3D Studio v15: strip reconfig skipped:",
                       exc, flush=True)
-            print("Forge 3D Studio v14: bottom strip ready on try",
+            print("Forge 3D Studio v15: bottom strip ready on try",
                   _strip_tries["n"], flush=True)
             return None
     except Exception as exc:
-        print("Forge 3D Studio v14: strip retry skipped:", exc, flush=True)
+        print("Forge 3D Studio v15: strip retry skipped:", exc, flush=True)
     if _strip_tries["n"] < 8:
         return 2.0
     return None
 
 
-# ------------------------------------------- v14 desktop-tab guard (Item)
-# Diagnosis: Item/Animation/Tool/View tabs come from add-ons that
-# register AFTER this script (e.g. VIEW3D_PT_active_spline and
-# VIEW3D_PT_context_properties, both category "Item"), so a one-shot
-# unregister at register() time misses them and the Item tab returns.
-# Fix: a repeating timer sweeps again and again until the tabs stay
-# gone, then slows down; it also re-arms on every file load.
-_DESKTOP_CATEGORIES = frozenset(("Item", "Tool", "View", "Animation"))
-# Late-registered panels removed by name even if a build files them
-# under another category.
-_LATE_DESKTOP_PANELS = frozenset((
-    "VIEW3D_PT_active_spline",
-    "VIEW3D_PT_context_properties",
+# ------------------------------------------- v15 desktop-tab guard (Item)
+# v14 evidence: 86 panels removed, yet the Item tab stayed and
+# region.active_panel_category is read-only. So at least one of:
+# (a) a C-defined panel that never appears in Panel.__subclasses__()
+#     and/or exposes no bl_category/bl_space_type to Python,
+# (b) a panel re-registering after each sweep (add-on / mode change),
+# (c) an empty-but-active category tab cached by the UI region.
+# v15 therefore: inventories panels via BOTH Panel.__subclasses__()
+# and dir(bpy.types), logs every remaining category + desktop panel
+# name after EVERY sweep, unregisters by name through bpy.types,
+# relocates repeat offenders into the Forge category
+# (unregister -> bl_category -> register), tries direct bl_category /
+# INSTANCED mutation on panels that refuse to unregister, and — only
+# if a desktop tab is still stuck AND it is the active category (or
+# no category is active) — merges the Forge panels into that stuck
+# category so the one visible tab is ours. Forge panels are never
+# removed; merged ones are remembered by name and stay protected.
+_DESKTOP_CATEGORIES = frozenset(("item", "tool", "view", "animation"))
+# Built-in desktop panels targeted by NAME even when a build hides
+# their bl_category/bl_space_type (C panels) or files them elsewhere.
+_KNOWN_DESKTOP_PANELS = frozenset((
+    "VIEW3D_PT_transform", "VIEW3D_PT_context_properties",
+    "VIEW3D_PT_collections", "VIEW3D_PT_active_spline",
+    "VIEW3D_PT_annotation", "VIEW3D_PT_measure",
+    "VIEW3D_PT_grease_pencil_layer", "VIEW3D_PT_view3d_properties",
+    "VIEW3D_PT_view3d_cursor", "VIEW3D_PT_view3d_stereoscopy",
+    "VIEW3D_PT_view3d_lock", "VIEW3D_PT_tools_active",
+    "VIEW3D_PT_tools_brush_select", "VIEW3D_PT_tools_brush_settings",
+    "VIEW3D_PT_sculpt_options", "VIEW3D_PT_sculpt_symmetry",
+    "VIEW3D_PT_keyframes", "VIEW3D_PT_motion_paths",
 ))
 _hidden_panel_ids = set()   # classes already unregistered by us
-_panel_guard = {"tries": 0, "clean": 0}
+_removed_counts = {}        # name -> times removed (re-register check)
+_relocated_names = set()    # desktop panels moved into Forge category
+_merged_panel_names = set()  # Forge panels merged into a stuck tab
+_failure_logged = set()     # names whose failure detail was printed
+_mutated_names = set()      # direct-mutated panels: never "Forge" by attr
+_merge_failed_names = set()  # Forge panels that refused to merge
+_panel_guard = {"tries": 0, "clean": 0, "sweeps": 0, "stuck": 0,
+                "remaining": 0, "merged_category": None}
+
+
+def _target_category():
+    """Category our panels live in now (Forge, or the merged tab)."""
+    return _panel_guard.get("merged_category") or "Forge"
 
 
 def _is_forge_panel(cls):
@@ -1105,6 +1126,16 @@ def _is_forge_panel(cls):
         module = getattr(cls, "__module__", "") or ""
         category = getattr(cls, "bl_category", "") or ""
         idname = getattr(cls, "bl_idname", "") or ""
+        if name in _merged_panel_names:
+            return True
+        if name in _relocated_names and category in (
+                "Forge", _target_category()):
+            return True
+        # A direct-mutated desktop panel reads bl_category="Forge"
+        # in Python even if its PanelType never moved; do not let
+        # that mask it from the guard or the inventory.
+        if name in _KNOWN_DESKTOP_PANELS or name in _mutated_names:
+            return False
         return (name.startswith("FORGE3D_")
                 or "forge" in module.lower()
                 or category == "Forge"
@@ -1113,20 +1144,35 @@ def _is_forge_panel(cls):
         return True   # unknown -> keep it, never break the UI
 
 
+def _registered_obj(name):
+    try:
+        return getattr(bpy.types, name, None)
+    except Exception:
+        return None
+
+
 def _is_registered(cls):
-    """True only if the class is really registered right now.
+    """True only if this exact class object is registered now.
 
     Unregistered Python subclasses linger in Panel.__subclasses__(),
-    so without this check every sweep would retry dead classes.
+    and a C twin may occupy the same bpy.types name, so identity
+    against bpy.types is the only trustworthy test.
     """
     try:
-        return getattr(bpy.types, cls.__name__, None) is cls
+        return _registered_obj(cls.__name__) is cls
     except Exception:
         return False
 
 
 def _all_panel_classes():
-    seen, stack, out = set(), list(Panel.__subclasses__()), []
+    """Every panel class: Python subclasses AND bpy.types entries.
+
+    dir(bpy.types) forces C-defined panel types to materialize;
+    those are invisible to Panel.__subclasses__() until accessed,
+    which is the prime suspect for the surviving Item tab.
+    """
+    seen, out = set(), []
+    stack = list(Panel.__subclasses__())
     while stack:
         cls = stack.pop()
         if id(cls) in seen:
@@ -1137,107 +1183,439 @@ def _all_panel_classes():
             stack.extend(cls.__subclasses__())
         except Exception:
             pass
+    try:
+        names = dir(bpy.types)
+    except Exception:
+        names = []
+    for name in names:
+        try:
+            cls = getattr(bpy.types, name, None)
+            if (isinstance(cls, type) and cls is not Panel
+                    and issubclass(cls, Panel) and id(cls) not in seen):
+                seen.add(id(cls))
+                out.append(cls)
+        except Exception:
+            continue
     return out
 
 
-def _hide_desktop_panels():
-    """Unregister desktop N-panel tabs Item/Tool/View/Animation.
+def _panel_info(cls):
+    """(name, space, region, category) with safe string coercion."""
+    def _s(attr):
+        try:
+            value = getattr(cls, attr, "") or ""
+            return value if isinstance(value, str) else str(value)
+        except Exception:
+            return ""
+    return cls.__name__, _s("bl_space_type"), _s("bl_region_type"), \
+        _s("bl_category")
 
-    Safe by construction: Forge panels are skipped, only classes
-    that are actually registered are unregistered (children first),
-    each failure is isolated, and already-removed classes are not
-    retried unless an add-on registers them again. Returns how many
-    panels this sweep removed.
+
+def _is_desktop_panel(cls):
+    name, space, region, category = _panel_info(cls)
+    if name in _KNOWN_DESKTOP_PANELS:
+        return True
+    return (space == "VIEW_3D" and region == "UI"
+            and category.strip().casefold() in _DESKTOP_CATEGORIES)
+
+
+def _inventory():
+    """Registered VIEW_3D/UI categories + remaining desktop panels.
+
+    Returns (categories dict, desktop [(name, category, cls)],
+    unknown [names]) where unknown = registered VIEW3D_* panels
+    with empty space/region/category (suspected C panels whose
+    attributes Python cannot see).
     """
-    targets = []
+    categories, desktop, unknown = {}, [], []
     for cls in _all_panel_classes():
         try:
-            if id(cls) in _hidden_panel_ids and not _is_registered(cls):
+            if not _is_registered(cls):
                 continue
-            if _is_forge_panel(cls):
-                continue
-            if (getattr(cls, "bl_space_type", "") != "VIEW_3D"
-                    or getattr(cls, "bl_region_type", "") != "UI"):
-                continue
-            if (getattr(cls, "bl_category", "") in _DESKTOP_CATEGORIES
-                    or cls.__name__ in _LATE_DESKTOP_PANELS):
-                if _is_registered(cls):
-                    targets.append(cls)
+            name, space, region, category = _panel_info(cls)
+            if space == "VIEW_3D" and region == "UI":
+                categories[category] = categories.get(category, 0) + 1
+            elif name.startswith("VIEW3D_") and not (
+                    space and region and category):
+                unknown.append(name)
+            if not _is_forge_panel(cls) and _is_desktop_panel(cls):
+                desktop.append((name, category, cls))
         except Exception:
             continue
-    # Children (with a parent panel) first, so parents unregister clean.
-    targets.sort(key=lambda c: 0 if getattr(c, "bl_parent_id", "") else 1)
-    removed = []
-    for cls in targets:
-        try:
-            bpy.utils.unregister_class(cls)
-            _hidden_panel_ids.add(id(cls))
-            removed.append(cls.__name__)
-        except Exception:
-            pass
-    if removed:
-        print("Forge 3D Studio v14: desktop tabs hidden, removed",
-              len(removed), "panels:", removed, flush=True)
-        _activate_forge_category()
-    return len(removed)
+    desktop.sort(key=lambda item: (item[1], item[0]))
+    return categories, desktop, sorted(set(unknown))
 
 
-def _activate_forge_category():
-    """Point every viewport sidebar at the Forge tab."""
+def _active_categories():
+    """active_panel_category of every viewport sidebar, if readable."""
+    active = []
     try:
         screen = bpy.context.screen
         if screen is None:
-            return
+            return active
         for area in screen.areas:
             if area.type != "VIEW_3D":
                 continue
             for region in area.regions:
                 if region.type == "UI":
-                    _set(region, "active_panel_category", "Forge")
+                    try:
+                        active.append(region.active_panel_category)
+                    except Exception:
+                        pass
     except Exception:
         pass
+    return active
+
+
+def _try_activate_category(category):
+    """Set the sidebar tab; False when read-only (v14 evidence)."""
+    ok = False
+    try:
+        screen = bpy.context.screen
+        if screen is None:
+            return False
+        for area in screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            for region in area.regions:
+                if region.type == "UI":
+                    try:
+                        region.active_panel_category = category
+                        ok = True
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return ok
+
+
+def _activate_forge_category():
+    _try_activate_category(_target_category())
+
+
+def _unregister_by_name(cls):
+    """Unregister cls and any bpy.types twin occupying its name.
+
+    Returns (gone, error_text): gone only when bpy.types no longer
+    holds the name at all.
+    """
+    name = cls.__name__
+    candidates, errors = [], []
+    for cand in (cls, _registered_obj(name)):
+        if cand is not None and all(cand is not c for c in candidates):
+            if _is_registered(cand):
+                candidates.append(cand)
+    for cand in candidates:
+        try:
+            bpy.utils.unregister_class(cand)
+            _hidden_panel_ids.add(id(cand))
+        except Exception as exc:
+            errors.append("%s: %s: %s"
+                          % (name, type(exc).__name__, exc))
+    return _registered_obj(name) is None, "; ".join(errors)
+
+
+def _direct_mutate(cls, new_category):
+    """Last resort for panels refusing unregister (likely C panels):
+    mutate bl_category / bl_options in place and report read-back.
+    PanelType may ignore this until re-register; the next sweep's
+    inventory shows whether it took effect."""
+    name = cls.__name__
+    _mutated_names.add(name)
+    notes = []
+    try:
+        cls.bl_category = new_category
+        notes.append("bl_category now %r"
+                     % (getattr(cls, "bl_category", None),))
+    except Exception as exc:
+        notes.append("bl_category set failed: %s: %s"
+                     % (type(exc).__name__, exc))
+    try:
+        options = set(getattr(cls, "bl_options", ()) or ())
+        cls.bl_options = options | {"INSTANCED", "DEFAULT_CLOSED"}
+        notes.append("bl_options now %r"
+                     % (getattr(cls, "bl_options", None),))
+    except Exception as exc:
+        notes.append("bl_options set failed: %s: %s"
+                     % (type(exc).__name__, exc))
+    if name not in _failure_logged:
+        _failure_logged.add(name)
+        print("Forge 3D Studio v15: direct mutate", name, "->",
+              new_category, "|", "; ".join(notes), flush=True)
+    return notes
+
+
+def _relocate_panel(cls, new_category):
+    """Move a desktop panel into our category instead of removing it:
+    unregister -> bl_category=new -> register (collapsed). Used for
+    panels that keep re-registering after removal. Restores the
+    original category if re-registering fails."""
+    name, _space, _region, old_category = _panel_info(cls)
+    gone, error = _unregister_by_name(cls)
+    if not gone:
+        _direct_mutate(cls, new_category)
+        return False, error
+    try:
+        cls.bl_category = new_category
+        try:
+            options = set(getattr(cls, "bl_options", ()) or ())
+            cls.bl_options = options | {"DEFAULT_CLOSED"}
+        except Exception:
+            pass
+        bpy.utils.register_class(cls)
+        _relocated_names.add(name)
+        return True, ""
+    except Exception as exc:
+        try:
+            cls.bl_category = old_category
+            bpy.utils.register_class(cls)
+        except Exception:
+            pass
+        return False, "%s relocate: %s: %s" % (
+            name, type(exc).__name__, exc)
+
+
+def _merge_forge_into(category):
+    """Merge every Forge-category panel into a stuck desktop tab.
+
+    Only called when that tab cannot be removed and is the active
+    one (or none is active), so the single remaining tab holds our
+    panels on top. Children unregister first, parents register
+    first. Moved names are remembered so the guard protects them
+    even though their category now reads Item/Tool/View/Animation.
+    """
+    panels = []
+    for cls in _all_panel_classes():
+        try:
+            if not _is_registered(cls):
+                continue
+            name, space, region, cat = _panel_info(cls)
+            # A direct-mutated desktop panel also reads category
+            # "Forge"; never merge (or protect) it as one of ours.
+            if name in _merge_failed_names:
+                continue
+            if (name in _KNOWN_DESKTOP_PANELS
+                    or name in _mutated_names) \
+                    and name not in _relocated_names:
+                continue
+            if space == "VIEW_3D" and region == "UI" and cat == "Forge":
+                panels.append(cls)
+        except Exception:
+            continue
+    if not panels:
+        print("Forge 3D Studio v15: merge into", category,
+              "skipped, no Forge panels found", flush=True)
+        return 0
+    children = [c for c in panels if getattr(c, "bl_parent_id", "")]
+    parents = [c for c in panels if not getattr(c, "bl_parent_id", "")]
+    moved, unregistered = [], set()
+    for cls in children + parents:      # unregister children first
+        gone, error = _unregister_by_name(cls)
+        if gone:
+            unregistered.add(id(cls))
+            _merged_panel_names.add(cls.__name__)
+        else:
+            _merge_failed_names.add(cls.__name__)
+            print("Forge 3D Studio v15: merge unregister failed",
+                  cls.__name__, error, flush=True)
+    for cls in parents + children:      # register parents first
+        if id(cls) not in unregistered:
+            continue
+        try:
+            cls.bl_category = category
+            if cls.__name__.startswith("FORGE3D_PT_studio"):
+                try:
+                    cls.bl_order = -100 + int(
+                        getattr(cls, "bl_order", 0) or 0)
+                except Exception:
+                    pass
+            bpy.utils.register_class(cls)
+            moved.append(cls.__name__)
+        except Exception as exc:
+            print("Forge 3D Studio v15: merge register failed",
+                  cls.__name__, type(exc).__name__, exc, flush=True)
+            try:
+                cls.bl_category = "Forge"
+                bpy.utils.register_class(cls)
+            except Exception:
+                pass
+    if moved:
+        _panel_guard["merged_category"] = category
+        _try_activate_category(category)
+        print("Forge 3D Studio v15: Forge panels merged into stuck "
+              "tab", repr(category), ":", moved, flush=True)
+    return len(moved)
+
+
+def _hide_desktop_panels():
+    """One diagnostic sweep: remove/relocate desktop N-panel tabs.
+
+    Logs after every sweep: all remaining VIEW_3D/UI categories,
+    remaining Item/Tool/View/Animation panel names, active tab,
+    removed/relocated/failed names, and suspected C panels.
+    Returns how many panels this sweep removed or relocated.
+    """
+    _panel_guard["sweeps"] += 1
+    sweep = _panel_guard["sweeps"]
+    # Panels registered under Forge after a merge join the merged tab.
+    merged = _panel_guard.get("merged_category")
+    if merged:
+        try:
+            late = [cls for cls in _all_panel_classes()
+                    if _is_registered(cls)
+                    and cls.__name__ not in _merge_failed_names
+                    and cls.__name__ not in _mutated_names
+                    and cls.__name__ not in _KNOWN_DESKTOP_PANELS
+                    and _panel_info(cls)[3] == "Forge"
+                    and _panel_info(cls)[1] == "VIEW_3D"
+                    and _panel_info(cls)[2] == "UI"]
+            if late:
+                _merge_forge_into(merged)
+        except Exception as exc:
+            print("Forge 3D Studio v15: late Forge merge skipped:",
+                  exc, flush=True)
+    _categories, desktop, _unknown = _inventory()
+    targets = [cls for _name, _cat, cls in desktop]
+    # Children (with a parent panel) first, so parents unregister clean.
+    targets.sort(key=lambda c: 0 if getattr(c, "bl_parent_id", "") else 1)
+    removed, relocated, failed = [], [], []
+    for cls in targets:
+        name = cls.__name__
+        try:
+            if _removed_counts.get(name, 0) >= 2:
+                # Keeps coming back: relocate it collapsed into our
+                # tab instead of fighting its add-on forever.
+                ok, error = _relocate_panel(cls, _target_category())
+                if ok:
+                    relocated.append(name)
+                else:
+                    failed.append(name)
+                    if name not in _failure_logged:
+                        _failure_logged.add(name)
+                        print("Forge 3D Studio v15: relocate failed",
+                              error, flush=True)
+                continue
+            gone, error = _unregister_by_name(cls)
+            if gone:
+                _removed_counts[name] = _removed_counts.get(name, 0) + 1
+                removed.append(name)
+            else:
+                failed.append(name)
+                if name not in _failure_logged:
+                    print("Forge 3D Studio v15: unregister failed",
+                          error, flush=True)
+                _direct_mutate(cls, _target_category())
+        except Exception as exc:
+            failed.append(name)
+            print("Forge 3D Studio v15: sweep target skipped", name,
+                  type(exc).__name__, exc, flush=True)
+    categories, desktop, unknown = _inventory()
+    active = _active_categories()
+    _panel_guard["remaining"] = len(desktop)
+    print("Forge 3D Studio v15: panel sweep", sweep,
+          "categories:", categories,
+          "desktop_remaining:",
+          [(name, cat) for name, cat, _cls in desktop],
+          "active:", active,
+          "removed:", removed,
+          "relocated:", relocated,
+          "failed:", failed,
+          "unknown_view3d_panels:", unknown[:40],
+          "merged_into:", _panel_guard.get("merged_category"),
+          flush=True)
+    if removed or relocated:
+        _activate_forge_category()
+    # Stuck-tab escalation: desktop panels survive, or none survive
+    # but the active tab is a desktop category we cannot switch away
+    # from (read-only) — the empty cached tab from the v14 shots.
+    active_desktop = [cat for cat in active
+                      if isinstance(cat, str)
+                      and cat.strip().casefold() in _DESKTOP_CATEGORIES]
+    if desktop:
+        _panel_guard["stuck"] += 1
+    elif active_desktop and not _try_activate_category(
+            _target_category()):
+        _panel_guard["stuck"] += 1
+    else:
+        _panel_guard["stuck"] = 0
+    if (_panel_guard["stuck"] >= 3
+            and not _panel_guard.get("merged_category")):
+        remaining_cats = [cat for _n, cat, _c in desktop if cat]
+        stuck_cat = None
+        for candidate in active_desktop + remaining_cats:
+            if candidate.strip().casefold() in _DESKTOP_CATEGORIES:
+                stuck_cat = candidate
+                break
+        # Merge only when the stuck tab is active or none is: if
+        # Forge is already the active tab, merging could strand the
+        # sidebar on an empty Forge category, so keep sweeping and
+        # let the log carry the diagnosis instead.
+        if stuck_cat and (active_desktop or not active):
+            print("Forge 3D Studio v15: stuck tab", repr(stuck_cat),
+                  "after", _panel_guard["stuck"],
+                  "sweeps; merging Forge panels into it", flush=True)
+            _merge_forge_into(stuck_cat)
+            _panel_guard["stuck"] = 0
+        elif stuck_cat:
+            print("Forge 3D Studio v15: stuck tab", repr(stuck_cat),
+                  "but active tab is", active,
+                  "; merge withheld, guard keeps sweeping",
+                  flush=True)
+            _panel_guard["stuck"] = 0
+    return len(removed) + len(relocated)
 
 
 def _panel_guard_tick():
     """Repeating sweep for late-registered desktop panels.
 
-    Fast (every 2s) while add-ons are still registering, then a slow
-    15s watch for a few minutes in case an add-on is enabled later;
-    stops after that so it never costs anything during modelling.
-    Returning a float reschedules the timer; None stops it.
+    Fast (every 2s) while add-ons are still registering or a tab is
+    stuck, then a slow 15s watch; stops after that so it never
+    costs anything during modelling. Returning a float reschedules
+    the timer; None stops it.
     """
     _panel_guard["tries"] += 1
     try:
         removed = _hide_desktop_panels()
     except Exception as exc:
-        print("Forge 3D Studio v14: panel guard skipped:", exc,
+        print("Forge 3D Studio v15: panel guard skipped:", exc,
               flush=True)
         removed = 0
-    if removed:
+    if removed or _panel_guard.get("remaining"):
         _panel_guard["clean"] = 0
     else:
         _panel_guard["clean"] += 1
     tries = _panel_guard["tries"]
-    if tries < 30:            # first ~60s: catch late registration
+    if tries < 40:            # first ~80s: catch late registration
         return 2.0
-    if tries < 50:            # then slow watch (~5 more minutes)
+    if tries < 60:            # then slow watch (~5 more minutes)
         return 15.0
-    print("Forge 3D Studio v14: panel guard done after", tries,
-          "sweeps, clean streak", _panel_guard["clean"], flush=True)
+    categories, desktop, _unknown = _inventory()
+    print("Forge 3D Studio v15: panel guard done after", tries,
+          "sweeps, clean streak", _panel_guard["clean"],
+          "final categories:", categories,
+          "desktop_remaining:",
+          [(name, cat) for name, cat, _cls in desktop],
+          "merged_into:", _panel_guard.get("merged_category"),
+          flush=True)
     return None
 
 
 def _arm_panel_guard(reset=True):
-    """Start (or restart) the repeating desktop-tab guard timer."""
+    """Start (or restart) the repeating desktop-tab guard timer.
+
+    Merge/relocation memory is kept across file loads: panels that
+    were merged into a stuck tab must stay protected.
+    """
     if reset:
         _panel_guard["tries"] = 0
         _panel_guard["clean"] = 0
+        _panel_guard["stuck"] = 0
     try:
         if not bpy.app.timers.is_registered(_panel_guard_tick):
             bpy.app.timers.register(_panel_guard_tick,
                                     first_interval=0.5, persistent=True)
     except Exception as exc:
-        print("Forge 3D Studio v14: panel guard arm skipped:", exc,
+        print("Forge 3D Studio v15: panel guard arm skipped:", exc,
               flush=True)
 
 
@@ -1418,9 +1796,9 @@ def _deferred():
             pass
     try:
         _hide_desktop_panels()
-        _arm_panel_guard()  # v14: keep sweeping for late Item panels
+        _arm_panel_guard()  # v15: keep sweeping for late Item panels
     except Exception as exc:
-        print("Forge 3D Studio v14: late panel hide skipped:", exc)
+        print("Forge 3D Studio v15: late panel hide skipped:", exc)
     try:
         print("Forge 3D Studio step: tidy_workspaces()", flush=True)
         tidy_workspaces()
@@ -1457,25 +1835,35 @@ _forge_tab_tries = {"n": 0}
 
 
 def _activate_forge_tab():
-    """Open the Forge sidebar tab by default (not Item/Transform)."""
+    """Open our sidebar tab by default (Forge, or the merged tab).
+
+    active_panel_category is read-only on this build (v14 log), so
+    failure is logged once and the panel guard's merge fallback
+    handles a stuck active desktop tab instead of spamming retries.
+    """
     _forge_tab_tries["n"] += 1
     try:
-        for area in bpy.context.screen.areas:
-            if area.type != "VIEW_3D":
-                continue
-            for region in area.regions:
-                if region.type == "UI":
-                    try:
-                        region.active_panel_category = "Forge"
-                        print("Forge 3D Studio v14: Forge tab active",
-                              flush=True)
-                    except Exception as exc:
-                        print("Forge 3D Studio v14: tab activate skipped:",
-                              exc, flush=True)
+        target = _target_category()
+        active = _active_categories()
+        if active and all(cat == target for cat in active):
+            if not _forge_tab_tries.get("logged_ok"):
+                _forge_tab_tries["logged_ok"] = True
+                print("Forge 3D Studio v15: sidebar tab active:",
+                      target, flush=True)
+            return None
+        if _try_activate_category(target):
+            print("Forge 3D Studio v15: sidebar tab set to", target,
+                  "was", active, flush=True)
+            return None
+        if not _forge_tab_tries.get("logged_fail"):
+            _forge_tab_tries["logged_fail"] = True
+            print("Forge 3D Studio v15: tab activate read-only, "
+                  "active:", active, "target:", target, flush=True)
     except Exception as exc:
-        print("Forge 3D Studio v14: tab timer skipped:", exc, flush=True)
-    # Retry: the region is rebuilt after screen_full_area and after
-    # late desktop panels are unregistered by the guard.
+        if not _forge_tab_tries.get("logged_fail"):
+            _forge_tab_tries["logged_fail"] = True
+            print("Forge 3D Studio v15: tab timer skipped:", exc,
+                  flush=True)
     if _forge_tab_tries["n"] < 8:
         return 2.0
     return None
@@ -1519,10 +1907,10 @@ def register():
     try:
         bpy.utils.unregister_class(bpy.types.VIEW3D_HT_tool_header)
         bpy.utils.register_class(FORGE3D_HT_phone_bar)
-        print("Forge 3D Studio v14: English tool header replaced",
+        print("Forge 3D Studio v15: English tool header replaced",
               flush=True)
     except Exception as exc:
-        print("Forge 3D Studio v14: header replace skipped:", exc,
+        print("Forge 3D Studio v15: header replace skipped:", exc,
               flush=True)
         try:
             bpy.types.VIEW3D_HT_tool_header.append(_draw_phone_bar)
@@ -1532,7 +1920,7 @@ def register():
         _hide_desktop_panels()
         _arm_panel_guard()
     except Exception as exc:
-        print("Forge 3D Studio v14: hide desktop panels skipped:", exc,
+        print("Forge 3D Studio v15: hide desktop panels skipped:", exc,
               flush=True)
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
@@ -1540,7 +1928,7 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D Studio v14: واجهة عربية كاملة، شريطان لمسيان، "
+    print("Forge 3D Studio v15: واجهة عربية كاملة، شريطان لمسيان، "
           "تبويبات سطح المكتب مخفية بحارس متكرر")
 
 
