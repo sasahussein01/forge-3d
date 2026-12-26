@@ -16,7 +16,37 @@
 #include "dummy_framebuffer.hh"
 #include "dummy_vertex_buffer.hh"
 
+#include "gpu_storage_buffer_private.hh"
+
 namespace blender::gpu {
+
+/**
+ * No-op storage buffer for the dummy backend.
+ *
+ * Returning nullptr from storagebuf_alloc() crashed startup on devices whose
+ * Vulkan driver misses a required feature (e.g. Adreno 618 without timeline
+ * semaphores): backend selection fell back to DummyBackend, then
+ * DebugDraw::reset() called push_update() on the null buffer. Callers of the
+ * GPU storage-buffer API do not null-check, so the dummy backend must hand
+ * back a real object like it already does for batches and vertex buffers.
+ */
+class DummyStorageBuffer : public StorageBuf {
+ public:
+  DummyStorageBuffer(size_t size, const char *name) : StorageBuf(size, name) {}
+  void update(const void * /*data*/) override {}
+  void bind(int /*slot*/) override {}
+  void unbind() override {}
+  void clear(uint32_t /*clear_value*/) override {}
+  void copy_sub(VertBuf * /*src*/,
+                uint /*dst_offset*/,
+                uint /*src_offset*/,
+                uint /*copy_size*/) override
+  {
+  }
+  void read(void * /*data*/) override {}
+  void async_flush_to_host() override {}
+  void sync_as_indirect_buffer() override {}
+};
 
 class DummyBackend : public GPUBackend {
  public:
@@ -87,11 +117,9 @@ class DummyBackend : public GPUBackend {
   {
     return nullptr;
   }
-  StorageBuf *storagebuf_alloc(size_t /*size*/,
-                               GPUUsageType /*usage*/,
-                               const char * /*name*/) override
+  StorageBuf *storagebuf_alloc(size_t size, GPUUsageType /*usage*/, const char *name) override
   {
-    return nullptr;
+    return new DummyStorageBuffer(size, name);
   }
   VertBuf *vertbuf_alloc() override
   {
