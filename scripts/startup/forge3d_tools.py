@@ -1,4 +1,4 @@
-# Forge 3D v25 — touch modeling/sculpt/paint, presets, Arabic search
+# Forge 3D v26 — touch modeling/sculpt/paint, presets, Arabic search
 # SPDX-License-Identifier: GPL-3.0-or-later
 """أدوات لمس مبسطة وبحث عربي وأداء — ملف مستقل جاهز للدمج.
 
@@ -32,12 +32,12 @@ from bpy.props import (EnumProperty, FloatProperty, IntProperty,
 from bpy.types import Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D — أدوات اللمس والبحث العربي v25",
+    "name": "Forge 3D — أدوات اللمس والبحث العربي v26",
     "author": "Forge 3D",
-    "version": (25, 0, 0),
+    "version": (26, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "v25: بحث عربي 1762 أداة، 311 مشهدًا، خامات وإضاءة "
+    "description": "v26: بحث عربي 1950 أداة، 347 مشهدًا، خامات وإضاءة "
                    "وكاميرات وحركات ونمذجة ونحت ورسم وتصدير ورندر "
                    "ودروس عربية بأزرار لمس ضخمة.",
 }
@@ -2082,6 +2082,188 @@ SCENE_CATALOG.extend([
     ('CRYSTAL_CAVE', 'كهف كريستال'),
 ])
 
+# v26 materials (+24)
+MATERIAL_PRESETS.update({
+    'SAPPHIRE_DEEP': ('ياقوت أزرق عميق', (0.14, 0.28, 0.82), 0.12, 0.2, None, 0, 1),
+    'EMERALD_BRIGHT': ('زمرد مشرق', (0.12, 0.78, 0.45), 0.12, 0.2, None, 0, 1),
+    'RUBY_BRIGHT': ('ياقوت أحمر مشرق', (0.85, 0.16, 0.28), 0.12, 0.2, None, 0, 1),
+    'TOPAZ_BLUE': ('توباز أزرق', (0.42, 0.78, 0.98), 0.12, 0.2, None, 0, 1),
+    'MARBLE_BLACK_GOLD': ('رخام أسود ذهبي', (0.14, 0.14, 0.17), 0.0, 0.55, None, 0, 1),
+    'BASALT_POLISHED': ('بازلت مصقول', (0.28, 0.29, 0.33), 0.0, 0.55, None, 0, 1),
+    'QUARTZITE_WHITE': ('كوارتزيت أبيض', (0.92, 0.91, 0.88), 0.0, 0.55, None, 0, 1),
+    'CEDAR_WOOD': ('خشب أرز', (0.68, 0.45, 0.3), 0.0, 0.62, None, 0, 1),
+    'BIRCH_PALE': ('خشب بتولا', (0.9, 0.82, 0.68), 0.0, 0.62, None, 0, 1),
+    'VELVET_SAPPHIRE': ('مخمل ياقوتي', (0.16, 0.28, 0.62), 0.0, 0.97, None, 0, 1),
+    'WOOL_GREY': ('صوف رمادي', (0.62, 0.63, 0.66), 0.0, 0.97, None, 0, 1),
+    'SATIN_GOLD_BRIGHT': ('ساتان ذهبي', (0.94, 0.78, 0.45), 0.0, 0.97, None, 0, 1),
+    'METAL_GUNMETAL': ('معدن داكن', (0.32, 0.35, 0.42), 0.95, 0.3, None, 0, 1),
+    'METAL_COPPER_BRIGHT': ('نحاس مشرق', (0.92, 0.52, 0.32), 0.95, 0.3, None, 0, 1),
+    'GLASS_EMERALD': ('زجاج زمردي', (0.3, 0.85, 0.58), 0.0, 0.08, None, 0, 0.48),
+    'GLASS_RUBY': ('زجاج ياقوتي', (0.88, 0.3, 0.42), 0.0, 0.08, None, 0, 0.48),
+    'NEON_LIME_BRIGHT': ('نيون ليموني', (0.68, 1.0, 0.35), 0.0, 0.4, (0.68, 1.0, 0.35), 2.6, 1),
+    'NEON_MAGENTA_BRIGHT': ('نيون ماجنتا', (1.0, 0.35, 0.85), 0.0, 0.4, (1.0, 0.35, 0.85), 2.6, 1),
+    'GLOW_GOLD_WARM': ('توهج ذهبي دافئ', (1.0, 0.82, 0.45), 0.0, 0.55, (1.0, 0.82, 0.45), 2.6, 1),
+    'GLOW_VIOLET_SOFT': ('توهج بنفسجي', (0.78, 0.58, 1.0), 0.0, 0.55, (0.78, 0.58, 1.0), 2.6, 1),
+    'CERAMIC_TEAL': ('سيراميك فيروزي', (0.2, 0.68, 0.68), 0.0, 0.24, None, 0, 1),
+    'CERAMIC_CORAL': ('سيراميك مرجاني', (0.96, 0.55, 0.45), 0.0, 0.24, None, 0, 1),
+    'TERRAZZO_ROSE': ('تيرازو وردي', (0.92, 0.8, 0.78), 0.0, 0.55, None, 0, 1),
+    'PEARL_BLACK': ('لؤلؤ أسود', (0.25, 0.25, 0.32), 0.12, 0.2, None, 0, 1),
+})
+# v26 lighting (+14)
+LIGHTING_PRESETS.update({
+    'ALHAMBRA_GOLD': ('ذهب الحمراء', ((0.94, 0.76, 0.52), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.94, 0.76, 0.52), 4.5))),
+    'BLUE_MOSQUE_DUSK': ('غسق المسجد الأزرق', ((0.55, 0.68, 0.92), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.55, 0.68, 0.92), 4.5))),
+    'VENICE_CANAL': ('قناة البندقية', ((0.62, 0.82, 0.88), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.62, 0.82, 0.88), 4.5))),
+    'NOTRE_DAME_GREY': ('رمادي نوتردام', ((0.72, 0.74, 0.8), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.72, 0.74, 0.8), 4.5))),
+    'BERLIN_GATE_DAY': ('نهار بوابة برلين', ((0.8, 0.86, 0.82), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.8, 0.86, 0.82), 4.5))),
+    'ACROPOLIS_SUN': ('شمس الأكروبوليس', ((0.94, 0.86, 0.66), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.94, 0.86, 0.66), 4.5))),
+    'PODCAST_STUDIO_LIGHT': ('إضاءة بودكاست', ((0.72, 0.66, 0.88), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.72, 0.66, 0.88), 4.5))),
+    'MEDITATION_CALM': ('هدوء التأمل', ((0.82, 0.84, 0.78), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.82, 0.84, 0.78), 4.5))),
+    'GEOTHERMAL_STEAM': ('بخار حراري', ((0.84, 0.9, 0.9), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.84, 0.9, 0.9), 4.5))),
+    'TIDAL_MORNING': ('صباح المد والجزر', ((0.72, 0.88, 0.94), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.72, 0.88, 0.94), 4.5))),
+    'SWAMP_MIST': ('ضباب المستنقع', ((0.62, 0.78, 0.7), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.62, 0.78, 0.7), 4.5))),
+    'WILDFLOWER_NOON': ('ظهر زهور برية', ((0.88, 0.9, 0.72), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.88, 0.9, 0.72), 4.5))),
+    'ROCK_ARCH_SUNSET': ('غروب القوس الصخري', ((0.96, 0.66, 0.45), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.96, 0.66, 0.45), 4.5))),
+    'GRILL_NIGHT': ('ليل الشواء', ((0.55, 0.42, 0.36), 0.78), (
+        ("SUN", (8, -4, 9), (0, 0, 1), 3.6, (1, 0.94, 0.84), 3),
+        ("AREA", (-4.5, -3.5, 4.5), (0, 0, 1), 320, (0.55, 0.42, 0.36), 4.5))),
+})
+# v26 cameras (+12)
+CAMERA_PRESETS.update({
+    'ALHAMBRA_COURT': ('فناء الحمراء', (0.4, -1, 0.32), 7.0, 30, False),
+    'MOSQUE_MINARETS': ('مآذن من أسفل', (0.3, -1, -0.55), 7.2, 26, False),
+    'CANAL_BRIDGE': ('جسر القناة', (0.65, -0.9, 0.3), 6.8, 32, False),
+    'CATHEDRAL_TOWERS': ('برجا الكاتدرائية', (0.2, -1, -0.45), 7.0, 28, False),
+    'GATE_COLUMNS': ('أعمدة البوابة', (0.0, -1, 0.22), 7.2, 30, False),
+    'ACROPOLIS_HILL': ('تل الأكروبوليس', (0.6, -0.95, 0.5), 7.4, 30, False),
+    'FIELD_SIDELINE': ('خط ملعب جانبي', (1, -0.45, 0.38), 6.6, 32, False),
+    'BASEBALL_DIAMOND': ('ماسة البيسبول', (0.45, -0.95, 0.85), 6.8, 30, False),
+    'SMALL_ANIMAL_CLOSE': ('حيوان صغير قريب', (0.5, -1, 0.18), 3.4, 52, False),
+    'APPLIANCE_HERO': ('جهاز بطولي', (0.68, -0.82, 0.42), 3.6, 46, False),
+    'ARCH_DESERT_WIDE': ('قوس صحراوي واسع', (0.35, -1, 0.3), 7.6, 28, False),
+    'SWAMP_MIST_LOW': ('مستنقع منخفض', (0.3, -1, 0.08), 6.4, 34, False),
+})
+# v26 animations (+14)
+ANIMATION_PRESETS.update({
+    'MONKEY_SWING': ('تأرجح قرد', "MOD_WAVE"),
+    'PARROT_FLAP': ('رفرفة ببغاء', "MOD_WAVE"),
+    'FROG_JUMP': ('قفز ضفدع', "MOD_WAVE"),
+    'SPIDER_CRAWL': ('زحف عنكبوت', "MOD_WAVE"),
+    'BEE_BUZZ': ('طنين نحلة', "MOD_WAVE"),
+    'LADYBUG_WALK': ('مشية دعسوقة', "MOD_WAVE"),
+    'SNAIL_GLIDE': ('انزلاق حلزون', "MOD_WAVE"),
+    'LOCK_CLICK': ('نقرة قفل ذكي', "MOD_WAVE"),
+    'DOORBELL_RING': ('رنين جرس باب', "MOD_WAVE"),
+    'MIST_RISE': ('صعود ضباب مرطب', "MOD_WAVE"),
+    'IRON_GLIDE': ('انزلاق مكواة', "MOD_WAVE"),
+    'VACUUM_SWEEP': ('كنس مكنسة يدوية', "MOD_WAVE"),
+    'GRILL_SIZZLE': ('أزيز شواية', "MOD_WAVE"),
+    'GEYSER_ERUPT': ('ثوران نافورة حرارية', "MOD_WAVE"),
+})
+# v26 paint colors (+16)
+PAINT_COLORS.update({
+    'SAPPHIRE_PAINT': ('ياقوتي أزرق', (0.18, 0.32, 0.9)),
+    'EMERALD_BRIGHT_PAINT': ('زمردي مشرق', (0.16, 0.84, 0.5)),
+    'RUBY_PAINT': ('ياقوتي أحمر', (0.9, 0.2, 0.32)),
+    'TOPAZ_PAINT': ('توبازي', (0.48, 0.82, 0.99)),
+    'CEDAR_PAINT': ('أرزي', (0.74, 0.5, 0.34)),
+    'BIRCH_PAINT': ('بتولي', (0.93, 0.86, 0.72)),
+    'WOOL_GREY_PAINT': ('صوفي رمادي', (0.68, 0.69, 0.72)),
+    'GUNMETAL_PAINT': ('معدني داكن', (0.38, 0.41, 0.48)),
+    'COPPER_BRIGHT_PAINT': ('نحاسي مشرق', (0.96, 0.58, 0.36)),
+    'LIME_NEON': ('ليموني نيون', (0.72, 1.0, 0.4)),
+    'MAGENTA_NEON': ('ماجنتا نيون', (1.0, 0.4, 0.9)),
+    'GOLD_WARM_PAINT': ('ذهبي دافئ', (1.0, 0.86, 0.5)),
+    'VIOLET_GLOW_PAINT': ('بنفسجي متوهج', (0.82, 0.64, 1.0)),
+    'TEAL_CERAMIC_PAINT': ('فيروزي سيراميك', (0.24, 0.74, 0.74)),
+    'CORAL_CERAMIC_PAINT': ('مرجاني سيراميك', (0.98, 0.6, 0.5)),
+    'BLACK_PEARL_PAINT': ('لؤلؤي أسود', (0.3, 0.3, 0.38)),
+})
+# v26 modeling actions (+16)
+MODEL_ACTIONS.extend([
+    ('BEVEL_HUGE', 'حواف ضخمة', 'MOD_BEVEL', ('حواف ضخمة', 'bevel_huge')),
+    ('SOLIDIFY_HAIRLINE', 'سماكة رقيقة', 'MOD_SOLIDIFY', ('سماكة رقيقة', 'solidify_hairline')),
+    ('ARRAY_ROW_24', 'صف من أربعة وعشرين', 'MOD_ARRAY', ('صف من أربعة وعشرين', 'array_row_24')),
+    ('ARRAY_GRID_6', 'شبكة ستة في ستة', 'MOD_ARRAY', ('شبكة ستة في ستة', 'array_grid_6')),
+    ('MIRROR_CLIP_OFF', 'مرآة بلا قص', 'MOD_MIRROR', ('مرآة بلا قص', 'mirror_clip_off')),
+    ('WIREFRAME_HAIR', 'هيكل سلكي شعري', 'MOD_WIREFRAME', ('هيكل سلكي شعري', 'wireframe_hair')),
+    ('DECIMATE_MEDIUM', 'تبسيط للنصف', 'MOD_DECIM', ('تبسيط للنصف', 'decimate_medium')),
+    ('REMESH_SMOOTH_DEEP', 'شبكة ناعمة عميقة', 'MOD_REMESH', ('شبكة ناعمة عميقة', 'remesh_smooth_deep')),
+    ('DISPLACE_HEAVY', 'تضاريس قوية', 'MOD_DISPLACE', ('تضاريس قوية', 'displace_heavy')),
+    ('SUBDIVIDE_TRIPLE', 'تقسيم ثلاثي', 'MOD_SUBSURF', ('تقسيم ثلاثي', 'subdivide_triple')),
+    ('SCALE_TALLEST', 'إطالة قصوى', 'FULLSCREEN_ENTER', ('إطالة قصوى', 'scale_tallest')),
+    ('SCALE_FLATTEST', 'تسطيح أقصى', 'FULLSCREEN_ENTER', ('تسطيح أقصى', 'scale_flattest')),
+    ('ROTATE_90_NEG', 'تدوير عكسي 90', 'DRIVER_ROTATIONAL_DIFFERENCE', ('تدوير عكسي 90', 'rotate_90_neg')),
+    ('MOVE_LEFT_BIG', 'نقل يسار كبير', 'REMOVE', ('نقل يسار كبير', 'move_left_big')),
+    ('MOVE_RIGHT_BIG', 'نقل يمين كبير', 'ADD', ('نقل يمين كبير', 'move_right_big')),
+    ('DROP_CENTER', 'إسقاط وتوسيط', 'ORIENTATION_GLOBAL', ('إسقاط وتوسيط', 'drop_center')),
+])
+# v26 scene kinds (+36, mirrors forge3d_scenes)
+SCENE_CATALOG.extend([
+    ('PODCAST_STUDIO', 'استوديو بودكاست'),
+    ('GUEST_ROOM', 'غرفة ضيوف'),
+    ('PANTRY', 'مخزن مطبخ'),
+    ('BALCONY_GARDEN', 'شرفة حديقة'),
+    ('MEDITATION_ROOM', 'غرفة تأمل'),
+    ('ALHAMBRA', 'قصر الحمراء'),
+    ('BLUE_MOSQUE', 'المسجد الأزرق'),
+    ('RIALTO_BRIDGE', 'جسر ريالتو'),
+    ('NOTRE_DAME', 'كاتدرائية نوتردام'),
+    ('BRANDENBURG_GATE', 'بوابة براندنبورغ'),
+    ('ACROPOLIS', 'أكروبوليس أثينا'),
+    ('BADMINTON_COURT', 'ملعب ريشة طائرة'),
+    ('HANDBALL_COURT', 'ملعب كرة يد'),
+    ('BASEBALL_FIELD', 'ملعب بيسبول'),
+    ('RUGBY_FIELD', 'ملعب رجبي'),
+    ('SMART_LOCK', 'قفل ذكي'),
+    ('VIDEO_DOORBELL', 'جرس باب ذكي'),
+    ('AIR_HUMIDIFIER', 'مرطب هواء'),
+    ('STEAM_IRON', 'مكواة بخار'),
+    ('HAND_VACUUM', 'مكنسة يدوية'),
+    ('ELECTRIC_GRILL', 'شواية كهربائية'),
+    ('LOGO_TREE', 'شعار شجرة'),
+    ('LOGO_SUN', 'شعار شمس'),
+    ('LOGO_CHAT', 'شعار محادثة'),
+    ('MONKEY', 'قرد'),
+    ('PARROT', 'ببغاء'),
+    ('FROG', 'ضفدع'),
+    ('SPIDER', 'عنكبوت'),
+    ('BEE', 'نحلة'),
+    ('LADYBUG', 'دعسوقة'),
+    ('SNAIL', 'حلزون'),
+    ('GEOTHERMAL_FIELD', 'حقل حراري'),
+    ('TIDAL_POOLS', 'برك مد وجزر'),
+    ('CYPRESS_SWAMP', 'مستنقع سرو'),
+    ('WILDFLOWER_HILL', 'تل زهور برية'),
+    ('ROCK_ARCH', 'قوس صخري'),
+])
+
 TOOL_CATALOG = [
     ("add_cube", "إضافة مكعب", "MESH_CUBE",
      ("مكعب", "اضافة مكعب", "زود مكعب", "cube", "box")),
@@ -2612,7 +2794,7 @@ TOOL_CATALOG.extend([
     ('lesson_export_v25', 'درس: تصدير v25', "HELP", ('درس: تصدير v25', 'محدد بلا حركة وثنائي محدد وألوان محددة')),
     ('lesson_render_v25', 'درس: رندر v25', "HELP", ('درس: رندر v25', 'قصة 12K ويوتيوب 16K وملصق A0')),
     ('lesson_mcp_v25', 'درس: تحكم الوكيل v25', "HELP", ('درس: تحكم الوكيل v25', '46 أداة وإعادة تسمية وإطار وإخفاء')),
-    ('lesson_library_v25', 'درس: مكتبات v25', "HELP", ('درس: مكتبات v25', '120 خامة و311 موديلًا ومعاينة وبحث')),
+    ('lesson_library_v25', 'درس: مكتبات v25', "HELP", ('درس: مكتبات v25', '120 خامة و347 موديلًا ومعاينة وبحث')),
     ('lesson_sketchfab_v25', 'درس: سكتش فاب v25', "HELP", ('درس: سكتش فاب v25', 'بحث عربي وترتيب بالوجوه وفلاتر ترخيص')),
     ('lesson_physics_v25', 'درس: فيزياء وجسيمات v25', "HELP", ('درس: فيزياء وجسيمات v25', 'جسم صلب وقماش وغبار جسيمات')),
     ('lesson_camera_path_v25', 'درس: كاميرا متحركة v25', "HELP", ('درس: كاميرا متحركة v25', 'مسار دائري ومفاتيح حركة وتأطير محدد')),
@@ -2623,6 +2805,54 @@ TOOL_CATALOG.extend([
     ('models_landmarks', 'موديلات معالم', 'OBJECT_DATA', ('موديلات معالم', 'landmark models')),
     ('mcp_camera', 'كاميرا الوكيل', 'WORLD', ('كاميرا الوكيل', 'mcp camera')),
     ('particles_dust', 'جسيمات غبار', 'PARTICLES', ('جسيمات غبار', 'dust particles')),
+])
+
+# v26 paint/export/render/lessons/filters (+44)
+TOOL_CATALOG.extend([
+    ('paint_bee_stripes', 'تلوين خطوط نحلة', "COLOR", ('تلوين خطوط نحلة', 'paint_bee_stripes paint')),
+    ('paint_ladybug_spots', 'تلوين نقط دعسوقة', "COLOR", ('تلوين نقط دعسوقة', 'paint_ladybug_spots paint')),
+    ('paint_shell_spiral', 'تلوين حلزون صدفة', "COLOR", ('تلوين حلزون صدفة', 'paint_shell_spiral paint')),
+    ('paint_wildflowers', 'تلوين زهور برية', "COLOR", ('تلوين زهور برية', 'paint_wildflowers paint')),
+    ('paint_sapphire_gradient', 'تلوين تدرج ياقوت أزرق', "COLOR", ('تلوين تدرج ياقوت أزرق', 'paint_sapphire_gradient paint')),
+    ('paint_emerald_gradient', 'تلوين تدرج زمرد', "COLOR", ('تلوين تدرج زمرد', 'paint_emerald_gradient paint')),
+    ('paint_ruby_gradient', 'تلوين تدرج ياقوت أحمر', "COLOR", ('تلوين تدرج ياقوت أحمر', 'paint_ruby_gradient paint')),
+    ('paint_desert_arch_gradient', 'تلوين تدرج قوس صحراوي', "COLOR", ('تلوين تدرج قوس صحراوي', 'paint_desert_arch_gradient paint')),
+    ('export_gltf_selected_no_anim', 'تصدير glTF محدد بلا حركة', "EXPORT", ('تصدير glTF محدد بلا حركة', 'export_gltf_selected_no_anim export')),
+    ('export_abc_no_anim', 'تصدير ABC بلا حركة', "EXPORT", ('تصدير ABC بلا حركة', 'export_abc_no_anim export')),
+    ('export_dae_selected', 'تصدير DAE للمحدد', "EXPORT", ('تصدير DAE للمحدد', 'export_dae_selected export')),
+    ('export_x3d_selected', 'تصدير X3D للمحدد', "EXPORT", ('تصدير X3D للمحدد', 'export_x3d_selected export')),
+    ('export_bvh_selected', 'تصدير BVH للمحدد', "EXPORT", ('تصدير BVH للمحدد', 'export_bvh_selected export')),
+    ('export_glb_embedded_anim', 'تصدير GLB مضمّن متحرك', "EXPORT", ('تصدير GLB مضمّن متحرك', 'export_glb_embedded_anim export')),
+    ('render_phone_8k', 'رندر هاتف 8K', "RENDER_STILL", ('رندر هاتف 8K', 'render_phone_8k render')),
+    ('render_thumbnail_8k', 'رندر مصغرة 8K', "RENDER_STILL", ('رندر مصغرة 8K', 'render_thumbnail_8k render')),
+    ('render_wallpaper_8k', 'رندر خلفية 8K', "RENDER_STILL", ('رندر خلفية 8K', 'render_wallpaper_8k render')),
+    ('render_portrait_8k', 'رندر بورتريه 8K', "RENDER_STILL", ('رندر بورتريه 8K', 'render_portrait_8k render')),
+    ('render_landscape_8k', 'رندر أفقي 8K', "RENDER_STILL", ('رندر أفقي 8K', 'render_landscape_8k render')),
+    ('render_poster_b2', 'رندر ملصق B2', "RENDER_STILL", ('رندر ملصق B2', 'render_poster_b2 render')),
+    ('render_icon_2048_hd', 'رندر أيقونة 2048 فائقة', "RENDER_STILL", ('رندر أيقونة 2048 فائقة', 'render_icon_2048_hd render')),
+    ('render_banner_square_4k', 'رندر بانر مربع 4K', "RENDER_STILL", ('رندر بانر مربع 4K', 'render_banner_square_4k render')),
+    ('lesson_scenes_v26', 'درس: مشاهد v26', "HELP", ('درس: مشاهد v26', 'قصر الحمراء والمسجد الأزرق والأكروبوليس')),
+    ('lesson_materials_v26', 'درس: خامات v26', "HELP", ('درس: خامات v26', 'ياقوت وزمرد وتيتانيوم داكن ونيون ليموني')),
+    ('lesson_lighting_v26', 'درس: إضاءة v26', "HELP", ('درس: إضاءة v26', 'ذهب الحمراء وغسق المسجد الأزرق')),
+    ('lesson_cameras_v26', 'درس: كاميرات v26', "HELP", ('درس: كاميرات v26', 'فناء الحمراء ومآذن من أسفل وماسة بيسبول')),
+    ('lesson_animation_v26', 'درس: حركات v26', "HELP", ('درس: حركات v26', 'تأرجح قرد وقفز ضفدع وطنين نحلة')),
+    ('lesson_modeling_v26', 'درس: نمذجة v26', "HELP", ('درس: نمذجة v26', 'شبكة ستة في ستة وصف أربعة وعشرين')),
+    ('lesson_sculpt_v26', 'درس: نحت v26', "HELP", ('درس: نحت v26', 'فرشاة ريشية وقناع عشري وتماثل أربعة وعشرين')),
+    ('lesson_paint_v26', 'درس: رسم v26', "HELP", ('درس: رسم v26', 'خطوط نحلة ونقط دعسوقة وتدرج زمرد')),
+    ('lesson_export_v26', 'درس: تصدير v26', "HELP", ('درس: تصدير v26', 'glTF محدد وDAE محدد وBVH محدد')),
+    ('lesson_render_v26', 'درس: رندر v26', "HELP", ('درس: رندر v26', 'هاتف 8K وخلفية 8K وبورتريه 8K')),
+    ('lesson_mcp_v26', 'درس: تحكم الوكيل v26', "HELP", ('درس: تحكم الوكيل v26', '52 أداة وحذف محدد وإعدادات رندر وتوسيط')),
+    ('lesson_library_v26', 'درس: مكتبات v26', "HELP", ('درس: مكتبات v26', '144 خامة و347 موديلًا ومعاينة وبحث')),
+    ('lesson_sketchfab_v26', 'درس: سكتش فاب v26', "HELP", ('درس: سكتش فاب v26', 'بحث عربي وتصنيفات جديدة وفلاتر ترخيص')),
+    ('lesson_physics_v26', 'درس: فيزياء وجسيمات v26', "HELP", ('درس: فيزياء وجسيمات v26', 'تصادم وقماش وفقاعات جسيمات')),
+    ('lesson_camera_path_v26', 'درس: كاميرا متحركة v26', "HELP", ('درس: كاميرا متحركة v26', 'مسار دائري ومفاتيح حركة وقائمة إضاءة وكاميرات')),
+    ('lesson_search_v26', 'درس: بحث عربي v26', "HELP", ('درس: بحث عربي v26', 'ابحث بالعربي عن أي أداة جديدة')),
+    ('sketchfab_faces', 'سكتش فاب: وجوه أقل', 'WORLD', ('سكتش فاب وجوه اقل', 'low poly sketchfab')),
+    ('textures_nature', 'خامات طبيعة', 'MATERIAL', ('خامات طبيعة', 'nature textures')),
+    ('models_products', 'موديلات منتجات', 'OBJECT_DATA', ('موديلات منتجات', 'product models')),
+    ('mcp_materials', 'خامات الوكيل', 'WORLD', ('خامات الوكيل', 'mcp materials')),
+    ('physics_collision', 'فيزياء تصادم', 'PHYSICS', ('فيزياء تصادم', 'collision physics')),
+    ('particles_bubbles', 'جسيمات فقاعات', 'PARTICLES', ('جسيمات فقاعات', 'bubble particles')),
 ])
 
 _TOOL_BY_KEY = {entry[0]: entry for entry in TOOL_CATALOG}
@@ -3379,6 +3609,55 @@ def model_action(context, action, report=None):
             'DISPLACE_FINE': ("ForgeDisplaceFine", 'DISPLACE', {'strength': 0.08, 'mid_level': 0.5}),
             'SUBDIVIDE_6': ("ForgeSubdivide6", 'SUBSURF', {'levels': 6, 'render_levels': 6}),
         }
+        # v26 modeling actions.
+        _v26_mods = {
+            'BEVEL_HUGE': ("ForgeBevelHuge", 'BEVEL', {'width': 0.22, 'segments': 4}),
+            'SOLIDIFY_HAIRLINE': ("ForgeSolidifyHairline", 'SOLIDIFY', {'thickness': 0.03}),
+            'ARRAY_ROW_24': ("ForgeArrayRow24", 'ARRAY', {'count': 24, 'use_relative_offset': True, 'relative_offset_displace': (1.2, 0, 0)}),
+            'ARRAY_GRID_6': ("ForgeArrayGrid6", 'ARRAY', {'count': 6, 'use_relative_offset': True, 'relative_offset_displace': (1.28, 1.28, 0)}),
+            'MIRROR_CLIP_OFF': ("ForgeMirrorClipOff", 'MIRROR', {'use_axis': (True, False, False), 'use_clip': False}),
+            'WIREFRAME_HAIR': ("ForgeWireframeHair", 'WIREFRAME', {'thickness': 0.004}),
+            'DECIMATE_MEDIUM': ("ForgeDecimateMedium", 'DECIMATE', {'ratio': 0.5}),
+            'REMESH_SMOOTH_DEEP': ("ForgeRemeshSmoothDeep", 'REMESH', {'mode': 'SMOOTH', 'octree_depth': 7}),
+            'DISPLACE_HEAVY': ("ForgeDisplaceHeavy", 'DISPLACE', {'strength': 0.65, 'mid_level': 0.5}),
+            'SUBDIVIDE_TRIPLE': ("ForgeSubdivideTriple", 'SUBSURF', {'levels': 3, 'render_levels': 3}),
+        }
+        if action in _v26_mods:
+            _object_mode(context)
+            name, mod_type, attrs = _v26_mods[action]
+            return _add_modifier(obj, name, mod_type, attrs) is not None
+        if action in ('SCALE_TALLEST', 'SCALE_FLATTEST', 'ROTATE_90_NEG', 'MOVE_LEFT_BIG', 'MOVE_RIGHT_BIG', 'DROP_CENTER'):
+            _object_mode(context)
+            for target in (_selected(context) or [obj]):
+                try:
+                    if action == 'SCALE_TALLEST':
+                        s = list(target.scale)
+                        s[2] *= 1.8
+                        target.scale = tuple(s)
+                    if action == 'SCALE_FLATTEST':
+                        s = list(target.scale)
+                        s[2] *= 0.35
+                        target.scale = tuple(s)
+                    if action == 'ROTATE_90_NEG':
+                        r = list(target.rotation_euler)
+                        r[2] += math.radians(-90)
+                        target.rotation_euler = tuple(r)
+                    if action == 'MOVE_LEFT_BIG':
+                        loc = list(target.location)
+                        loc[0] += -1.2
+                        target.location = tuple(loc)
+                    if action == 'MOVE_RIGHT_BIG':
+                        loc = list(target.location)
+                        loc[0] += 1.2
+                        target.location = tuple(loc)
+                    if action == 'DROP_CENTER':
+                        loc = list(target.location)
+                        loc[0] = 0.0; loc[1] = 0.0
+                        loc[2] = getattr(target, "dimensions", (1, 1, 1))[2] / 2
+                        target.location = tuple(loc)
+                except Exception:
+                    pass
+            return True
         if action in _v25_mods:
             _object_mode(context)
             name, mod_type, attrs = _v25_mods[action]
@@ -4049,6 +4328,63 @@ def sculpt_action(context, action, report=None):
                 return True
             if _kind == "view_all":
                 return _view_op(context, "view3d.view_all") or True
+        # v26 sculpt helper actions.
+        _v26_sculpt = {
+            'BRUSH_PRESET_FEATHER': ('preset', 110, 0.16),
+            'BRUSH_PRESET_DIAMOND': ('preset', 55, 1.0),
+            'MASK_TENTH': ('mask_value', 0.1),
+            'MASK_NINE_TENTHS': ('mask_value', 0.9),
+            'FACE_SETS_UV': ('face_sets', 'UV_SEAMS'),
+            'VOXEL_HUGE': ('voxel', 0.22),
+            'DYNTOPO_ULTRA': ('dyntopo', 72.0),
+            'SYMMETRY_RADIAL_24': ('radial', 24),
+            'HIDE_ALL_SCULPT': ('hide', 'SHOW'),
+            'DETAIL_EIGHTFOLD': ('detail_factor', 8.0),
+            'BRUSH_SIZE_200': ('preset', 200, 0.6),
+            'REMESH_VOXEL_COARSE': ('voxel', 0.09),
+        }
+        if action in _v26_sculpt:
+            _kind, _val = _v26_sculpt[action][0], _v26_sculpt[action][1:]
+            if _kind == "preset":
+                _state["brush_size"], _state["brush_strength"] = _val
+                apply_brush_settings(context)
+                return True
+            if _kind == "mask_value":
+                return _call_op("paint.mask_flood_fill", mode="VALUE",
+                                value=_val[0]) or True
+            if _kind == "face_sets":
+                return _call_op("sculpt.face_sets_create",
+                                mode=_val[0]) or True
+            if _kind == "voxel":
+                try:
+                    _set(obj.data, "remesh_voxel_size", _val[0])
+                except Exception:
+                    pass
+                return _call_op("object.voxel_remesh") or True
+            if _kind == "dyntopo":
+                sculpt = context.tool_settings.sculpt
+                _set(sculpt, "detail_type", "CONSTANT")
+                _set(sculpt, "constant_detail_resolution", _val[0])
+                return True
+            if _kind == "radial":
+                try:
+                    sculpt = context.tool_settings.sculpt
+                    _set(sculpt, "radial_symmetry", (_val[0], 1, 1))
+                    _set(sculpt, "use_symmetry_x", True)
+                except Exception:
+                    pass
+                return True
+            if _kind == "hide":
+                return _call_op("paint.hide_show", action=_val[0]) or True
+            if _kind == "detail_factor":
+                try:
+                    size = float(getattr(obj.data, "remesh_voxel_size", 0.05) or 0.05)
+                    _set(obj.data, "remesh_voxel_size", size / _val[0])
+                except Exception:
+                    pass
+                return True
+            if _kind == "view_all":
+                return _view_op(context, "view3d.view_all") or True
     except Exception as exc:
         print("Forge Tools: sculpt_action %s skipped: %s" % (action, exc))
         if report:
@@ -4107,6 +4443,21 @@ SCULPT_ACTIONS.extend([
     ('DETAIL_SIXFOLD', 'تفاصيل سداسية', "BRUSH_DATA", ('تفاصيل سداسية', 'detail_sixfold')),
     ('CENTER_VIEW_FAR', 'توسيط عرض بعيد', "BRUSH_DATA", ('توسيط عرض بعيد', 'center_view_far')),
     ('REMESH_VOXEL_MEDIUM', 'شبكة فوكسل متوسطة', "BRUSH_DATA", ('شبكة فوكسل متوسطة', 'remesh_voxel_medium')),
+])
+# v26 sculpt helper actions (+12)
+SCULPT_ACTIONS.extend([
+    ('BRUSH_PRESET_FEATHER', 'فرشاة ريشية', "BRUSH_DATA", ('فرشاة ريشية', 'brush_preset_feather')),
+    ('BRUSH_PRESET_DIAMOND', 'فرشاة ألماسية', "BRUSH_DATA", ('فرشاة ألماسية', 'brush_preset_diamond')),
+    ('MASK_TENTH', 'قناع عشري', "BRUSH_DATA", ('قناع عشري', 'mask_tenth')),
+    ('MASK_NINE_TENTHS', 'قناع تسعة أعشار', "BRUSH_DATA", ('قناع تسعة أعشار', 'mask_nine_tenths')),
+    ('FACE_SETS_UV', 'مجموعات حسب UV', "BRUSH_DATA", ('مجموعات حسب UV', 'face_sets_uv')),
+    ('VOXEL_HUGE', 'فوكسل ضخم', "BRUSH_DATA", ('فوكسل ضخم', 'voxel_huge')),
+    ('DYNTOPO_ULTRA', 'تفاصيل فائقة حية', "BRUSH_DATA", ('تفاصيل فائقة حية', 'dyntopo_ultra')),
+    ('SYMMETRY_RADIAL_24', 'تماثل شعاعي أربعة وعشرين', "BRUSH_DATA", ('تماثل شعاعي أربعة وعشرين', 'symmetry_radial_24')),
+    ('HIDE_ALL_SCULPT', 'إظهار كل النحت', "BRUSH_DATA", ('إظهار كل النحت', 'hide_all_sculpt')),
+    ('DETAIL_EIGHTFOLD', 'تفاصيل ثمانية', "BRUSH_DATA", ('تفاصيل ثمانية', 'detail_eightfold')),
+    ('BRUSH_SIZE_200', 'فرشاة مقاس 200', "BRUSH_DATA", ('فرشاة مقاس 200', 'brush_size_200')),
+    ('REMESH_VOXEL_COARSE', 'شبكة فوكسل خشنة', "BRUSH_DATA", ('شبكة فوكسل خشنة', 'remesh_voxel_coarse')),
 ])
 for _action, _label, _icon, _kw in SCULPT_ACTIONS:
     _entry = ("sculptaction_" + _action.lower(), "نحت: " + _label, _icon,
@@ -4392,6 +4743,20 @@ def quick_export(context, kind, report=None):
             path = _unique_path(folder, base + "-v25", _ext)
             ok = _call_op(_op, filepath=path, **_kw) or \
                 _call_op(_op, filepath=path)
+        elif kind in ('GLTF_SELECTED_NO_ANIM', 'ABC_NO_ANIM', 'DAE_SELECTED', 'X3D_SELECTED', 'BVH_SELECTED', 'GLB_EMBEDDED_ANIM'):
+            # v26 export variants: real exporters + flags.
+            _v26_export = {
+                'GLTF_SELECTED_NO_ANIM': ('export_scene.gltf', '.gltf', {'export_format': 'GLTF_SEPARATE', 'use_selection': True, 'export_animations': False}),
+                'ABC_NO_ANIM': ('wm.alembic_export', '.abc', {'selected': False}),
+                'DAE_SELECTED': ('wm.collada_export', '.dae', {'selected': True}),
+                'X3D_SELECTED': ('export_scene.x3d', '.x3d', {'use_selection': True}),
+                'BVH_SELECTED': ('export_anim.bvh', '.bvh', {'use_selection': True}),
+                'GLB_EMBEDDED_ANIM': ('export_scene.gltf', '.glb', {'export_format': 'GLB', 'export_animations': True}),
+            }
+            _op, _ext, _kw = _v26_export[kind]
+            path = _unique_path(folder, base + "-v26", _ext)
+            ok = _call_op(_op, filepath=path, **_kw) or \
+                _call_op(_op, filepath=path)
         elif kind == "USD":
             path = _unique_path(folder, base, ".usdc")
             ok = _call_op("wm.usd_export", filepath=path)
@@ -4481,6 +4846,15 @@ RENDER_QUALITIES = {
     'BANNER_12K': ('بانر 12K', 160, 100, 11520, 4320),
     'SQUARE_16K': ('مربع 16K', 192, 100, 8640, 8640),
     'CINEMA_16K': ('سينما 16K', 192, 100, 16384, 6864),
+    # v26 render qualities
+    'PHONE_8K': ('هاتف 8K', 128, 100, 4320, 9360),
+    'THUMBNAIL_8K': ('مصغرة 8K', 96, 100, 7680, 4320),
+    'WALLPAPER_8K': ('خلفية 8K', 160, 100, 4320, 7680),
+    'PORTRAIT_8K': ('بورتريه 8K', 160, 100, 4800, 6000),
+    'LANDSCAPE_8K': ('أفقي 8K', 160, 100, 7680, 4320),
+    'POSTER_B2': ('ملصق B2', 160, 100, 3531, 4987),
+    'ICON_2048_HD': ('أيقونة 2048 فائقة', 96, 100, 2048, 2048),
+    'BANNER_SQUARE_4K': ('بانر مربع 4K', 128, 100, 3840, 3840),
 }
 
 
@@ -5317,6 +5691,20 @@ def apply_animation_preset(context, kind, report=None):
                 'BOXING_DUCK': (0.45, 1.2, 0.8, 0.03),
                 'CLIMB_UP': (1.6, 0.6, 0.1, 0.0),
                 'LOTUS_BLOOM': (0.55, 0.0, 0.5, 0.26),
+                'MONKEY_SWING': (1.1, 2.4, 1.2, 0.03),
+                'PARROT_FLAP': (0.9, 1.6, 0.8, 0.06),
+                'FROG_JUMP': (1.35, 3.0, 0.0, 0.08),
+                'SPIDER_CRAWL': (0.22, 3.8, 0.3, 0.0),
+                'BEE_BUZZ': (0.75, 2.8, 1.6, 0.05),
+                'LADYBUG_WALK': (0.18, 2.2, 0.2, 0.02),
+                'SNAIL_GLIDE': (0.1, 1.4, 0.0, 0.03),
+                'LOCK_CLICK': (0.18, 0.0, 0.5, 0.18),
+                'DOORBELL_RING': (0.22, 0.0, 0.0, 0.22),
+                'MIST_RISE': (1.35, 0.4, 0.2, 0.16),
+                'IRON_GLIDE': (0.14, 3.0, 0.0, 0.02),
+                'VACUUM_SWEEP': (0.2, 3.4, 0.7, 0.0),
+                'GRILL_SIZZLE': (0.28, 0.0, 0.1, 0.12),
+                'GEYSER_ERUPT': (1.8, 0.0, 0.0, 0.2),
             }
             amp, travel, spin, pulse = _v22_anim.get(
                 kind, (0.5, 0.5, 1.0, 0.05))
@@ -5467,7 +5855,91 @@ def _paint_pattern_v25(context, action, report=None):
         report({"INFO"}, A(arabic))
     return True
 
+# v26 paint patterns (real vertex-colour formulas).
+_V26_PAINT = {
+    'BEE_STRIPES': ('تلوين خطوط نحلة', 'bands_freq', 9),
+    'LADYBUG_SPOTS': ('تلوين نقط دعسوقة', 'spots_freq', 5),
+    'SHELL_SPIRAL': ('تلوين حلزون صدفة', 'spiral_freq', 9),
+    'WILDFLOWERS': ('تلوين زهور برية', 'speckle', 47),
+    'SAPPHIRE_GRADIENT': ('تلوين تدرج ياقوت أزرق', 'gradient', ((0.06, 0.12, 0.5), (0.14, 0.3, 0.85), (0.4, 0.65, 0.98), (0.88, 0.94, 1.0))),
+    'EMERALD_GRADIENT': ('تلوين تدرج زمرد', 'gradient', ((0.05, 0.35, 0.22), (0.12, 0.7, 0.42), (0.45, 0.92, 0.58), (0.9, 0.99, 0.82))),
+    'RUBY_GRADIENT': ('تلوين تدرج ياقوت أحمر', 'gradient', ((0.45, 0.06, 0.14), (0.82, 0.16, 0.28), (0.96, 0.42, 0.45), (0.99, 0.85, 0.82))),
+    'DESERT_ARCH_GRADIENT': ('تلوين تدرج قوس صحراوي', 'gradient', ((0.62, 0.38, 0.22), (0.88, 0.58, 0.36), (0.97, 0.78, 0.5), (0.99, 0.92, 0.72))),
+}
+
+
+def _paint_pattern_v26(context, action, report=None):
+    arabic, formula, params = _V26_PAINT[action]
+    obj = _need_mesh(context, report)
+    if obj is None:
+        return False
+    base = PAINT_COLORS.get(_state.get("paint_color", "RED"),
+                            PAINT_COLORS["RED"])[1]
+    cream = (0.96, 0.93, 0.86)
+    try:
+        mesh = obj.data
+        attrs = getattr(mesh, "color_attributes", None)
+        if attrs is None:
+            return False
+        layer = attrs.get("ForgePaint") or attrs.new(
+            name="ForgePaint", type="FLOAT_COLOR", domain="CORNER")
+        attrs.active_color = layer
+        verts = list(getattr(mesh, "vertices", []) or [])
+        xs = [v.co[0] for v in verts] or [0.0, 1.0]
+        ys = [v.co[1] for v in verts] or [0.0, 1.0]
+        zs = [v.co[2] for v in verts] or [0.0, 1.0]
+        x_lo, x_span = min(xs), (max(xs) - min(xs)) or 1.0
+        y_lo, y_span = min(ys), (max(ys) - min(ys)) or 1.0
+        z_lo, z_span = min(zs), (max(zs) - min(zs)) or 1.0
+        loops = list(getattr(mesh, "loops", []) or [])
+        for i, item in enumerate(layer.data):
+            vi = loops[i].vertex_index if i < len(loops) else 0
+            co = verts[vi].co if vi < len(verts) else (0, 0, 0)
+            tx = (co[0] - x_lo) / x_span
+            ty = (co[1] - y_lo) / y_span
+            tz = (co[2] - z_lo) / z_span
+            if formula == "gradient":
+                t = max(0.0, min(1.0, tz))
+                seg = min(2, int(t * 3))
+                f = t * 3 - seg
+                item.color = tuple(params[seg][c] + (params[seg + 1][c]
+                                   - params[seg][c]) * f
+                                   for c in range(3)) + (1.0,)
+                continue
+            if formula == "stripes_freq":
+                on = int((tx + 0.22 * math.sin(tz * math.pi * 3)) * params) % 2 == 0
+            elif formula == "bands_freq":
+                on = int(tz * params) % 2 == 0
+            elif formula == "petals":
+                ang = math.atan2(ty - 0.5, tx - 0.5)
+                dist = math.hypot(tx - 0.5, ty - 0.5)
+                on = dist < 0.16 + 0.30 * abs(math.cos(ang * params / 2))
+            elif formula == "diamonds_freq":
+                on = int((abs(tx - 0.5) + abs(tz - 0.5)) * params) % 2 == 0
+            elif formula == "spots_freq":
+                cx = (tx * params) % 1.0 - 0.5
+                cz = (tz * params) % 1.0 - 0.5
+                on = math.hypot(cx, cz) < 0.24
+            elif formula == "spiral_freq":
+                ang = math.atan2(ty - 0.5, tx - 0.5)
+                dist = math.hypot(tx - 0.5, ty - 0.5)
+                on = int(ang / math.pi + dist * params) % 2 == 0
+            else:  # speckle
+                on = (vi * 2654435761 % params) < params * 0.45
+            item.color = (*base, 1.0) if on else (*cream, 1.0)
+    except Exception as exc:
+        print("Forge Tools: paint v26 skipped:", exc)
+        if report:
+            report({"WARNING"}, str(exc))
+        return False
+    _call_op("object.mode_set", mode="VERTEX_PAINT")
+    if report:
+        report({"INFO"}, A(arabic))
+    return True
+
 def paint_action(context, action, report=None):
+    if action in ('BEE_STRIPES', 'LADYBUG_SPOTS', 'SHELL_SPIRAL', 'WILDFLOWERS', 'SAPPHIRE_GRADIENT', 'EMERALD_GRADIENT', 'RUBY_GRADIENT', 'DESERT_ARCH_GRADIENT'):
+        return _paint_pattern_v26(context, action, report)
     if action in ('TIGER_STRIPES', 'LOTUS', 'CRYSTALS', 'MAPLE', 'OPAL_GRADIENT', 'LAPIS_GRADIENT', 'SUNSET_ARCH_GRADIENT', 'ICE_GRADIENT'):
         return _paint_pattern_v25(context, action, report)
     if action == "ENTER_PAINT":
@@ -6054,7 +6526,7 @@ def run_tool(context, key, report=None):
                    "paint_sun_gradient", "paint_sky_gradient",
                    "paint_pink_gradient", "paint_gold_gradient",
                    "paint_night_gradient",
-                   "paint_paws" , "paint_anchors" , "paint_mountains" , "paint_waves_fine" , "paint_checker_diagonal" , "paint_stripes_vertical" , "paint_dots_fine" , "paint_aurora_gradient" , "paint_volcano_gradient" , "paint_meadow_gradient" , "paint_peach_gradient" , "paint_aqua_gradient", "paint_butterflies", "paint_keys", "paint_globes", "paint_waves_ultra", "paint_checker_micro", "paint_stripes_diagonal", "paint_lagoon_gradient", "paint_autumn_gradient", "paint_tiger_stripes", "paint_lotus", "paint_crystals", "paint_maple", "paint_opal_gradient", "paint_lapis_gradient", "paint_sunset_arch_gradient", "paint_ice_gradient"):
+                   "paint_paws" , "paint_anchors" , "paint_mountains" , "paint_waves_fine" , "paint_checker_diagonal" , "paint_stripes_vertical" , "paint_dots_fine" , "paint_aurora_gradient" , "paint_volcano_gradient" , "paint_meadow_gradient" , "paint_peach_gradient" , "paint_aqua_gradient", "paint_butterflies", "paint_keys", "paint_globes", "paint_waves_ultra", "paint_checker_micro", "paint_stripes_diagonal", "paint_lagoon_gradient", "paint_autumn_gradient", "paint_tiger_stripes", "paint_lotus", "paint_crystals", "paint_maple", "paint_opal_gradient", "paint_lapis_gradient", "paint_sunset_arch_gradient", "paint_ice_gradient", "paint_bee_stripes", "paint_ladybug_spots", "paint_shell_spiral", "paint_wildflowers", "paint_sapphire_gradient", "paint_emerald_gradient", "paint_ruby_gradient", "paint_desert_arch_gradient"):
             return paint_action(
                 context, key[len("paint_"):].upper(), report)
         if key == "export_abc":
@@ -6074,7 +6546,7 @@ def run_tool(context, key, report=None):
                    "export_obj_selected_uv", "export_ply_color",
                    "export_usd_animation", "export_gltf_selected",
                    "export_abc_selected",
-                   "export_glb_selected_anim" , "export_fbx_selected_anim" , "export_stl_ascii" , "export_obj_uv" , "export_ply_binary" , "export_usd_selected_anim" , "export_gltf_animation" , "export_abc_animation", "export_glb_no_anim", "export_fbx_no_anim", "export_stl_selected_ascii", "export_obj_no_uv", "export_ply_ascii", "export_usd_no_anim", "export_glb_selected_no_anim", "export_fbx_selected_no_anim", "export_stl_selected_binary", "export_obj_selected_no_uv", "export_ply_selected_color", "export_usd_selected_no_anim"):
+                   "export_glb_selected_anim" , "export_fbx_selected_anim" , "export_stl_ascii" , "export_obj_uv" , "export_ply_binary" , "export_usd_selected_anim" , "export_gltf_animation" , "export_abc_animation", "export_glb_no_anim", "export_fbx_no_anim", "export_stl_selected_ascii", "export_obj_no_uv", "export_ply_ascii", "export_usd_no_anim", "export_glb_selected_no_anim", "export_fbx_selected_no_anim", "export_stl_selected_binary", "export_obj_selected_no_uv", "export_ply_selected_color", "export_usd_selected_no_anim", "export_gltf_selected_no_anim", "export_abc_no_anim", "export_dae_selected", "export_x3d_selected", "export_bvh_selected", "export_glb_embedded_anim"):
             return bool(quick_export(
                 context, key[len("export_"):].upper(), report))
         if key in ("render_square", "render_vertical", "render_wide",
@@ -6089,7 +6561,7 @@ def run_tool(context, key, report=None):
                    "render_landscape_4k", "render_cinema_4k",
                    "render_square_hd", "render_banner_wide",
                    "render_phone_wallpaper",
-                   "render_story_hd" , "render_reel_4k" , "render_youtube_8k" , "render_poster_a2" , "render_icon_2048" , "render_banner_ultra" , "render_square_8k" , "render_cinema_8k" , "render_phone_4k" , "render_thumbnail_4k", "render_story_8k", "render_reel_8k", "render_youtube_12k", "render_poster_a1", "render_icon_4096", "render_banner_8k", "render_square_12k", "render_cinema_12k", "render_story_12k", "render_reel_12k", "render_youtube_16k", "render_poster_a0", "render_icon_8192", "render_banner_12k", "render_square_16k", "render_cinema_16k"):
+                   "render_story_hd" , "render_reel_4k" , "render_youtube_8k" , "render_poster_a2" , "render_icon_2048" , "render_banner_ultra" , "render_square_8k" , "render_cinema_8k" , "render_phone_4k" , "render_thumbnail_4k", "render_story_8k", "render_reel_8k", "render_youtube_12k", "render_poster_a1", "render_icon_4096", "render_banner_8k", "render_square_12k", "render_cinema_12k", "render_story_12k", "render_reel_12k", "render_youtube_16k", "render_poster_a0", "render_icon_8192", "render_banner_12k", "render_square_16k", "render_cinema_16k", "render_phone_8k", "render_thumbnail_8k", "render_wallpaper_8k", "render_portrait_8k", "render_landscape_8k", "render_poster_b2", "render_icon_2048_hd", "render_banner_square_4k"):
             return bool(quick_render(
                 context, report, key[len("render_"):].upper()))
         if key.startswith("lesson_"):
@@ -6186,7 +6658,23 @@ def run_tool(context, key, report=None):
                      "lesson_sketchfab_v25": "102",
                      "lesson_physics_v25": "103",
                      "lesson_camera_path_v25": "104",
-                     "lesson_search_v25": "105"}
+                     "lesson_search_v25": "105",
+                     "lesson_scenes_v26": "106",
+                     "lesson_materials_v26": "107",
+                     "lesson_lighting_v26": "108",
+                     "lesson_cameras_v26": "109",
+                     "lesson_animation_v26": "110",
+                     "lesson_modeling_v26": "111",
+                     "lesson_sculpt_v26": "112",
+                     "lesson_paint_v26": "113",
+                     "lesson_export_v26": "114",
+                     "lesson_render_v26": "115",
+                     "lesson_mcp_v26": "116",
+                     "lesson_library_v26": "117",
+                     "lesson_sketchfab_v26": "118",
+                     "lesson_physics_v26": "119",
+                     "lesson_camera_path_v26": "120",
+                     "lesson_search_v26": "121"}
             step = steps.get(key, "0")
             return _call_op("forge3d.studio_tutorial", "INVOKE_DEFAULT",
                             step=step) or _call_op(
@@ -6276,6 +6764,38 @@ def run_tool(context, key, report=None):
             except Exception:
                 pass
             return True
+        # v26 filters.
+        if key == 'sketchfab_faces':
+            return _call_op("forge3d.library_home", "INVOKE_DEFAULT",
+                            section="SKETCHFAB")
+        if key == 'textures_nature':
+            return _call_op("forge3d.library_home", "INVOKE_DEFAULT",
+                            section="TEXTURES")
+        if key == 'models_products':
+            return _call_op("forge3d.library_home", "INVOKE_DEFAULT",
+                            section="MODELS")
+        if key == 'mcp_materials':
+            return _call_op("forge3d.mcp_home", "INVOKE_DEFAULT")
+        if key == "physics_collision":
+            obj = _active(context)
+            if obj is None:
+                return False
+            try:
+                obj.modifiers.new("ForgeCollision", "COLLISION")
+            except Exception:
+                pass
+            return True
+        if key == 'particles_bubbles':
+            obj = _active(context)
+            if obj is None:
+                return False
+            try:
+                mod = obj.modifiers.new("ForgeParticles", "PARTICLE_SYSTEM")
+                _set(mod.particle_system.settings, "count", 600)
+                _set(mod.particle_system.settings, "physics_type", "NEWTON")
+            except Exception:
+                pass
+            return True
         if key == "scenes_home":
             return _call_op("forge3d.scenes_home", "INVOKE_DEFAULT")
         if key == "render":
@@ -6319,7 +6839,7 @@ def _invoke_dialog(context, operator, width):
 
 
 def _invoke_popup(context, operator, width):
-    """v25: navigation-only dialogs as popups — no English OK/Cancel
+    """v26: navigation-only dialogs as popups — no English OK/Cancel
     footer at all; tap outside (or the Arabic close button inside)
     dismisses. Falls back to the props dialog if popup is refused."""
     wm = context.window_manager
@@ -6660,6 +7180,12 @@ class FORGE3D_OT_quick_export(Operator):
                ('OBJ_SELECTED_NO_UV', A('تصدير OBJ محدد بلا UV'), A('تصدير OBJ محدد بلا UV')),
                ('PLY_SELECTED_COLOR', A('تصدير PLY محدد بالألوان'), A('تصدير PLY محدد بالألوان')),
                ('USD_SELECTED_NO_ANIM', A('تصدير USD محدد بلا حركة'), A('تصدير USD محدد بلا حركة')),
+               ('GLTF_SELECTED_NO_ANIM', A('تصدير glTF محدد بلا حركة'), A('تصدير glTF محدد بلا حركة')),
+               ('ABC_NO_ANIM', A('تصدير ABC بلا حركة'), A('تصدير ABC بلا حركة')),
+               ('DAE_SELECTED', A('تصدير DAE للمحدد'), A('تصدير DAE للمحدد')),
+               ('X3D_SELECTED', A('تصدير X3D للمحدد'), A('تصدير X3D للمحدد')),
+               ('BVH_SELECTED', A('تصدير BVH للمحدد'), A('تصدير BVH للمحدد')),
+               ('GLB_EMBEDDED_ANIM', A('تصدير GLB مضمّن متحرك'), A('تصدير GLB مضمّن متحرك')),
                ])
 
     def execute(self, context):
@@ -6840,6 +7366,14 @@ class FORGE3D_OT_paint_action(Operator):
         ('LAPIS_GRADIENT', A('تلوين تدرج لازورد'), ""),
         ('SUNSET_ARCH_GRADIENT', A('تلوين تدرج قوس الغروب'), ""),
         ('ICE_GRADIENT', A('تلوين تدرج جليد'), ""),
+        ('BEE_STRIPES', A('تلوين خطوط نحلة'), ""),
+        ('LADYBUG_SPOTS', A('تلوين نقط دعسوقة'), ""),
+        ('SHELL_SPIRAL', A('تلوين حلزون صدفة'), ""),
+        ('WILDFLOWERS', A('تلوين زهور برية'), ""),
+        ('SAPPHIRE_GRADIENT', A('تلوين تدرج ياقوت أزرق'), ""),
+        ('EMERALD_GRADIENT', A('تلوين تدرج زمرد'), ""),
+        ('RUBY_GRADIENT', A('تلوين تدرج ياقوت أحمر'), ""),
+        ('DESERT_ARCH_GRADIENT', A('تلوين تدرج قوس صحراوي'), ""),
         ("CLEAR_PAINT", A("مسح التلوين"), "")])
 
     def execute(self, context):
@@ -7264,7 +7798,7 @@ def register():
                                     persistent=True)
     except Exception as exc:
         print("Forge Tools: deferred perf timer skipped:", exc)
-    print("Forge 3D v25 tools: Arabic search + touch tools + presets loaded "
+    print("Forge 3D v26 tools: Arabic search + touch tools + presets loaded "
           "(%d tools in catalog)" % len(TOOL_CATALOG))
 
 
