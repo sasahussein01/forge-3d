@@ -178,10 +178,31 @@ jobs:
           # Scroll the right N-panel to reveal scenes/tools panels.
           # (Main 45s/75s shots above prove the default tab state.)
           if [ "${{ inputs.no_home }}" = "1" ]; then
-            for i in 1 2 3 4 5 6; do
-              adb shell input swipe 2150 850 2150 320 350 || true
-              sleep 4; shot shot-scroll$i
-            done
+            # Method A: hover over N-panel + trackball roll (wheel)
+            adb shell input motionevent HOVER_MOVE 2150 600 || true
+            sleep 2
+            for i in 1 2 3 4 5 6 7 8; do adb shell input roll 0 -4 || true; sleep 1; done
+            sleep 4; shot shot-scrollA-roll
+            # Method B: PageDown keys while hovering panel
+            adb shell input motionevent HOVER_MOVE 2150 600 || true
+            for i in 1 2 3 4; do adb shell input keyevent 93 || true; sleep 1; done
+            sleep 4; shot shot-scrollB-pagedown
+            # Method C: slow drag starting on panel scrollbar edge
+            adb shell input swipe 2330 800 2330 300 1200 || true
+            sleep 4; shot shot-scrollC-scrollbar
+            # Method D: collapse top panels by tapping their headers
+            adb shell input tap 2150 255 || true
+            sleep 4; shot shot-collapse1
+            adb shell input tap 2150 300 || true
+            sleep 4; shot shot-collapse2
+            adb shell input tap 2150 345 || true
+            sleep 4; shot shot-collapse3
+            adb shell input tap 2150 390 || true
+            sleep 4; shot shot-collapse4
+            adb shell input tap 2150 435 || true
+            sleep 4; shot shot-collapse5
+            adb shell input tap 2150 480 || true
+            sleep 4; shot shot-collapse6
           fi
           sleep 10; shot shot-final
           timeout 20 adb shell pidof org.blender.blender | tee out/pid-final.txt || true
