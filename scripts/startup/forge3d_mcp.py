@@ -1,4 +1,4 @@
-# Forge 3D v26 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v27 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (26, 0, 0),
+    "version": (27, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -562,7 +562,9 @@ def _image_stats(path):
         bpy.data.images.remove(img)
         if not vals:
             return {}
+        alpha = [px[i + 3] for i in range(0, len(px) - 3, step)]
         return {"mean_luminance": round(sum(vals) / len(vals), 4),
+                "alpha_mean": round(sum(alpha) / max(1, len(alpha)), 4),
                 "white_fraction": round(white / len(vals), 4),
                 "samples": len(vals)}
     except Exception as exc:
@@ -571,87 +573,199 @@ def _image_stats(path):
 
 
 def _screenshot_base64():
-    """Viewport screenshot that is not a white SwiftShader frame.
+    """Real render of the scene, hardened against black/white frames.
 
-    v22 used render.opengl first, which returned an all-white PNG on
-    the SwiftShader/ARM-translation emulator. v23 frames the camera,
-    forces a depsgraph update and does a real EEVEE render at a
-    modest size first; if the result is still near-white it retries
-    once with stronger world/light exposure, then falls back to
-    OpenGL. Mean luminance is returned so callers can verify.
+    v27: guarantees an active camera, un-hides render objects, adds a
+    strong named sun+area rig, forces RGB (no zero-alpha PNG), disables
+    compositing/sequencer, neutralises view transform/exposure and
+    brightens the world per attempt (Workbench studio/material first,
+    then EEVEE with stronger light, then OpenGL). Previous render
+    settings are restored; the best (brightest non-white) frame wins.
+    Stats carry engine/camera/object count/alpha so a black frame on
+    SwiftShader is diagnosable instead of silent.
     """
     folder = _export_dir()
     path = os.path.join(folder, "forge3d-mcp-shot.png")
+    best_path = os.path.join(folder, "forge3d-mcp-shot-best.png")
     scene = bpy.context.scene
-    stats = {}
-    ok = False
-    for attempt in range(3):
+    render = scene.render
+    saved = {}
+    for attr in ("engine", "filepath", "resolution_x", "resolution_y",
+                 "resolution_percentage", "film_transparent"):
         try:
-            _frame_camera_view()
+            saved[attr] = getattr(render, attr)
+        except Exception:
+            pass
+    try:
+        saved["color_mode"] = render.image_settings.color_mode
+        saved["file_format"] = render.image_settings.file_format
+    except Exception:
+        pass
+    for attr in ("use_compositing", "use_sequencer"):
+        try:
+            saved[attr] = getattr(render, attr)
+        except Exception:
+            pass
+    try:
+        saved["view_transform"] = scene.view_settings.view_transform
+        saved["exposure"] = scene.view_settings.exposure
+        saved["gamma"] = scene.view_settings.gamma
+    except Exception:
+        pass
+    world_saved = None
+    try:
+        if scene.world is not None and scene.world.use_nodes:
+            bg = scene.world.node_tree.nodes.get("Background")
+            if bg is not None:
+                world_saved = (tuple(bg.inputs[0].default_value),
+                               bg.inputs[1].default_value)
+    except Exception:
+        pass
+    # Guarantee a camera and visible objects.
+    try:
+        if scene.camera is None or scene.camera.name not in bpy.data.objects:
+            _camera((16, -20, 13), (0, 0, 2.2), lens=34)
+    except Exception as exc:
+        print("Forge MCP: screenshot camera skipped:", exc)
+    for obj in bpy.data.objects:
+        try:
+            if getattr(obj, "hide_render", False):
+                obj.hide_render = False
+        except Exception:
+            pass
+    # Strong named light rig (kept: it also helps the phone viewport).
+    try:
+        names = {o.name for o in bpy.data.objects}
+        if "ForgeShotSun" not in names:
+            _light("ForgeShotSun", "SUN", (14, -10, 22), (0, 0, 0), 3.2,
+                   color=(1.0, 0.96, 0.90))
+        if "ForgeShotFill" not in names:
+            _light("ForgeShotFill", "AREA", (0, -16, 14), (0, 0, 1), 1400,
+                   color=(0.92, 0.95, 1.0), size=16)
+    except Exception as exc:
+        print("Forge MCP: screenshot lights skipped:", exc)
+    stats = {}
+    best = None
+    try:
+        for attempt in range(4):
+            ok = False
+            engine_used = ""
             try:
-                bpy.context.view_layer.update()
-            except Exception:
-                pass
-            engines = (("BLENDER_WORKBENCH",) if attempt == 0
-                       else ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"))
-            for engine in engines:
+                _frame_camera_view()
                 try:
-                    scene.render.engine = engine
-                    break
-                except Exception:
-                    continue
-            if attempt == 0:
-                try:
-                    shading = scene.display.shading
-                    shading.light = "STUDIO"
-                    shading.color_type = "MATERIAL"
+                    bpy.context.view_layer.update()
                 except Exception:
                     pass
-            scene.render.filepath = path
-            scene.render.image_settings.file_format = "PNG"
-            scene.render.resolution_x = 960
-            scene.render.resolution_y = 600
-            scene.render.resolution_percentage = 100
-            try:
-                scene.render.film_transparent = False
-            except Exception:
-                pass
-            eevee = getattr(scene, "eevee", None)
-            if eevee is not None:
-                for attr, val in (("taa_render_samples", 16),
-                                  ("use_bloom", False)):
+                engines = (("BLENDER_WORKBENCH",) if attempt == 0 else
+                           ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE")
+                           if attempt < 3 else ("BLENDER_WORKBENCH",))
+                for engine in engines:
                     try:
-                        setattr(eevee, attr, val)
+                        render.engine = engine
+                        engine_used = engine
+                        break
+                    except Exception:
+                        continue
+                if attempt in (0, 3):
+                    try:
+                        shading = scene.display.shading
+                        shading.light = "STUDIO"
+                        shading.color_type = "MATERIAL"
+                        shading.show_cavity = True
                     except Exception:
                         pass
-            if attempt == 2:
-                # Near-white retry: darken world, add exposure balance.
+                render.filepath = path
+                render.image_settings.file_format = "PNG"
                 try:
-                    if scene.world is not None:
-                        scene.world.use_nodes = True
-                        bg = scene.world.node_tree.nodes.get("Background")
-                        if bg is not None:
-                            bg.inputs[0].default_value = (0.10, 0.14, 0.24, 1.0)
-                            bg.inputs[1].default_value = 0.55
-                    scene.view_settings.exposure = -0.6
+                    render.image_settings.color_mode = "RGB"
                 except Exception:
                     pass
-            ok = _call_op("render.render", write_still=True)
-            if not ok or not os.path.exists(path):
-                ok = _call_op("render.opengl", write_still=True)
-        except Exception as exc:
-            print("Forge MCP: screenshot attempt skipped:", exc)
-            ok = False
-        if ok and os.path.exists(path):
-            stats = _image_stats(path)
-            if (stats.get("white_fraction", 0) < 0.92
-                    and stats.get("mean_luminance", 0) > 0.01):
-                break
-            print("Forge MCP: screenshot blank, retrying", stats)
-    if not ok or not os.path.exists(path):
+                render.resolution_x = 960
+                render.resolution_y = 600
+                render.resolution_percentage = 100
+                for attr, val in (("film_transparent", False),
+                                  ("use_compositing", False),
+                                  ("use_sequencer", False)):
+                    try:
+                        setattr(render, attr, val)
+                    except Exception:
+                        pass
+                try:
+                    scene.view_settings.view_transform = "Standard"
+                    scene.view_settings.exposure = 0.35 * attempt
+                    scene.view_settings.gamma = 1.0
+                except Exception:
+                    pass
+                try:
+                    _world((0.36, 0.46, 0.66), 0.9 + 0.35 * attempt)
+                except Exception:
+                    pass
+                eevee = getattr(scene, "eevee", None)
+                if eevee is not None:
+                    for attr, val in (("taa_render_samples", 16),
+                                      ("use_bloom", False)):
+                        try:
+                            setattr(eevee, attr, val)
+                        except Exception:
+                            pass
+                if attempt == 3:
+                    ok = _call_op("render.opengl", write_still=True)
+                    engine_used = "OPENGL"
+                else:
+                    ok = _call_op("render.render", write_still=True)
+                    if not ok or not os.path.exists(path):
+                        ok = _call_op("render.opengl", write_still=True)
+                        engine_used = "OPENGL"
+            except Exception as exc:
+                print("Forge MCP: screenshot attempt skipped:", exc)
+                ok = False
+            if ok and os.path.exists(path):
+                stats = _image_stats(path)
+                stats["engine"] = engine_used
+                stats["attempt"] = attempt
+                stats["camera"] = (scene.camera.name
+                                   if scene.camera else None)
+                stats["objects"] = len(bpy.data.objects)
+                print("Forge MCP: screenshot attempt", attempt, stats,
+                      flush=True)
+                score = stats.get("mean_luminance", 0)
+                if stats.get("white_fraction", 0) >= 0.92:
+                    score = -1
+                if best is None or score > best[0]:
+                    best = (score, dict(stats))
+                    try:
+                        with open(path, "rb") as src, \
+                                open(best_path, "wb") as dst:
+                            dst.write(src.read())
+                    except Exception:
+                        best_path = path
+                if (stats.get("white_fraction", 0) < 0.92
+                        and stats.get("mean_luminance", 0) > 0.01):
+                    break
+                print("Forge MCP: screenshot blank, retrying", stats)
+    finally:
+        for attr, val in saved.items():
+            try:
+                if attr in ("color_mode", "file_format"):
+                    setattr(render.image_settings, attr, val)
+                elif attr in ("view_transform", "exposure", "gamma"):
+                    setattr(scene.view_settings, attr, val)
+                else:
+                    setattr(render, attr, val)
+            except Exception:
+                pass
+        if world_saved is not None:
+            try:
+                bg = scene.world.node_tree.nodes.get("Background")
+                if bg is not None:
+                    bg.inputs[0].default_value = world_saved[0]
+                    bg.inputs[1].default_value = world_saved[1]
+            except Exception:
+                pass
+    if best is None or not os.path.exists(best_path):
         raise RuntimeError("screenshot failed in this build")
-    with open(path, "rb") as fh:
-        return base64.b64encode(fh.read()).decode(), path, stats
+    with open(best_path, "rb") as fh:
+        return base64.b64encode(fh.read()).decode(), best_path, best[1]
 
 
 _PY_DENY = ("import os", "import sys", "subprocess", "socket", "urllib",
@@ -680,7 +794,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (347)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (383)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -732,7 +846,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 1950 أداة",
+    ("search_tools", "بحث عربي في 2138 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -791,7 +905,7 @@ TOOLS = [
          "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
          "radius": {"type": "number"}, "height": {"type": "number"},
          "frames": {"type": "integer"}}}),
-    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (144)",
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (168)",
      {"type": "object", "properties": {
          "key": {"type": "string"}, "object": {"type": "string"}},
       "required": ["key"]}),
@@ -835,6 +949,12 @@ TOOLS = [
     ('list_lights_cameras', 'قائمة الإضاءات والكاميرات', {'type': 'object', 'properties': {}}),
     ('clear_materials', 'إزالة خامات جسم أو الكل', {'type': 'object', 'properties': {'name': {'type': 'string'}}}),
     ('center_objects', 'توسيط الأجسام المحددة عند الأصل', {'type': 'object', 'properties': {}}),
+    ('list_textures', 'قائمة خامات المكتبة الإجرائية', {'type': 'object', 'properties': {}}),
+    ('apply_template', 'بناء قالب سريع من قوالب الاستوديو', {'type': 'object', 'properties': {'kind': {'type': 'string'}}, 'required': ['kind']}),
+    ('set_timeline', 'ضبط بداية ونهاية الخط الزمني والإطارات', {'type': 'object', 'properties': {'frame_start': {'type': 'integer'}, 'frame_end': {'type': 'integer'}, 'fps': {'type': 'integer'}}}),
+    ('duplicate_selected', 'نسخ كل الأجسام المحددة', {'type': 'object', 'properties': {}}),
+    ('ground_objects', 'إسقاط الأجسام المحددة على الأرض', {'type': 'object', 'properties': {}}),
+    ('object_bounds', 'أبعاد ومركز جسم', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -844,12 +964,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "26",
+        return {"app": "Forge 3D", "version": "27",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 347, "search_tools": 1950}
+                "scenes": 383, "search_tools": 2138}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -1390,6 +1510,68 @@ def _tool_call(name, args):
             except Exception:
                 pass
         return {"centered": moved}
+    if name == "list_textures":
+        keys = []
+        try:
+            props = bpy.ops.forge3d.library_texture.get_rna_type(
+            ).properties["kind"]
+            keys = [i.identifier for i in props.enum_items]
+        except Exception:
+            keys = []
+        return {"count": len(keys), "textures": keys}
+    if name == "apply_template":
+        kind = str(args.get("kind") or "")
+        if not _call_op("forge3d.template", kind=kind):
+            raise RuntimeError("template failed: %s" % kind)
+        return {"kind": kind, "objects": len(bpy.data.objects)}
+    if name == "set_timeline":
+        scene = bpy.context.scene
+        if args.get("frame_start") is not None:
+            scene.frame_start = int(args["frame_start"])
+        if args.get("frame_end") is not None:
+            scene.frame_end = int(args["frame_end"])
+        if args.get("fps"):
+            scene.render.fps = max(1, int(args["fps"]))
+        return {"frame_start": scene.frame_start,
+                "frame_end": scene.frame_end, "fps": scene.render.fps}
+    if name == "duplicate_selected":
+        chosen = list(bpy.context.selected_objects)
+        made = []
+        for obj in chosen:
+            try:
+                copy = obj.copy()
+                if getattr(obj, "data", None) is not None:
+                    try:
+                        copy.data = obj.data.copy()
+                    except Exception:
+                        pass
+                copy.location = (obj.location[0] + 1.5, obj.location[1],
+                                 obj.location[2])
+                bpy.context.scene.collection.objects.link(copy)
+                made.append(copy.name)
+            except Exception:
+                pass
+        return {"duplicated": made, "count": len(made)}
+    if name == "ground_objects":
+        chosen = list(bpy.context.selected_objects) or list(bpy.data.objects)
+        moved = 0
+        for obj in chosen:
+            try:
+                dims = getattr(obj, "dimensions", (0, 0, 0))
+                loc = list(obj.location)
+                loc[2] = abs(float(dims[2])) / 2.0
+                obj.location = tuple(loc)
+                moved += 1
+            except Exception:
+                pass
+        return {"grounded": moved}
+    if name == "object_bounds":
+        obj = _find_object(args.get("name"))
+        dims = getattr(obj, "dimensions", (0, 0, 0))
+        return {"name": obj.name,
+                "dimensions": [round(float(v), 4) for v in dims],
+                "location": [round(float(v), 4) for v in obj.location],
+                "type": obj.type}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -1404,7 +1586,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "26"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "27"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -1451,6 +1633,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Connection", "close")
+        self.close_connection = True
         self.end_headers()
         self.wfile.write(data)
 
@@ -1467,7 +1651,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "26",
+                {"app": "Forge 3D MCP", "version": "27",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -1522,7 +1706,7 @@ class Tunnel:
         # Bounded retry: free tunnels flap (504/drops); retry the
         # provider cycle with backoff instead of dying on first drop.
         errors = []
-        for cycle in range(6):
+        for cycle in range(10):
             if self.stopping:
                 return
             for name, fn in (("tunnelmole", self._tunnelmole),
@@ -1545,7 +1729,7 @@ class Tunnel:
                         _state["status"] = "connecting"
             if self.stopping:
                 return
-            time.sleep(min(30.0, 3.0 * (cycle + 1)))
+            time.sleep(min(20.0, 2.0 * (cycle + 1)))
         if not self.stopping:
             _state["status"] = "error"
             _state["error"] = " | ".join(errors)[:400]
@@ -1564,6 +1748,11 @@ class Tunnel:
             try:
                 raw = socket.socket()
                 raw.settimeout(20)
+                try:
+                    raw.setsockopt(socket.SOL_SOCKET,
+                                   socket.SO_KEEPALIVE, 1)
+                except Exception:
+                    pass
                 if use_tls:
                     ctx = ssl.create_default_context()
                     sock = ctx.wrap_socket(
@@ -1571,7 +1760,7 @@ class Tunnel:
                 else:
                     sock = raw
                 sock.connect(("service.tunnelmole.com", 8083))
-                sock.settimeout(None)
+                sock.settimeout(25)
                 break
             except Exception as exc:
                 last_exc = exc
@@ -1607,7 +1796,13 @@ class Tunnel:
                                "tunnelmoleVersion": "forge3d"}}).encode())
         fragment = b""
         while not self.stopping:
-            frame = self._ws_read(sock)
+            try:
+                frame = self._ws_read(sock)
+            except (socket.timeout, TimeoutError):
+                # v27 keepalive: ping instead of dying silently
+                # when the free tunnel goes idle.
+                self._ws_send(b"forge3d", opcode=0x9)
+                continue
             if frame is None:
                 raise RuntimeError("tunnelmole connection closed")
             fin, opcode, payload = frame
@@ -1645,7 +1840,7 @@ class Tunnel:
         status, headers, body = 502, {}, b""
         try:
             conn = http.client.HTTPConnection("127.0.0.1",
-                                              self.local_port, timeout=120)
+                                              self.local_port, timeout=180)
             fwd = {}
             for k, v in (msg.get("headers") or {}).items():
                 if k.lower() not in ("host", "content-length",
@@ -2102,7 +2297,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v26: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v27: public tunnel server ready (off until tap)")
 
 
 def unregister():
