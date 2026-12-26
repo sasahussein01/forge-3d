@@ -357,7 +357,7 @@ def _draw_big_toolbar(self, context):
     layout = self.layout
     row = layout.row(align=True)
     row.scale_y = 1.35
-    row.scale_x = 0.92
+    row.scale_x = 0.80
     row.operator("forge3d.home", text=A("الرئيسية"), icon="HOME")
     row.operator("forge3d.model_action", text=A("إضافة"),
                  icon="ADD").action = "ADD_CUBE"
@@ -562,6 +562,9 @@ def _deferred():
         bpy.ops.wm.save_userpref()
     except Exception as exc:
         print("Forge Studio: save_userpref skipped:", exc)
+    if not bpy.app.timers.is_registered(_activate_forge_tab):
+        bpy.app.timers.register(_activate_forge_tab, first_interval=3.0,
+                                persistent=True)
     if not _done["home_shown"] and os.environ.get("FORGE3D_NO_HOME") != "1":
         _done["home_shown"] = True
         # v5 test fix: invoking the dialog in the same tick as
@@ -571,6 +574,33 @@ def _deferred():
         if not bpy.app.timers.is_registered(_show_home):
             bpy.app.timers.register(_show_home, first_interval=2.5,
                                     persistent=True)
+    return None
+
+
+_forge_tab_tries = {"n": 0}
+
+
+def _activate_forge_tab():
+    """v6: open the Forge sidebar tab by default (not Item/Transform)."""
+    _forge_tab_tries["n"] += 1
+    try:
+        for area in bpy.context.screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            for region in area.regions:
+                if region.type == "UI":
+                    try:
+                        region.active_panel_category = "Forge"
+                        print("Forge Studio v6: Forge tab active",
+                              flush=True)
+                    except Exception as exc:
+                        print("Forge Studio v6: tab activate skipped:",
+                              exc, flush=True)
+    except Exception as exc:
+        print("Forge Studio v6: tab timer skipped:", exc, flush=True)
+    # Retry a few times: the region is rebuilt after screen_full_area.
+    if _forge_tab_tries["n"] < 4:
+        return 2.0
     return None
 
 
