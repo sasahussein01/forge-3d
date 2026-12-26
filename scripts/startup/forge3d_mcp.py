@@ -458,16 +458,16 @@ def build_city(description="", seed=7, style="modern", blocks=5):
                                           emission=(1.0, 0.35, 0.30),
                                           emission_strength=1.6)))
             # window strips on the street-facing side
-            floors = max(2, int(height / 1.15))
+            floors = max(2, int(height / 2.3))
             for f in range(floors):
-                z = 0.85 + f * 1.15
+                z = 1.1 + f * 2.3
                 if z > height - 0.4:
                     break
                 created.append(_box("Windows", (cx, cy - d / 2 - 0.03, z),
-                                    (w * 0.82, 0.06, 0.55), win_m))
+                                    (w * 0.82, 0.06, 1.15), win_m))
                 created.append(_box("WindowsSide",
                                     (cx - w / 2 - 0.03, cy, z),
-                                    (0.06, d * 0.82, 0.55), glass))
+                                    (0.06, d * 0.82, 1.15), glass))
             towers += 1
     # street lights + cars on the main avenue
     lamp_m = _mat("StreetLamp", (1.0, 0.88, 0.60),
