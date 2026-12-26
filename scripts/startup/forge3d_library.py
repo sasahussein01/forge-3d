@@ -1,5 +1,5 @@
-# Forge 3D v25 — libraries: procedural textures/materials, ready
-# models (311), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
+# Forge 3D v26 — libraries: procedural textures/materials, ready
+# models (347), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
 # search + download with the user's own account token (session-only,
 # never stored in code), respecting licenses and attribution.
 # Part of Forge 3D Studio (GPL; see PROGRESS-AR.md).
@@ -75,7 +75,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — المكتبات",
     "author": "Forge 3D",
-    "version": (25, 0, 0),
+    "version": (26, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("مكتبات خامات ومواد وموديلات جاهزة واستيراد من الجهاز "
@@ -250,6 +250,31 @@ TEXTURES = [
     ('TERRACE_TEX', 'مدرجات خضراء', 'brick', (0.48, 0.72, 0.42), (0.34, 0.58, 0.32), 4.0, 0.9, 0.0),
     ('CASTLE_STONE_TEX', 'حجر قلعة', 'brick', (0.88, 0.86, 0.8), (0.7, 0.68, 0.62), 4.0, 0.85, 0.0),
     ('ARCH_GOLD_TEX', 'ذهب قوس النصر', 'noise', (0.92, 0.8, 0.58), (0.79, 0.66, 0.42), 10.0, 0.35, 0.7),
+    # v26 procedural textures (+24 = 144)
+    ('SAPPHIRE_TEX', 'ياقوت أزرق', 'voronoi', (0.18, 0.34, 0.9), (0.1, 0.2, 0.62), 8.0, 0.18, 0.05),
+    ('EMERALD_TEX', 'زمرد مشرق', 'voronoi', (0.16, 0.84, 0.52), (0.08, 0.55, 0.34), 8.0, 0.18, 0.05),
+    ('RUBY_TEX', 'ياقوت أحمر', 'voronoi', (0.9, 0.22, 0.34), (0.62, 0.12, 0.22), 8.0, 0.18, 0.05),
+    ('TOPAZ_TEX', 'توباز أزرق', 'voronoi', (0.48, 0.82, 0.99), (0.28, 0.62, 0.9), 8.0, 0.18, 0.05),
+    ('CEDAR_TEX', 'خشب أرز', 'wave', (0.72, 0.5, 0.34), (0.52, 0.34, 0.2), 5.0, 0.64, 0.0),
+    ('BIRCH_TEX', 'خشب بتولا', 'wave', (0.92, 0.86, 0.74), (0.76, 0.68, 0.52), 6.0, 0.7, 0.0),
+    ('SAPPHIRE_VELVET_TEX', 'مخمل ياقوتي', 'noise', (0.18, 0.3, 0.68), (0.1, 0.18, 0.45), 20.0, 0.98, 0.0),
+    ('GUNMETAL_TEX', 'معدن داكن', 'wave', (0.38, 0.41, 0.48), (0.22, 0.24, 0.3), 24.0, 0.36, 1.0),
+    ('COPPER_BRIGHT_TEX', 'نحاس مشرق', 'noise', (0.96, 0.58, 0.36), (0.78, 0.4, 0.24), 12.0, 0.28, 1.0),
+    ('EMERALD_GLASS_TEX', 'زجاج زمردي', 'voronoi', (0.36, 0.9, 0.62), (0.16, 0.65, 0.42), 7.0, 0.12, 0.05),
+    ('NEON_LIME_TEX', 'نيون ليموني', 'checker', (0.74, 1.0, 0.42), (0.35, 0.65, 0.15), 10.0, 0.42, 0.0),
+    ('NEON_MAGENTA_TEX', 'نيون ماجنتا', 'checker', (1.0, 0.42, 0.92), (0.68, 0.18, 0.58), 10.0, 0.42, 0.0),
+    ('TEAL_CERAMIC_TEX', 'سيراميك فيروزي', 'checker', (0.24, 0.74, 0.74), (0.9, 0.96, 0.96), 7.0, 0.22, 0.0),
+    ('CORAL_CERAMIC_TEX', 'سيراميك مرجاني', 'brick', (0.97, 0.6, 0.5), (0.85, 0.42, 0.36), 5.0, 0.3, 0.0),
+    ('GEOTHERMAL_TEX', 'ينابيع حرارية', 'wave', (0.55, 0.9, 0.92), (0.92, 0.86, 0.74), 5.0, 0.3, 0.0),
+    ('TIDAL_TEX', 'برك مد وجزر', 'noise', (0.42, 0.78, 0.92), (0.65, 0.62, 0.55), 10.0, 0.45, 0.0),
+    ('SWAMP_TEX', 'مستنقع سرو', 'noise', (0.42, 0.62, 0.48), (0.26, 0.45, 0.38), 12.0, 0.9, 0.0),
+    ('WILDFLOWER_TEX', 'زهور برية', 'noise', (0.55, 0.82, 0.48), (0.97, 0.66, 0.82), 22.0, 0.95, 0.0),
+    ('ROCK_ARCH_TEX', 'قوس صخري', 'wave', (0.9, 0.65, 0.48), (0.72, 0.48, 0.32), 6.0, 0.9, 0.0),
+    ('BEE_TEX', 'خطوط نحلة', 'wave', (0.99, 0.82, 0.34), (0.24, 0.22, 0.2), 10.0, 0.6, 0.0),
+    ('LADYBUG_TEX', 'نقط دعسوقة', 'voronoi', (0.92, 0.34, 0.34), (0.22, 0.2, 0.22), 9.0, 0.4, 0.0),
+    ('ALHAMBRA_TEX', 'زخارف الحمراء', 'checker', (0.9, 0.72, 0.55), (0.45, 0.7, 0.62), 9.0, 0.5, 0.1),
+    ('BLUE_TILE_TEX', 'بلاط أزرق', 'checker', (0.35, 0.6, 0.92), (0.9, 0.94, 0.99), 8.0, 0.22, 0.0),
+    ('CANAL_TEX', 'قناة البندقية', 'wave', (0.38, 0.7, 0.88), (0.62, 0.88, 0.92), 4.0, 0.18, 0.0),
 ]
 
 
@@ -295,7 +320,7 @@ def _texture_material(entry):
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
     if key in ("LAVA", "NEON_GRID", "GALAXY", "AURORA_TEX", "VOLCANO_TEX",
-               "NEON_LILAC_TEX", "NEON_AMBER_TEX", "STARRY_TEX", "NEON_VIOLET_TEX", "NEON_CYAN_TEX"):
+               "NEON_LILAC_TEX", "NEON_AMBER_TEX", "STARRY_TEX", "NEON_VIOLET_TEX", "NEON_CYAN_TEX", "NEON_LIME_TEX", "NEON_MAGENTA_TEX"):
         ekey = ("Emission Color" if "Emission Color" in bsdf.inputs
                 else "Emission")
         if ekey in bsdf.inputs:
@@ -326,7 +351,7 @@ def apply_texture(key):
 
 
 # ------------------------------------------------------------- models
-# Ready-model catalog mirrors forge3d_scenes (311). The full Arabic
+# Ready-model catalog mirrors forge3d_scenes (347). The full Arabic
 # names live in the scenes script; here keys + a compact Arabic index
 # for the newest models, the rest display by key.
 _MODEL_AR = {
@@ -462,6 +487,43 @@ _MODEL_AR = {
     'COASTAL_CLIFFS': 'منحدرات ساحلية',
     'BASALT_COLUMNS': 'أعمدة بازلتية',
     'CRYSTAL_CAVE': 'كهف كريستال',
+    # v26 models
+    'PODCAST_STUDIO': 'استوديو بودكاست',
+    'GUEST_ROOM': 'غرفة ضيوف',
+    'PANTRY': 'مخزن مطبخ',
+    'BALCONY_GARDEN': 'شرفة حديقة',
+    'MEDITATION_ROOM': 'غرفة تأمل',
+    'ALHAMBRA': 'قصر الحمراء',
+    'BLUE_MOSQUE': 'المسجد الأزرق',
+    'RIALTO_BRIDGE': 'جسر ريالتو',
+    'NOTRE_DAME': 'كاتدرائية نوتردام',
+    'BRANDENBURG_GATE': 'بوابة براندنبورغ',
+    'ACROPOLIS': 'أكروبوليس أثينا',
+    'BADMINTON_COURT': 'ملعب ريشة طائرة',
+    'HANDBALL_COURT': 'ملعب كرة يد',
+    'BASEBALL_FIELD': 'ملعب بيسبول',
+    'RUGBY_FIELD': 'ملعب رجبي',
+    'SMART_LOCK': 'قفل ذكي',
+    'VIDEO_DOORBELL': 'جرس باب ذكي',
+    'AIR_HUMIDIFIER': 'مرطب هواء',
+    'STEAM_IRON': 'مكواة بخار',
+    'HAND_VACUUM': 'مكنسة يدوية',
+    'ELECTRIC_GRILL': 'شواية كهربائية',
+    'LOGO_TREE': 'شعار شجرة',
+    'LOGO_SUN': 'شعار شمس',
+    'LOGO_CHAT': 'شعار محادثة',
+    'MONKEY': 'قرد',
+    'PARROT': 'ببغاء',
+    'FROG': 'ضفدع',
+    'SPIDER': 'عنكبوت',
+    'BEE': 'نحلة',
+    'LADYBUG': 'دعسوقة',
+    'SNAIL': 'حلزون',
+    'GEOTHERMAL_FIELD': 'حقل حراري',
+    'TIDAL_POOLS': 'برك مد وجزر',
+    'CYPRESS_SWAMP': 'مستنقع سرو',
+    'WILDFLOWER_HILL': 'تل زهور برية',
+    'ROCK_ARCH': 'قوس صخري',
 }
 
 
@@ -560,6 +622,18 @@ _AR_QUERY = {
     'تسلق': 'climbing',
     'عجانة': 'mixer',
     'خاتم': 'ring',
+    'قرد': 'monkey',
+    'ببغاء': 'parrot',
+    'ضفدع': 'frog',
+    'عنكبوت': 'spider',
+    'نحلة': 'bee',
+    'حلزون': 'snail',
+    'قصر': 'palace',
+    'مسجد': 'mosque',
+    'كاتدرائية': 'cathedral',
+    'بوابة': 'gate',
+    'قفل': 'lock',
+    'شواية': 'grill',
 }
 _LICENSE_AR = {
     "cc0": "ملك عام — استخدام حر", "cc-by": "نسب العمل لصاحبه",
@@ -904,8 +978,8 @@ class FORGE3D_OT_library_home(Operator):
             op.query = query
         row2 = layout.row(align=True)
         row2.scale_y = 1.8
-        for query, label in (("نمر", "نمور"), ("قلعة", "قلاع"),
-                             ("معبد", "معابد"), ("حيوان", "حيوانات")):
+        for query, label in (("قرد", "قرود"), ("قصر", "قصور"),
+                             ("مسجد", "مساجد"), ("نحلة", "نحل")):
             op = row2.operator("forge3d.sketchfab_search", text=A(label))
             op.query = query
         srow2 = layout.row(align=True)
@@ -993,7 +1067,7 @@ def register():
             except Exception:
                 print("Forge Library: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Library v25: %d textures, models, import, Sketchfab"
+    print("Forge 3D Library v26: %d textures, models, import, Sketchfab"
           % len(TEXTURES))
 
 
