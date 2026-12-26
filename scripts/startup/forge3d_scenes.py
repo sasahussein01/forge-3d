@@ -1,8 +1,8 @@
-# Forge 3D v21 — one-tap scenes, rooms, games, products, logos
+# Forge 3D v22 — one-tap scenes, rooms, games, products, logos
 # SPDX-License-Identifier: GPL-3.0-or-later
 """مكتبة مشاهد وموديلات وقوالب جاهزة موسّعة لتطبيق Forge 3D على الهاتف.
 
-162 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
+199 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
 ملفات خارجية): غرف ومشاهد وألعاب ومنتجات وشعارات وموديلات وطبيعة.
 كل قالب له أرضية وخامات هادئة وإضاءة وكاميرا مضبوطة، وبعض القوالب
 فيها حركة جاهزة (دوران/طفو/نبض)، ويُضاف في مجموعة باسمه العربي دون
@@ -22,12 +22,12 @@ from bpy.props import EnumProperty
 from bpy.types import Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D — مكتبة المشاهد والقوالب v21",
+    "name": "Forge 3D — مكتبة المشاهد والقوالب v22",
     "author": "Forge 3D",
-    "version": (21, 0, 0),
+    "version": (22, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "162 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
+    "description": "199 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
                    "وشعارات وموديلات وطبيعة، بخامات وإضاءة وكاميرا "
                    "وحركة جاهزة وتسميات عربية كاملة.",
 }
@@ -42,7 +42,7 @@ WOOD = (0.48, 0.33, 0.20)
 WOOD_DARK = (0.32, 0.21, 0.13)
 
 _COLL = None        # collection the current scene is built into
-_PREFIX = "F21"      # material name prefix of the current scene
+_PREFIX = "F22"      # material name prefix of the current scene
 _CREATED = []       # objects created by the current build
 
 
@@ -9397,6 +9397,1379 @@ def _build_logo_shield():
     _anim_spin(ring, axis="Y")
 
 
+# ======================================================= v22 scenes (36)
+def _build_hatshepsut():
+    stone = mat("HatStone", (0.84, 0.72, 0.54), roughness=0.95)
+    stone2 = mat("HatStone2", (0.74, 0.60, 0.42), roughness=0.95)
+    gold = mat("HatGold", GOLD, metallic=0.85, roughness=0.3)
+    ground_disc(10.5, mat("HatGround", (0.88, 0.76, 0.56), roughness=1.0),
+                "GroundHat")
+    box("Cliff", (0, 4.6, 4.6), (16.0, 3.4, 9.2), stone2, bevel=0.2)
+    for level, (w, y, z) in enumerate(((12.6, 0.6, 0.9), (10.6, 1.7, 2.7),
+                                       (8.6, 2.8, 4.5))):
+        box("Terrace", (0, y, z), (w, 2.6, 0.5), stone, bevel=0.06)
+        box("TerraceWall", (0, y + 1.15, z + 0.75), (w, 0.35, 1.6), stone2,
+            bevel=0.05)
+        n = 9 - level
+        for i in range(n):
+            x = -w / 2 + 0.8 + i * (w - 1.6) / max(1, n - 1)
+            cyl("Colonnade", (x, y - 0.95, z + 0.95), 0.17, 1.7, stone,
+                seg=12)
+        box("Ramp", (0, y - 1.7, z - 0.35), (1.7, 2.2, 0.28), stone2,
+            rot=(0.42, 0, 0))
+    box("Shrine", (0, 3.4, 6.1), (3.4, 1.6, 2.2), stone, bevel=0.08)
+    box("ShrineDoor", (0, 2.55, 5.9), (1.0, 0.2, 1.7),
+        mat("HatDoor", (0.16, 0.12, 0.09), roughness=0.95))
+    disc = cyl("HatSunDisc", (0, 2.5, 7.45), 0.55, 0.16, gold,
+               rot=(1.5708, 0, 0), seg=24)
+    _anim_pulse(disc, 0.06)
+    for sx in (-5.6, 5.6):
+        _palm(sx, -3.4, 1.1, mat("HatTrunk", (0.55, 0.42, 0.28),
+                                 roughness=0.95),
+              mat("HatLeaf", (0.26, 0.58, 0.34), roughness=0.9),
+              name="HatPalm")
+    box("HatLake", (0, -6.8, 0.05), (17.0, 2.6, 0.1),
+        mat("HatWater", (0.13, 0.46, 0.70), roughness=0.12, alpha=0.94))
+
+
+def _build_karnak():
+    stone = mat("KarnakStone", (0.82, 0.69, 0.49), roughness=0.95)
+    stone2 = mat("KarnakStone2", (0.70, 0.55, 0.37), roughness=0.95)
+    gold = mat("KarnakGold", GOLD, metallic=0.85, roughness=0.3)
+    ground_disc(11.0, mat("KarnakGround", (0.86, 0.74, 0.54), roughness=1.0),
+                "GroundKarnak")
+    for sx in (-3.4, 3.4):  # first pylon towers
+        box("Pylon", (sx, 2.6, 2.9), (4.6, 1.7, 5.8), stone, bevel=0.12)
+        box("PylonTrim", (sx, 1.68, 5.15), (4.0, 0.18, 0.5), gold)
+    box("PylonGate", (0, 2.6, 2.2), (2.2, 1.5, 4.4), stone2, bevel=0.08)
+    box("GateDark", (0, 1.8, 1.8), (1.3, 0.2, 3.6),
+        mat("KarnakDoor", (0.15, 0.11, 0.08), roughness=0.95))
+    for i in range(6):  # sphinx avenue
+        for sx in (-1.9, 1.9):
+            y = -5.6 + i * 1.35
+            box("SphinxBody", (sx, y, 0.55), (0.85, 1.5, 0.75), stone,
+                bevel=0.14)
+            ball("SphinxHead", (sx, y - 0.75, 1.15), (0.34, 0.32, 0.40),
+                 stone, seg=16, rings=10)
+            box("SphinxNemes", (sx, y - 0.55, 1.25), (0.85, 0.3, 0.8),
+                stone2, bevel=0.06)
+    for x in (-4.6, -2.3, 2.3, 4.6):  # hypostyle columns behind pylon
+        cyl("Hypostyle", (x, 5.6, 2.6), 0.42, 5.2, stone, seg=16)
+        cyl("Capital", (x, 5.6, 5.45), 0.62, 0.55, stone2, r_top=0.45,
+            seg=16)
+    for sx in (-6.4, 6.4):  # obelisks
+        box("Obelisk", (sx, 0.6, 2.9), (0.75, 0.75, 5.8), stone2,
+            bevel=0.05)
+        cone("ObeliskTip", (sx, 0.6, 6.25), 0.52, 0.95, gold, seg=4)
+    box("SacredLake", (0, -7.6, 0.05), (15.0, 2.2, 0.1),
+        mat("KarnakWater", (0.13, 0.46, 0.70), roughness=0.12, alpha=0.94))
+
+
+def _build_eiffel():
+    iron = mat("EiffelIron", (0.32, 0.26, 0.22), metallic=0.55,
+               roughness=0.55)
+    iron2 = mat("EiffelIron2", (0.42, 0.34, 0.27), metallic=0.55,
+                roughness=0.5)
+    gold = mat("EiffelGold", GOLD, metallic=0.85, roughness=0.3,
+               emission=GOLD, emission_strength=0.35)
+    ground_disc(9.5, mat("EiffelGround", (0.36, 0.52, 0.34), roughness=1.0),
+                "GroundEiffel")
+    box("Seine", (0, -6.4, 0.05), (17.0, 3.0, 0.1),
+        mat("SeineWater", (0.16, 0.42, 0.66), roughness=0.12, alpha=0.94))
+    levels = ((3.1, 0.0), (2.15, 3.4), (1.35, 6.2), (0.72, 8.6),
+              (0.30, 10.6))
+    for (r0, z0), (r1, z1) in zip(levels, levels[1:]):
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            limb("EiffelLeg", (sx * r0, sy * r0, z0), (sx * r1, sy * r1, z1),
+                 0.20 - z0 * 0.012, iron, r2=0.15 - z0 * 0.010, seg=10)
+        for sx in (-1, 1):  # cross braces front/back
+            limb("EiffelBrace", (-r0, sx * r0, z0 + 0.2),
+                 (r1, sx * r1, z1 - 0.2), 0.07, iron2, seg=8)
+            limb("EiffelBrace", (r0, sx * r0, z0 + 0.2),
+                 (-r1, sx * r1, z1 - 0.2), 0.07, iron2, seg=8)
+    for r, z in levels[1:-1]:
+        box("EiffelDeck", (0, 0, z), (r * 2 + 0.7, r * 2 + 0.7, 0.28),
+            iron2, bevel=0.05)
+        torus("EiffelRail", (0, 0, z + 0.42), r + 0.28, 0.045, gold,
+              major=4, minor=6)
+    cyl("EiffelSpire", (0, 0, 11.35), 0.10, 1.7, iron, r_top=0.03, seg=10)
+    beacon = ball("EiffelBeacon", (0, 0, 12.35), 0.24,
+                  mat("BeaconGlow", (1.0, 0.85, 0.45),
+                      emission=(1.0, 0.80, 0.38), emission_strength=2.4),
+                  seg=16, rings=10)
+    _anim_pulse(beacon, 0.25)
+    for i in range(7):  # sparkle lights up the tower
+        a = i * 2.4
+        r = 2.7 - i * 0.34
+        ball("Sparkle", (r * math.cos(a), r * math.sin(a), 1.2 + i * 1.45),
+             0.11, gold, seg=10, rings=7)
+    for x, y in ((-6.5, 2.5), (6.5, 2.5), (-6.0, -3.2), (6.0, -3.2)):
+        tree(x, y, 1.25, mat("EiffelTrunk", (0.42, 0.30, 0.20),
+                             roughness=0.95),
+             mat("EiffelLeaf", (0.30, 0.58, 0.34), roughness=0.9),
+             name="EiffelTree")
+
+
+def _build_taj_mahal():
+    marble = mat("TajMarble", (0.94, 0.92, 0.88), roughness=0.32)
+    marble2 = mat("TajMarble2", (0.86, 0.83, 0.78), roughness=0.4)
+    gold = mat("TajGold", GOLD, metallic=0.9, roughness=0.26)
+    ground_disc(11.5, mat("TajGround", (0.38, 0.56, 0.36), roughness=1.0),
+                "GroundTaj")
+    box("TajPool", (0, -5.6, 0.06), (2.2, 7.5, 0.12),
+        mat("TajWater", (0.20, 0.52, 0.78), roughness=0.1, alpha=0.94))
+    box("TajPlatform", (0, 1.6, 0.45), (11.5, 6.4, 0.9), marble2, bevel=0.06)
+    box("TajHall", (0, 2.2, 2.7), (6.4, 4.6, 3.6), marble, bevel=0.10)
+    for sx in (-2.1, 0, 2.1):  # arched niches
+        box("TajArch", (sx, -0.18, 2.5), (1.25, 0.18, 2.9),
+            mat("TajArchDark", (0.30, 0.32, 0.38), roughness=0.6),
+            bevel=0.30)
+    dome = ball("TajDome", (0, 2.2, 5.55), (2.05, 2.05, 2.35), marble,
+                seg=28, rings=16)
+    cyl("TajDrum", (0, 2.2, 4.62), 1.72, 0.55, marble2, seg=24)
+    cyl("TajFinial", (0, 2.2, 8.25), 0.07, 1.1, gold, r_top=0.02, seg=10)
+    ball("TajFinialBall", (0, 2.2, 8.55), 0.17, gold, seg=14, rings=9)
+    for sx, sy in ((-2.9, 0.4), (2.9, 0.4), (-2.9, 4.0), (2.9, 4.0)):
+        ball("TajCupola", (sx, sy, 5.15), (0.78, 0.78, 0.95), marble,
+             seg=20, rings=12)
+        cyl("TajCupolaBase", (sx, sy, 4.45), 0.66, 0.4, marble2, seg=16)
+    for sx, sy in ((-5.1, -0.6), (5.1, -0.6), (-5.1, 3.8), (5.1, 3.8)):
+        cyl("Minaret", (sx, sy, 3.1), 0.34, 6.2, marble, r_top=0.27, seg=16)
+        cyl("MinaretBalcony", (sx, sy, 5.15), 0.52, 0.22, marble2, seg=16)
+        ball("MinaretDome", (sx, sy, 6.55), (0.52, 0.52, 0.66), marble,
+             seg=18, rings=11)
+    for sx in (-2.6, 2.6):
+        for i in range(4):
+            cone("Cypress", (sx, -3.2 - i * 1.7, 0.95), 0.34, 1.9,
+                 mat("CypressLeaf", (0.20, 0.46, 0.28), roughness=0.9),
+                 seg=12)
+
+
+def _build_great_wall():
+    stone = mat("WallStone", (0.62, 0.56, 0.48), roughness=0.95)
+    stone2 = mat("WallStone2", (0.52, 0.47, 0.40), roughness=0.95)
+    ground_disc(12.5, mat("WallGround", (0.34, 0.52, 0.32), roughness=1.0),
+                "GroundWall")
+    pts = [(-9.5, 3.6, 1.6), (-6.0, 1.8, 2.5), (-2.5, 2.8, 3.4),
+           (1.0, 1.2, 2.7), (4.5, 2.4, 3.9), (8.0, 0.8, 3.0),
+           (10.5, 2.0, 4.2)]
+    for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
+        seg_len = math.hypot(x1 - x0, y1 - y0)
+        ang = math.atan2(y1 - y0, x1 - x0)
+        wall = box("WallSeg", ((x0 + x1) / 2, (y0 + y1) / 2,
+                               (z0 + z1) / 2 - 0.8),
+                   (seg_len + 0.4, 1.15, 2.6), stone)
+        wall.rotation_euler = (0, -math.atan2(z1 - z0, seg_len), ang)
+        top = box("WallTop", ((x0 + x1) / 2, (y0 + y1) / 2,
+                              (z0 + z1) / 2 + 0.62),
+                  (seg_len + 0.4, 1.35, 0.28), stone2)
+        top.rotation_euler = (0, -math.atan2(z1 - z0, seg_len), ang)
+    for x, y, z in pts[1:-1:2]:
+        box("WatchTower", (x, y, z + 0.9), (2.0, 2.0, 3.4), stone2,
+            bevel=0.08)
+        prism("TowerRoof", (x, y, z + 2.95), 2.5, 2.5, 0.8,
+              mat("WallRoof", (0.36, 0.30, 0.28), roughness=0.8))
+        box("TowerWindow", (x, y - 1.02, z + 1.5), (0.55, 0.1, 0.8),
+            mat("WallWinGlow", (1.0, 0.82, 0.50),
+                emission=(1.0, 0.76, 0.42), emission_strength=1.2))
+    for i, (x, y) in enumerate(((-7.5, -3.5), (-3.5, -4.5), (0.5, -3.8),
+                                (4.5, -4.6), (8.0, -3.4), (-5.5, 5.5),
+                                (6.5, 5.8))):
+        tree(x, y, 1.5 + (i % 3) * 0.35,
+             mat("WallTrunk", (0.42, 0.30, 0.20), roughness=0.95),
+             mat("WallLeaf", (0.26, 0.54, 0.30), roughness=0.9),
+             pine=(i % 2 == 0), name="WallTree")
+    for x, y, z in ((-8.2, -1.5, 1.1), (2.8, -1.8, 1.4), (9.3, -1.2, 1.2)):
+        cone("WallHill", (x, y, z - 0.4), 2.6, z * 2,
+             mat("WallHillM", (0.40, 0.58, 0.36), roughness=1.0), seg=14)
+
+
+def _room_props(shelf_color, accent):
+    """Shared room furniture: shelves with colourful boxes + counter."""
+    shelf = mat("ShelfWood", WOOD, roughness=0.7)
+    cols = [(0.86, 0.36, 0.32), (0.30, 0.55, 0.85), (0.40, 0.75, 0.45),
+            (0.95, 0.75, 0.30), (0.62, 0.45, 0.88), (0.92, 0.92, 0.90)]
+    for level in range(3):
+        z = 0.85 + level * 0.78
+        box("Shelf", (-2.2, 2.82, z), (3.6, 0.34, 0.09), shelf)
+        for i in range(7):
+            box("ShelfItem", (-3.75 + i * 0.52, 2.80, z + 0.24),
+                (0.34, 0.26, 0.40),
+                mat("Item%d" % ((i + level) % 6), cols[(i + level) % 6],
+                    roughness=0.55), bevel=0.03)
+    box("Counter", (0.6, -0.9, 0.55), (4.6, 1.0, 1.1),
+        mat("CounterM", shelf_color, roughness=0.5), bevel=0.05)
+    box("CounterTop", (0.6, -0.9, 1.14), (4.85, 1.2, 0.09),
+        mat("CounterTopM", WARM_WHITE, roughness=0.35), bevel=0.03)
+    box("SignBoard", (0.4, 2.98, 2.95), (3.4, 0.1, 0.62),
+        mat("SignM", accent, emission=accent, emission_strength=0.55),
+        bevel=0.05)
+
+
+def _build_pharmacy():
+    _room_shell((0.90, 0.93, 0.92), (0.62, 0.66, 0.68))
+    _room_props((0.20, 0.62, 0.52), (0.18, 0.72, 0.48))
+    green = mat("PharmGreen", (0.16, 0.68, 0.42), emission=(0.14, 0.75, 0.42),
+                emission_strength=0.9)
+    box("CrossV", (2.9, 2.95, 2.45), (0.34, 0.12, 1.05), green, bevel=0.04)
+    box("CrossH", (2.9, 2.95, 2.45), (1.05, 0.12, 0.34), green, bevel=0.04)
+    for i, x in enumerate((-1.2, 0.1, 1.4)):
+        cyl("Bottle", (x, -0.9, 1.48), 0.17, 0.58,
+            mat("Bottle%d" % i, [(0.90, 0.55, 0.25), (0.35, 0.65, 0.90),
+                                 (0.92, 0.92, 0.90)][i], roughness=0.3),
+            seg=16)
+        cyl("BottleCap", (x, -0.9, 1.84), 0.12, 0.14,
+            mat("CapWhite", WARM_WHITE, roughness=0.4), seg=12)
+    box("Screen", (2.55, -0.75, 1.62), (0.95, 0.08, 0.62),
+        mat("ScreenGlow", (0.55, 0.85, 0.95),
+            emission=(0.45, 0.80, 0.95), emission_strength=0.9), bevel=0.03)
+    for x in (-2.6, 2.9):
+        cyl("StoolSeat", (x, -2.2, 0.62), 0.42, 0.14,
+            mat("StoolM", (0.25, 0.55, 0.60), roughness=0.6), seg=18)
+        cyl("StoolLeg", (x, -2.2, 0.28), 0.07, 0.56,
+            mat("StoolMetal", (0.75, 0.76, 0.78), metallic=0.8,
+                roughness=0.3), seg=10)
+
+
+def _build_dental_clinic():
+    _room_shell((0.90, 0.93, 0.95), (0.66, 0.72, 0.76))
+    teal = mat("DentalTeal", (0.20, 0.62, 0.68), roughness=0.5)
+    white = mat("DentalWhite", WARM_WHITE, roughness=0.4)
+    box("ChairBase", (-0.7, 0.2, 0.35), (1.1, 2.6, 0.7), white, bevel=0.10)
+    seat = box("ChairSeat", (-0.7, 0.1, 0.85), (1.15, 2.2, 0.32), teal,
+               bevel=0.12)
+    seat.rotation_euler = (0.10, 0, 0)
+    back = box("ChairBack", (-0.7, 1.45, 1.55), (1.15, 0.30, 1.7), teal,
+               bevel=0.12)
+    back.rotation_euler = (-0.38, 0, 0)
+    box("Headrest", (-0.7, 1.95, 2.35), (0.62, 0.24, 0.55), white,
+        bevel=0.10)
+    limb("LampArm", (1.6, 1.9, 0.1), (1.6, 1.9, 2.7), 0.07,
+         mat("LampMetal", (0.78, 0.79, 0.81), metallic=0.8, roughness=0.3),
+         seg=10)
+    limb("LampArm2", (1.6, 1.9, 2.7), (0.2, 0.9, 2.55), 0.06,
+         mat("LampMetal2", (0.78, 0.79, 0.81), metallic=0.8, roughness=0.3),
+         seg=10)
+    lamp = cyl("DentalLamp", (-0.1, 0.75, 2.42), 0.42, 0.16,
+               mat("LampGlow", (1.0, 0.97, 0.90),
+                   emission=(1.0, 0.96, 0.88), emission_strength=1.8),
+               rot=(0.5, 0, 0), seg=20)
+    _anim_pulse(lamp, 0.04)
+    box("Cabinet", (2.9, 2.75, 1.05), (1.7, 0.55, 2.1), white, bevel=0.05)
+    for i in range(3):
+        box("Drawer", (2.9, 2.45, 0.55 + i * 0.55), (1.45, 0.06, 0.42),
+            teal, bevel=0.03)
+    tooth = ball("ToothSign", (-2.8, 2.95, 2.55), (0.52, 0.14, 0.58),
+                 white, seg=18, rings=12)
+    for sx in (-0.22, 0.22):
+        cone("ToothRoot", (-2.8 + sx, 2.95, 1.95), 0.16, 0.55, white,
+             rot=(3.1416, 0, 0), seg=12)
+    box("Poster", (1.2, 3.02, 2.35), (1.5, 0.06, 1.05),
+        mat("PosterM", (0.55, 0.82, 0.92), roughness=0.6), bevel=0.02)
+
+
+def _build_photo_studio():
+    _room_shell((0.16, 0.16, 0.19), (0.22, 0.20, 0.20))
+    box("Backdrop", (0.3, 2.55, 1.65), (4.6, 0.14, 3.3),
+        mat("BackdropM", (0.92, 0.90, 0.86), roughness=0.85), bevel=0.04)
+    box("BackdropFloor", (0.3, 0.9, 0.03), (4.6, 3.4, 0.06),
+        mat("BackdropFloorM", (0.88, 0.86, 0.82), roughness=0.85))
+    cyl("Stool", (0.3, 1.5, 0.55), 0.42, 1.1,
+        mat("StudioStool", (0.30, 0.30, 0.34), roughness=0.5), seg=18)
+    for sx in (-2.5, 3.1):
+        limb("TripodA", (sx, -1.6, 0), (sx, -1.25, 1.9), 0.045,
+             mat("TripodM", (0.12, 0.12, 0.14), metallic=0.6, roughness=0.4),
+             seg=8)
+        limb("TripodB", (sx - 0.55, -2.1, 0), (sx, -1.25, 1.9), 0.045,
+             mat("TripodM2", (0.12, 0.12, 0.14), metallic=0.6,
+                 roughness=0.4), seg=8)
+        limb("TripodC", (sx + 0.55, -2.1, 0), (sx, -1.25, 1.9), 0.045,
+             mat("TripodM3", (0.12, 0.12, 0.14), metallic=0.6,
+                 roughness=0.4), seg=8)
+        box("Softbox", (sx, -1.15, 2.15), (0.95, 0.55, 0.95),
+            mat("SoftboxM", (0.10, 0.10, 0.12), roughness=0.6), bevel=0.06)
+        box("SoftboxGlow", (sx, -0.85, 2.15), (0.82, 0.06, 0.82),
+            mat("SoftGlow", (1.0, 0.97, 0.92),
+                emission=(1.0, 0.95, 0.88), emission_strength=1.6))
+    box("CameraBody", (0.3, -2.5, 1.45), (0.95, 0.62, 0.66),
+        mat("CamBodyM", (0.10, 0.10, 0.12), roughness=0.45), bevel=0.08)
+    cyl("CameraLens", (0.3, -2.05, 1.45), 0.26, 0.42,
+        mat("LensM", (0.16, 0.22, 0.34), metallic=0.4, roughness=0.15),
+        rot=(1.5708, 0, 0), seg=20)
+    for sx in (-0.45, 0.45):
+        limb("CamTripod", (0.3 + sx, -3.0, 0), (0.3, -2.5, 1.15), 0.04,
+             mat("CamTripodM", (0.12, 0.12, 0.14), metallic=0.6,
+                 roughness=0.4), seg=8)
+
+
+def _build_laundry():
+    _room_shell((0.88, 0.91, 0.94), (0.60, 0.68, 0.74))
+    white = mat("LaundryWhite", WARM_WHITE, roughness=0.4)
+    for i, x in enumerate((-2.7, -0.9, 0.9, 2.7)):
+        box("Washer", (x, 2.45, 0.85), (1.5, 1.05, 1.7), white, bevel=0.07)
+        cyl("WasherDoor", (x, 1.90, 0.85), 0.52, 0.10,
+            mat("DoorGlass%d" % i, (0.30, 0.48, 0.66), roughness=0.12,
+                alpha=0.85), rot=(1.5708, 0, 0), seg=24)
+        torus("DoorRing", (x, 1.88, 0.85), 0.54, 0.06,
+              mat("RingMetal", (0.78, 0.79, 0.81), metallic=0.85,
+                  roughness=0.25), rot=(1.5708, 0, 0), major=28, minor=8)
+        drum = cyl("DrumClothes", (x, 1.94, 0.78), 0.40, 0.06,
+                   mat("Clothes%d" % i,
+                       [(0.90, 0.45, 0.40), (0.40, 0.65, 0.90),
+                        (0.95, 0.85, 0.45), (0.55, 0.85, 0.55)][i],
+                       roughness=0.9), rot=(1.5708, 0, 0), seg=20)
+        if i == 1:
+            _anim_spin(drum, axis="Y")
+        box("WasherPanel", (x, 1.94, 1.52), (1.3, 0.06, 0.28),
+            mat("PanelGlow", (0.45, 0.85, 0.95),
+                emission=(0.40, 0.80, 0.95), emission_strength=0.8))
+    box("FoldTable", (0, -1.3, 0.5), (4.4, 1.3, 1.0),
+        mat("FoldM", WOOD, roughness=0.65), bevel=0.05)
+    for i, x in enumerate((-1.5, -0.5, 0.5, 1.5)):
+        box("FoldedClothes", (x, -1.3, 1.18 + (i % 2) * 0.16),
+            (0.72, 0.62, 0.30),
+            mat("Fold%d" % i, [(0.92, 0.92, 0.90), (0.55, 0.72, 0.92),
+                               (0.94, 0.70, 0.72), (0.62, 0.88, 0.66)][i],
+                roughness=0.95), bevel=0.08)
+    box("LaundrySign", (0, 3.0, 2.85), (3.2, 0.1, 0.58),
+        mat("LaundrySignM", (0.30, 0.62, 0.92),
+            emission=(0.28, 0.60, 0.95), emission_strength=0.6), bevel=0.05)
+
+
+def _build_pet_shop():
+    _room_shell((0.92, 0.89, 0.83), (0.58, 0.46, 0.33))
+    _room_props((0.88, 0.58, 0.30), (0.94, 0.62, 0.28))
+    glass = mat("TankGlass", (0.65, 0.85, 0.95), roughness=0.08, alpha=0.42)
+    box("FishTank", (-2.6, -1.9, 1.05), (1.9, 0.95, 1.15), glass, bevel=0.03)
+    box("TankWater", (-2.6, -1.9, 0.98), (1.78, 0.85, 0.95),
+        mat("TankWaterM", (0.18, 0.52, 0.78), roughness=0.15, alpha=0.75))
+    for i, (x, z) in enumerate(((-3.1, 1.15), (-2.6, 0.85), (-2.15, 1.25))):
+        fish = ball("ShopFish", (x, -1.9, z), (0.24, 0.10, 0.13),
+                    mat("FishM%d" % i,
+                        [(0.96, 0.55, 0.22), (0.95, 0.80, 0.30),
+                         (0.90, 0.45, 0.65)][i], roughness=0.5),
+                    seg=14, rings=9)
+        _triangle_plate("FishTail", (x - 0.32, -1.9, z), 0.22, 0.30, 0.05,
+                        mat("TailM%d" % i,
+                            [(0.96, 0.55, 0.22), (0.95, 0.80, 0.30),
+                             (0.90, 0.45, 0.65)][i], roughness=0.5),
+                        rot=(0, 0, 3.1416))
+        if i == 0:
+            _anim_bob(fish, 0.10)
+    box("TankStand", (-2.6, -1.9, 0.25), (2.0, 1.05, 0.5),
+        mat("StandWood", WOOD_DARK, roughness=0.7), bevel=0.04)
+    for i, x in enumerate((1.7, 2.75)):
+        box("Cage", (x, -2.1, 0.75), (0.9, 0.85, 1.5),
+            mat("CageM", (0.78, 0.79, 0.81), metallic=0.7, roughness=0.35),
+            bevel=0.03)
+        ball("CageBird", (x, -2.1, 1.05), (0.20, 0.17, 0.24),
+             mat("BirdM%d" % i, [(0.45, 0.75, 0.95), (0.95, 0.75, 0.35)][i],
+                 roughness=0.8), seg=14, rings=9)
+        cone("BirdBeak", (x, -2.42, 1.12), 0.07, 0.18,
+             mat("BeakM", (0.96, 0.62, 0.22), roughness=0.6),
+             rot=(-1.5708, 0, 0), seg=10)
+    paw = ball("PawPad", (0, 3.0, 2.45), (0.34, 0.10, 0.28),
+               mat("PawM", (0.94, 0.62, 0.28), emission=(0.94, 0.58, 0.24),
+                   emission_strength=0.5), seg=16, rings=10)
+    for dx, dz in ((-0.42, 0.34), (-0.15, 0.48), (0.15, 0.48), (0.42, 0.34)):
+        ball("PawToe", (dx, 3.0, 2.45 + dz), (0.13, 0.09, 0.16),
+             mat("PawToeM", (0.94, 0.62, 0.28),
+                 emission=(0.94, 0.58, 0.24), emission_strength=0.5),
+             seg=12, rings=8)
+
+
+def _build_tennis_court():
+    ground_disc(12.0, mat("TennisGround", (0.34, 0.54, 0.34), roughness=1.0),
+                "GroundTennis")
+    box("Court", (0, 0, 0.06), (13.5, 7.0, 0.12),
+        mat("CourtBlue", (0.20, 0.42, 0.72), roughness=0.85))
+    box("CourtInner", (0, 0, 0.13), (11.5, 5.4, 0.03),
+        mat("CourtInnerM", (0.26, 0.52, 0.82), roughness=0.85))
+    line = mat("CourtLine", WARM_WHITE, roughness=0.7)
+    for y in (-2.7, 2.7):
+        box("LineSide", (0, y, 0.16), (11.5, 0.14, 0.03), line)
+    for x in (-5.75, 5.75, -3.2, 3.2):
+        box("LineBase", (x, 0, 0.16), (0.14, 5.4, 0.03), line)
+    box("LineCenter", (0, 0, 0.16), (6.4, 0.12, 0.03), line)
+    box("Net", (0, 0, 0.62), (0.07, 6.6, 1.05),
+        mat("NetM", (0.12, 0.12, 0.14), roughness=0.7, alpha=0.82))
+    box("NetTop", (0, 0, 1.18), (0.10, 6.6, 0.09), line)
+    for sy in (-3.4, 3.4):
+        cyl("NetPost", (0, sy, 0.65), 0.07, 1.3,
+            mat("PostMetal", (0.75, 0.76, 0.78), metallic=0.8,
+                roughness=0.3), seg=10)
+    ball_t = ball("TennisBall", (2.6, -1.4, 1.5), 0.30,
+                  mat("BallYellow", (0.82, 0.92, 0.30), roughness=0.8),
+                  seg=18, rings=12)
+    _anim_bob(ball_t, 0.55)
+    for sx in (-4.6, 4.6):
+        torus("Racket", (sx, -4.6, 1.25), 0.62, 0.06,
+              mat("RacketM", (0.85, 0.35, 0.30), roughness=0.45),
+              rot=(0.35, 0, 0), major=26, minor=8)
+        limb("RacketHandle", (sx, -4.45, 0.75), (sx, -4.25, 0.05), 0.06,
+             mat("HandleM", WOOD_DARK, roughness=0.7), seg=8)
+    for x in (-7.5, 7.5):
+        cyl("FloodPole", (x, -4.8, 2.6), 0.09, 5.2,
+            mat("PoleM", (0.70, 0.71, 0.73), metallic=0.7, roughness=0.35),
+            seg=10)
+        box("FloodHead", (x, -4.8, 5.35), (0.9, 0.25, 0.5),
+            mat("FloodGlow", (1.0, 0.97, 0.90),
+                emission=(1.0, 0.95, 0.86), emission_strength=1.4),
+            bevel=0.05)
+
+
+def _build_golf_course():
+    ground_disc(12.5, mat("GolfGround", (0.32, 0.58, 0.32), roughness=1.0),
+                "GroundGolf")
+    fair = mat("Fairway", (0.42, 0.70, 0.38), roughness=1.0)
+    for i, (x, y, r) in enumerate(((-5.5, -3.5, 3.2), (-1.5, -1.0, 3.8),
+                                   (2.8, 1.2, 3.6), (6.2, 3.2, 3.0))):
+        cyl("FairwayPatch", (x, y, 0.04 + i * 0.012), r, 0.08, fair, seg=28)
+    cyl("Green", (6.2, 3.2, 0.14), 1.85, 0.10,
+        mat("GreenM", (0.50, 0.80, 0.42), roughness=1.0), seg=28)
+    cyl("SandBunker", (3.4, 4.6, 0.10), 1.35, 0.12,
+        mat("SandM", (0.92, 0.82, 0.58), roughness=1.0), seg=24)
+    cyl("Pond", (-4.8, 3.8, 0.08), 2.1, 0.10,
+        mat("PondM", (0.20, 0.52, 0.80), roughness=0.12, alpha=0.94),
+        seg=28)
+    cyl("FlagPole", (6.2, 3.2, 1.05), 0.035, 1.9,
+        mat("FlagPoleM", WARM_WHITE, roughness=0.5), seg=8)
+    flag = _triangle_plate("Flag", (6.62, 3.2, 1.78), 0.85, 0.5, 0.04,
+                           mat("FlagRed", (0.88, 0.26, 0.26), roughness=0.7))
+    _anim_bob(flag, 0.05)
+    ball_g = ball("GolfBall", (4.4, 1.9, 0.28), 0.17,
+                  mat("GolfBallM", WARM_WHITE, roughness=0.45),
+                  seg=16, rings=10)
+    _anim_bob(ball_g, 0.16)
+    box("CartBody", (-4.6, -4.4, 0.62), (2.2, 1.25, 0.55),
+        mat("CartM", WARM_WHITE, roughness=0.45), bevel=0.10)
+    box("CartRoof", (-4.6, -4.4, 1.85), (2.3, 1.35, 0.10),
+        mat("CartRoofM", (0.30, 0.55, 0.42), roughness=0.6), bevel=0.04)
+    for sx, sy in ((-0.85, -0.62), (0.85, -0.62), (-0.85, 0.62),
+                   (0.85, 0.62)):
+        cyl("CartWheel", (-4.6 + sx, -4.4 + sy, 0.30), 0.30, 0.16,
+            mat("CartWheelM", (0.10, 0.10, 0.11), roughness=0.8),
+            rot=(1.5708, 0, 0), seg=16)
+        limb("CartPost", (-4.6 + sx, -4.4 + sy, 0.9),
+             (-4.6 + sx, -4.4 + sy, 1.8), 0.045,
+             mat("CartPostM", (0.72, 0.73, 0.75), metallic=0.7,
+                 roughness=0.35), seg=8)
+    for i, (x, y) in enumerate(((-8.5, 1.5), (-1.0, 5.8), (8.6, -1.8),
+                                (1.5, -5.6), (-8.8, -5.2))):
+        tree(x, y, 1.6, mat("GolfTrunk", (0.42, 0.30, 0.20), roughness=0.95),
+             mat("GolfLeaf", (0.26, 0.56, 0.30), roughness=0.9),
+             pine=(i % 2 == 0), name="GolfTree")
+
+
+def _build_skate_park():
+    ground_disc(11.5, mat("SkateGround", (0.55, 0.56, 0.58), roughness=0.95),
+                "GroundSkate")
+    conc = mat("Concrete", (0.72, 0.73, 0.75), roughness=0.9)
+    conc2 = mat("Concrete2", (0.62, 0.63, 0.66), roughness=0.9)
+    ramp = box("QuarterPipe", (-4.2, 1.8, 1.05), (5.2, 3.4, 0.35), conc,
+               bevel=0.06)
+    ramp.rotation_euler = (-0.62, 0, 0)
+    box("RampDeck", (-4.2, 3.55, 2.15), (5.2, 0.9, 0.28), conc2, bevel=0.05)
+    ramp2 = box("BankRamp", (4.4, 2.2, 0.8), (4.4, 3.0, 0.32), conc,
+                bevel=0.06)
+    ramp2.rotation_euler = (-0.48, 0, 0)
+    box("FunBox", (0.2, -1.8, 0.42), (3.6, 2.2, 0.84), conc2, bevel=0.06)
+    box("FunBoxTop", (0.2, -1.8, 0.88), (3.75, 2.35, 0.10),
+        mat("FunTopM", (0.30, 0.55, 0.85), roughness=0.7), bevel=0.03)
+    for x in (-2.8, 3.2):
+        limb("Rail", (x - 1.5, -4.6, 0.62), (x + 1.5, -4.6, 0.62), 0.055,
+             mat("RailMetal", (0.80, 0.81, 0.83), metallic=0.85,
+                 roughness=0.25), seg=10)
+        for dx in (-1.4, 1.4):
+            limb("RailLeg", (x + dx, -4.6, 0), (x + dx, -4.6, 0.62), 0.045,
+                 mat("RailLegM", (0.80, 0.81, 0.83), metallic=0.85,
+                     roughness=0.25), seg=8)
+    board = box("Skateboard", (0.2, -1.8, 1.45), (1.55, 0.48, 0.09),
+                mat("BoardM", (0.90, 0.45, 0.25), roughness=0.55),
+                bevel=0.16)
+    board.rotation_euler = (0, -0.30, 0.15)
+    _anim_bob(board, 0.22)
+    for dx in (-0.52, 0.52):
+        cyl("BoardWheel", (0.2 + dx, -1.8, 1.30), 0.11, 0.09,
+            mat("WheelM", WARM_WHITE, roughness=0.5), rot=(1.5708, 0, 0),
+            seg=14)
+    for i, (x, y, c) in enumerate(((-6.8, -3.8, (0.90, 0.40, 0.55)),
+                                   (6.8, -3.6, (0.35, 0.80, 0.85)),
+                                   (-7.2, 4.6, (0.95, 0.78, 0.30)))):
+        box("GraffitiWall", (x, y, 1.05), (2.6, 0.22, 2.1),
+            mat("Graffiti%d" % i, c, roughness=0.85), bevel=0.04)
+
+
+def _build_ferris_wheel():
+    ground_disc(11.0, mat("FairGround", (0.40, 0.56, 0.38), roughness=1.0),
+                "GroundFair")
+    steel = mat("WheelSteel", (0.82, 0.83, 0.86), metallic=0.75,
+                roughness=0.32)
+    gold = mat("WheelGold", GOLD, metallic=0.85, roughness=0.3,
+               emission=GOLD, emission_strength=0.4)
+    ring = torus("FerrisRing", (0, 0.6, 5.4), 4.1, 0.11, steel,
+                 rot=(0, 1.5708, 0), major=44, minor=8)
+    ring2 = torus("FerrisRing2", (0, 0.6, 5.4), 3.1, 0.07, gold,
+                  rot=(0, 1.5708, 0), major=40, minor=7)
+    _anim_spin(ring2, axis="X")
+    cabin_cols = [(0.90, 0.38, 0.34), (0.32, 0.58, 0.90), (0.45, 0.82, 0.48),
+                  (0.96, 0.78, 0.30), (0.68, 0.48, 0.92), (0.94, 0.62, 0.72)]
+    for i in range(12):
+        a = i * math.pi / 6
+        x, z = 4.1 * math.cos(a), 5.4 + 4.1 * math.sin(a)
+        limb("Spoke", (0, 0.6, 5.4), (x, 0.6, z), 0.05, steel, seg=8)
+        cabin = box("Cabin", (x, 0.6, z - 0.55), (0.85, 0.85, 0.95),
+                    mat("Cabin%d" % (i % 6), cabin_cols[i % 6],
+                        roughness=0.5), bevel=0.14)
+        box("CabinGlass", (x, 0.14, z - 0.45), (0.66, 0.06, 0.5),
+            mat("CabinGlassM", (0.70, 0.88, 0.98), roughness=0.12,
+                alpha=0.8))
+        ball("CabinLight", (x, 0.6, z + 0.12), 0.11, gold, seg=10, rings=7)
+    for sx in (-2.6, 2.6):
+        limb("WheelLeg", (sx, 0.6, 0), (0, 0.6, 5.4), 0.16, steel, seg=10)
+        limb("WheelLegB", (sx, 2.2, 0), (0, 0.6, 5.4), 0.12, steel, seg=10)
+    hub = cyl("WheelHub", (0, 0.6, 5.4), 0.42, 0.7, gold,
+              rot=(1.5708, 0, 0), seg=20)
+    _anim_pulse(hub, 0.08)
+    box("TicketBooth", (-5.6, -3.6, 0.95), (1.9, 1.5, 1.9),
+        mat("BoothM", (0.88, 0.45, 0.38), roughness=0.6), bevel=0.06)
+    prism("BoothRoof", (-5.6, -3.6, 2.15), 2.3, 1.9, 0.55,
+          mat("BoothRoofM", (0.96, 0.82, 0.45), roughness=0.6))
+    for i, x in enumerate((-2.5, 0, 2.5)):
+        cyl("FairLamp", (x, -4.8, 1.5), 0.06, 3.0, steel, seg=8)
+        ball("FairLampGlow", (x, -4.8, 3.15), 0.22,
+             mat("FairGlow%d" % i, cabin_cols[i],
+                 emission=cabin_cols[i], emission_strength=1.4),
+             seg=14, rings=9)
+
+
+def _product_base(color=(0.10, 0.11, 0.14)):
+    _podium(2.7, color)
+
+
+def _build_air_conditioner():
+    _product_base()
+    body = mat("ACBody", (0.94, 0.94, 0.92), roughness=0.38)
+    box("ACUnit", (0, 0.3, 2.75), (3.9, 0.95, 1.35), body, bevel=0.16)
+    box("ACVent", (0, -0.20, 2.42), (3.5, 0.08, 0.42),
+        mat("ACVentM", (0.55, 0.60, 0.66), roughness=0.6), bevel=0.04)
+    for i in range(5):
+        box("ACSlat", (0, -0.26, 2.28 + i * 0.085), (3.5, 0.05, 0.045),
+            mat("ACSlatM", (0.72, 0.76, 0.80), roughness=0.5))
+    flap = box("ACFlap", (0, -0.42, 2.10), (3.5, 0.06, 0.34), body,
+               bevel=0.03)
+    flap.rotation_euler = (0.55, 0, 0)
+    box("ACDisplay", (1.45, -0.20, 3.05), (0.72, 0.06, 0.34),
+        mat("ACDisplayM", (0.45, 0.90, 0.98),
+            emission=(0.40, 0.88, 0.98), emission_strength=1.2), bevel=0.03)
+    for i, x in enumerate((-1.2, -0.4, 0.4, 1.2)):
+        drop = ball("CoolDrop", (x, -0.85, 1.55 - (i % 2) * 0.35),
+                    (0.14, 0.14, 0.22),
+                    mat("DropM", (0.55, 0.85, 0.98), roughness=0.15,
+                        alpha=0.85), seg=14, rings=10)
+        if i == 1:
+            _anim_bob(drop, 0.18)
+    box("Remote", (2.15, -1.15, 0.72), (0.52, 0.16, 1.25),
+        mat("RemoteM", (0.16, 0.16, 0.19), roughness=0.45), bevel=0.08)
+    box("RemoteScreen", (2.15, -1.25, 1.02), (0.38, 0.04, 0.42),
+        mat("RemoteGlow", (0.55, 0.92, 0.98),
+            emission=(0.50, 0.90, 0.98), emission_strength=1.0))
+
+
+def _build_washing_machine():
+    _product_base()
+    body = mat("WashBody", (0.93, 0.93, 0.94), roughness=0.35)
+    box("WashUnit", (0, 0.25, 1.95), (2.7, 2.1, 3.3), body, bevel=0.10)
+    cyl("WashDoor", (0, -0.85, 1.85), 0.88, 0.16,
+        mat("WashGlass", (0.28, 0.44, 0.62), roughness=0.12, alpha=0.88),
+        rot=(1.5708, 0, 0), seg=28)
+    torus("WashRing", (0, -0.92, 1.85), 0.92, 0.09,
+          mat("WashChrome", (0.82, 0.83, 0.86), metallic=0.9,
+              roughness=0.22), rot=(1.5708, 0, 0), major=32, minor=9)
+    drum = cyl("WashDrum", (0, -0.78, 1.85), 0.72, 0.08,
+               mat("WashClothes", (0.62, 0.78, 0.95), roughness=0.9),
+               rot=(1.5708, 0, 0), seg=24)
+    _anim_spin(drum, axis="Y")
+    for i, (dx, dz, c) in enumerate(((-0.35, 0.25, (0.94, 0.55, 0.55)),
+                                     (0.30, -0.20, (0.55, 0.88, 0.60)),
+                                     (0.05, 0.42, (0.96, 0.85, 0.45)))):
+        ball("ClothBall", (dx, -0.95, 1.85 + dz), 0.26,
+             mat("ClothM%d" % i, c, roughness=0.95), seg=14, rings=9)
+    box("WashPanel", (0, -0.83, 3.28), (2.45, 0.07, 0.5),
+        mat("WashPanelM", (0.16, 0.17, 0.20), roughness=0.4), bevel=0.04)
+    cyl("WashDial", (-0.85, -0.90, 3.28), 0.20, 0.12,
+        mat("DialM", (0.82, 0.83, 0.86), metallic=0.8, roughness=0.3),
+        rot=(1.5708, 0, 0), seg=18)
+    box("WashDisplay", (0.55, -0.88, 3.28), (0.95, 0.05, 0.34),
+        mat("WashGlow", (0.45, 0.90, 0.98),
+            emission=(0.40, 0.88, 0.98), emission_strength=1.1))
+    for i, x in enumerate((-1.7, -1.25, 1.55)):
+        ball("Bubble", (x, -1.35, 0.85 + i * 0.55), 0.20 + i * 0.05,
+             mat("BubbleM", (0.80, 0.92, 1.0), roughness=0.1, alpha=0.55),
+             seg=16, rings=10)
+
+
+def _build_microwave():
+    _product_base()
+    body = mat("MicroBody", (0.18, 0.18, 0.21), metallic=0.35,
+               roughness=0.4)
+    box("MicroUnit", (0, 0.25, 1.75), (3.7, 2.3, 2.15), body, bevel=0.09)
+    box("MicroDoor", (-0.45, -0.93, 1.75), (2.55, 0.09, 1.75),
+        mat("MicroGlass", (0.30, 0.36, 0.44), roughness=0.15, alpha=0.9),
+        bevel=0.05)
+    box("MicroGlowInside", (-0.45, -0.86, 1.55), (2.2, 0.05, 1.35),
+        mat("MicroGlow", (1.0, 0.78, 0.45),
+            emission=(1.0, 0.72, 0.38), emission_strength=0.9))
+    cyl("MicroPlate", (-0.45, -0.80, 1.12), 0.72, 0.08,
+        mat("PlateM", WARM_WHITE, roughness=0.35), seg=24)
+    cup = cyl("MicroCup", (-0.45, -0.80, 1.48), 0.34, 0.62,
+              mat("CupM", (0.90, 0.42, 0.36), roughness=0.5), seg=20)
+    _anim_spin(cup, axis="Z")
+    box("MicroPanel", (1.42, -0.93, 1.95), (0.72, 0.07, 1.55),
+        mat("MicroPanelM", (0.10, 0.10, 0.12), roughness=0.4), bevel=0.04)
+    box("MicroDisplay", (1.42, -0.98, 2.48), (0.55, 0.04, 0.32),
+        mat("MicroDispGlow", (0.50, 0.95, 0.70),
+            emission=(0.45, 0.95, 0.65), emission_strength=1.1))
+    for r in range(3):
+        for c in range(3):
+            box("MicroKey", (1.24 + c * 0.19, -0.98, 2.05 - r * 0.24),
+                (0.14, 0.04, 0.16),
+                mat("KeyM", (0.42, 0.44, 0.48), roughness=0.5), bevel=0.02)
+    cyl("MicroDial", (1.42, -0.98, 1.08), 0.24, 0.10,
+        mat("MicroDialM", (0.80, 0.81, 0.84), metallic=0.8, roughness=0.3),
+        rot=(1.5708, 0, 0), seg=20)
+    for sx in (-1.55, 1.55):
+        box("MicroFoot", (sx, -0.55, 0.55), (0.28, 0.28, 0.28), body)
+
+
+def _build_electric_bike():
+    _product_base((0.09, 0.12, 0.13))
+    frame = mat("BikeFrame", (0.18, 0.62, 0.72), metallic=0.6,
+                roughness=0.35)
+    dark = mat("BikeDark", (0.10, 0.10, 0.12), roughness=0.7)
+    for x in (-1.85, 1.85):
+        torus("BikeWheel", (x, 0, 1.05), 0.82, 0.11, dark,
+              rot=(0, 1.5708, 0), major=32, minor=9)
+        cyl("BikeHub", (x, 0, 1.05), 0.14, 0.22,
+            mat("HubM", (0.82, 0.83, 0.86), metallic=0.85, roughness=0.28),
+            rot=(1.5708, 0, 0), seg=14)
+        for i in range(6):
+            a = i * math.pi / 3
+            limb("Spoke", (x, 0, 1.05),
+                 (x + 0.78 * math.cos(a), 0, 1.05 + 0.78 * math.sin(a)),
+                 0.025, mat("SpokeM", (0.85, 0.86, 0.88), metallic=0.8,
+                            roughness=0.3), seg=6)
+    limb("FrameDown", (-1.85, 0, 1.05), (0.15, 0, 1.55), 0.09, frame, seg=10)
+    limb("FrameTop", (-0.75, 0, 2.45), (1.45, 0, 2.55), 0.09, frame, seg=10)
+    limb("FrameSeat", (-0.75, 0, 2.45), (0.15, 0, 1.55), 0.08, frame, seg=10)
+    limb("FrameFork", (1.45, 0, 2.55), (1.85, 0, 1.05), 0.07, frame, seg=10)
+    limb("FrameRear", (-0.75, 0, 2.45), (-1.85, 0, 1.05), 0.06, frame, seg=10)
+    box("Battery", (0.55, 0, 1.95), (1.25, 0.34, 0.42),
+        mat("BatteryM", (0.14, 0.15, 0.18), roughness=0.45), bevel=0.08)
+    bolt = box("BatteryBolt", (0.55, -0.20, 1.95), (0.42, 0.05, 0.26),
+               mat("BoltGlow", (0.55, 0.95, 0.65),
+                   emission=(0.45, 0.98, 0.58), emission_strength=1.5),
+               bevel=0.03)
+    _anim_pulse(bolt, 0.10)
+    box("BikeSeat", (-0.85, 0, 2.62), (0.85, 0.42, 0.18), dark, bevel=0.09)
+    limb("HandleBar", (1.45, -0.55, 2.85), (1.45, 0.55, 2.85), 0.055, dark,
+         seg=8)
+    limb("HandleStem", (1.45, 0, 2.55), (1.45, 0, 2.85), 0.06, dark, seg=8)
+    box("BikeDisplay", (1.45, 0, 3.02), (0.42, 0.08, 0.30),
+        mat("BikeDispGlow", (0.50, 0.90, 0.98),
+            emission=(0.45, 0.88, 0.98), emission_strength=1.0), bevel=0.03)
+    cyl("BikeMotor", (0.15, 0, 1.55), 0.30, 0.30,
+        mat("MotorM", (0.72, 0.73, 0.76), metallic=0.85, roughness=0.3),
+        rot=(1.5708, 0, 0), seg=18)
+
+
+def _build_gaming_chair():
+    _product_base((0.08, 0.08, 0.12))
+    fabric = mat("ChairFabric", (0.14, 0.14, 0.18), roughness=0.85)
+    accent = mat("ChairAccent", (0.88, 0.30, 0.34), roughness=0.6,
+                 emission=(0.88, 0.26, 0.30), emission_strength=0.35)
+    seat = box("ChairSeat", (0, 0.15, 1.45), (1.85, 1.75, 0.42), fabric,
+               bevel=0.16)
+    back = box("ChairBack", (0, 0.95, 3.05), (1.75, 0.42, 3.1), fabric,
+               bevel=0.20)
+    back.rotation_euler = (0.10, 0, 0)
+    for sx in (-0.62, 0.62):
+        stripe = box("ChairStripe", (sx, 0.68, 3.05), (0.34, 0.10, 2.7),
+                     accent, bevel=0.08)
+        stripe.rotation_euler = (0.10, 0, 0)
+        wing = box("ChairWing", (sx * 1.45, 0.55, 2.45), (0.42, 0.85, 1.9),
+                   fabric, bevel=0.16)
+        wing.rotation_euler = (0.10, 0, -0.12 if sx < 0 else 0.12)
+    box("HeadrestPillow", (0, 0.62, 4.35), (0.95, 0.30, 0.55), accent,
+        bevel=0.16)
+    box("LumbarPillow", (0, 0.55, 2.05), (1.05, 0.32, 0.62), accent,
+        bevel=0.16)
+    for sx in (-1.15, 1.15):
+        limb("ArmPost", (sx, 0.1, 1.55), (sx, 0.1, 2.25), 0.07,
+             mat("ArmMetal", (0.72, 0.73, 0.76), metallic=0.8,
+                 roughness=0.3), seg=8)
+        box("ArmPad", (sx, 0.05, 2.38), (0.42, 1.35, 0.20), fabric,
+            bevel=0.09)
+    cyl("ChairLift", (0, 0.15, 0.85), 0.13, 0.85,
+        mat("LiftChrome", (0.85, 0.86, 0.88), metallic=0.9, roughness=0.22),
+        seg=14)
+    for i in range(5):
+        a = i * 2 * math.pi / 5
+        x, y = 1.05 * math.cos(a), 0.15 + 1.05 * math.sin(a)
+        limb("ChairLeg", (0, 0.15, 0.48), (x, y, 0.42), 0.07,
+             mat("LegMetal", (0.30, 0.30, 0.34), metallic=0.7,
+                 roughness=0.35), seg=8)
+        ball("Caster", (x, y, 0.28), 0.17,
+             mat("CasterM", (0.10, 0.10, 0.12), roughness=0.7),
+             seg=14, rings=9)
+
+
+def _build_drawing_tablet():
+    _product_base((0.09, 0.10, 0.13))
+    body = mat("TabletBody", (0.14, 0.14, 0.17), metallic=0.4,
+               roughness=0.4)
+    tab = box("Tablet", (0, 0.25, 1.95), (3.6, 0.22, 2.55), body, bevel=0.10)
+    tab.rotation_euler = (-0.16, 0, 0)
+    screen = box("TabletScreen", (0, 0.10, 1.98), (3.25, 0.06, 2.20),
+                 mat("ScreenArt", (0.62, 0.82, 0.98),
+                     emission=(0.50, 0.78, 0.98), emission_strength=0.75),
+                 bevel=0.04)
+    screen.rotation_euler = (-0.16, 0, 0)
+    for i, (x, z, c) in enumerate(((-0.9, 2.45, (0.96, 0.78, 0.35)),
+                                   (0.15, 2.15, (0.92, 0.50, 0.62)),
+                                   (0.95, 2.55, (0.45, 0.85, 0.55)))):
+        blob = ball("ArtBlob", (x, -0.02, z), (0.42, 0.06, 0.34),
+                    mat("ArtM%d" % i, c, emission=c, emission_strength=0.5),
+                    seg=16, rings=10)
+        blob.rotation_euler = (-0.16, 0, 0)
+    pen = limb("Stylus", (2.05, -0.75, 0.75), (1.15, -0.15, 2.35), 0.075,
+               mat("StylusM", WARM_WHITE, roughness=0.4), seg=12)
+    _anim_bob(pen, 0.08)
+    cone("StylusTip", (1.08, -0.10, 2.48), 0.07, 0.28,
+         mat("TipM", GOLD, metallic=0.85, roughness=0.3),
+         rot=(-0.65, 0, 0.55), seg=12)
+    box("TabletStand", (0, 0.85, 0.85), (2.2, 0.9, 0.18),
+        mat("StandM", (0.30, 0.30, 0.34), metallic=0.6, roughness=0.4),
+        bevel=0.05)
+    for i, c in enumerate([(0.90, 0.36, 0.32), (0.95, 0.75, 0.30),
+                           (0.45, 0.82, 0.48), (0.35, 0.60, 0.92),
+                           (0.65, 0.48, 0.92)]):
+        cyl("ColorDot", (-1.55 + i * 0.42, -0.95, 0.62), 0.15, 0.10,
+            mat("DotM%d" % i, c, roughness=0.5), seg=16)
+
+
+def _animal_ground(color=(0.52, 0.68, 0.40)):
+    ground_disc(8.5, mat("AnimalGround", color, roughness=1.0),
+                "GroundAnimal")
+
+
+def _build_giraffe():
+    _animal_ground((0.78, 0.70, 0.44))
+    hide = mat("GiraffeHide", (0.92, 0.74, 0.42), roughness=0.85)
+    spot = mat("GiraffeSpot", (0.62, 0.40, 0.22), roughness=0.9)
+    ball("GiraffeBody", (0, 0, 3.15), (1.85, 0.95, 1.0), hide,
+         seg=24, rings=14)
+    for sx, sy in ((-1.25, -0.55), (1.25, -0.55), (-1.25, 0.55),
+                   (1.25, 0.55)):
+        limb("GiraffeLeg", (sx, sy, 2.55), (sx, sy, 0.15), 0.24, hide,
+             r2=0.17, seg=12)
+        cyl("GiraffeHoof", (sx, sy, 0.12), 0.20, 0.24, spot, seg=12)
+    limb("GiraffeNeck", (1.55, 0, 3.55), (2.75, 0, 6.15), 0.46, hide,
+         r2=0.34, seg=14)
+    for i in range(6):
+        t = i / 5
+        ball("NeckSpot", (1.75 + t * 1.05, -0.38, 3.95 + t * 2.15),
+             (0.20, 0.08, 0.26), spot, seg=12, rings=8)
+        box("ManeTuft", (1.45 + t * 1.15, 0, 4.15 + t * 2.2),
+            (0.16, 0.10, 0.42), spot, bevel=0.04)
+    head = ball("GiraffeHead", (3.15, 0, 6.55), (0.72, 0.44, 0.52), hide,
+                seg=20, rings=12)
+    _anim_bob(head, 0.07)
+    ball("GiraffeMuzzle", (3.85, 0, 6.35), (0.42, 0.34, 0.36),
+         mat("MuzzleM", (0.96, 0.85, 0.62), roughness=0.85), seg=16, rings=10)
+    for sy in (-0.30, 0.30):
+        limb("Ossicone", (2.95, sy, 6.95), (2.90, sy, 7.55), 0.09, hide,
+             r2=0.07, seg=8)
+        ball("OssiconeTip", (2.90, sy, 7.62), 0.14, spot, seg=12, rings=8)
+        ball("GiraffeEar", (2.72, sy * 1.9, 6.70), (0.16, 0.30, 0.20), hide,
+             seg=12, rings=8)
+        ball("GiraffeEye", (3.35, sy * 1.45, 6.72), 0.09,
+             mat("EyeDark", (0.08, 0.07, 0.07), roughness=0.35),
+             seg=12, rings=8)
+    limb("GiraffeTail", (-1.85, 0, 3.55), (-2.45, 0, 1.95), 0.09, hide,
+         r2=0.06, seg=8)
+    ball("TailTuft", (-2.48, 0, 1.80), (0.16, 0.16, 0.30), spot,
+         seg=12, rings=8)
+    tree(-4.6, 2.6, 2.3, mat("AcaciaTrunk", (0.45, 0.33, 0.22),
+                             roughness=0.95),
+         mat("AcaciaLeaf", (0.38, 0.62, 0.32), roughness=0.9),
+         name="Acacia")
+
+
+def _build_panda():
+    _animal_ground((0.45, 0.66, 0.42))
+    white = mat("PandaWhite", (0.95, 0.94, 0.92), roughness=0.9)
+    black = mat("PandaBlack", (0.12, 0.12, 0.14), roughness=0.9)
+    ball("PandaBody", (0, 0, 1.55), (1.35, 1.05, 1.25), white,
+         seg=24, rings=14)
+    head = ball("PandaHead", (0, -0.55, 3.15), (1.02, 0.88, 0.92), white,
+                seg=24, rings=14)
+    _anim_bob(head, 0.05)
+    for sx in (-0.78, 0.78):
+        ball("PandaEar", (sx, -0.35, 3.95), 0.36, black, seg=16, rings=10)
+        patch = ball("EyePatch", (sx * 0.48, -1.32, 3.30),
+                     (0.26, 0.10, 0.36), black, seg=14, rings=9)
+        patch.rotation_euler = (0, 0, -0.4 if sx < 0 else 0.4)
+        ball("PandaEye", (sx * 0.48, -1.42, 3.36), 0.09,
+             mat("PandaEyeM", (0.05, 0.05, 0.06), roughness=0.3),
+             seg=12, rings=8)
+        limb("PandaArm", (sx * 1.55, -0.25, 2.15), (sx * 1.95, -0.75, 0.85),
+             0.34, black, r2=0.28, seg=12)
+        ball("PandaFoot", (sx * 0.95, -1.05, 0.38), (0.48, 0.62, 0.34),
+             black, seg=16, rings=10)
+    ball("PandaNose", (0, -1.45, 2.98), (0.20, 0.10, 0.14), black,
+         seg=14, rings=9)
+    limb("Bamboo", (1.75, -1.15, 0.1), (1.95, -1.25, 3.3), 0.09,
+         mat("BambooM", (0.42, 0.72, 0.38), roughness=0.8), seg=10)
+    for i in range(5):
+        leaf = ball("BambooLeaf", (1.95 + (0.35 if i % 2 else -0.35),
+                                   -1.25, 2.1 + i * 0.32),
+                    (0.42, 0.10, 0.16),
+                    mat("BambooLeafM", (0.36, 0.68, 0.34), roughness=0.9),
+                    seg=12, rings=8)
+        leaf.rotation_euler = (0, 0, 0.5 if i % 2 else -0.5)
+    for x, y in ((-3.6, 2.2), (3.8, 2.4), (-4.4, -1.5)):
+        limb("BambooStalk", (x, y, 0), (x + 0.2, y, 4.4), 0.10,
+             mat("StalkM", (0.45, 0.74, 0.40), roughness=0.8), seg=10)
+        ball("StalkLeaves", (x + 0.2, y, 4.55), (0.85, 0.85, 0.65),
+             mat("StalkLeafM", (0.34, 0.66, 0.34), roughness=0.9),
+             seg=16, rings=10)
+
+
+def _build_koala():
+    _animal_ground((0.48, 0.66, 0.44))
+    grey = mat("KoalaGrey", (0.62, 0.64, 0.68), roughness=0.95)
+    light = mat("KoalaLight", (0.88, 0.88, 0.86), roughness=0.95)
+    limb("EucalyptusTrunk", (0.9, 0.7, -0.2), (0.45, 0.45, 4.6), 0.34,
+         mat("EucaTrunk", (0.72, 0.66, 0.58), roughness=0.95), r2=0.24,
+         seg=14)
+    limb("EucaBranch", (0.55, 0.5, 3.6), (-1.7, 0.2, 4.9), 0.18,
+         mat("EucaBranchM", (0.72, 0.66, 0.58), roughness=0.95), r2=0.10,
+         seg=10)
+    for x, y, z, r in ((-1.9, 0.2, 5.25, 1.15), (0.5, 0.45, 5.5, 1.35),
+                       (1.9, 0.7, 4.9, 1.0)):
+        ball("EucaCanopy", (x, y, z), (r, r * 0.85, r * 0.75),
+             mat("EucaLeaf", (0.45, 0.68, 0.52), roughness=0.95),
+             seg=18, rings=11)
+    ball("KoalaBody", (-0.25, -0.15, 2.45), (0.95, 0.80, 1.05), grey,
+         seg=22, rings=13)
+    ball("KoalaBelly", (-0.25, -0.78, 2.30), (0.62, 0.28, 0.78), light,
+         seg=18, rings=11)
+    head = ball("KoalaHead", (-0.25, -0.35, 3.95), (0.88, 0.72, 0.78), grey,
+                seg=22, rings=13)
+    _anim_bob(head, 0.04)
+    for sx in (-0.95, 0.95):
+        ball("KoalaEar", (-0.25 + sx, -0.25, 4.35), (0.42, 0.30, 0.42),
+             grey, seg=16, rings=10)
+        ball("KoalaEarInner", (-0.25 + sx, -0.52, 4.35), (0.28, 0.12, 0.28),
+             light, seg=14, rings=9)
+        ball("KoalaEye", (-0.25 + sx * 0.42, -1.02, 4.10), 0.09,
+             mat("KoalaEyeM", (0.07, 0.07, 0.08), roughness=0.3),
+             seg=12, rings=8)
+        limb("KoalaArm", (-0.25 + sx * 0.85, -0.35, 2.95),
+             (0.55 + sx * 0.25, 0.25, 3.35), 0.26, grey, r2=0.20, seg=12)
+        limb("KoalaLeg", (-0.25 + sx * 0.75, -0.30, 1.75),
+             (0.60 + sx * 0.30, 0.30, 1.55), 0.30, grey, r2=0.22, seg=12)
+    ball("KoalaNose", (-0.25, -1.08, 3.82), (0.24, 0.12, 0.34),
+         mat("KoalaNoseM", (0.16, 0.15, 0.17), roughness=0.55),
+         seg=16, rings=10)
+
+
+def _build_flamingo():
+    ground_disc(8.5, mat("LagoonGround", (0.88, 0.80, 0.62), roughness=1.0),
+                "GroundLagoon")
+    cyl("Lagoon", (0, 0, 0.05), 5.6, 0.10,
+        mat("LagoonWater", (0.35, 0.72, 0.85), roughness=0.12, alpha=0.92),
+        seg=36)
+    pink = mat("FlamingoPink", (0.96, 0.58, 0.66), roughness=0.85)
+    deep = mat("FlamingoDeep", (0.92, 0.40, 0.52), roughness=0.85)
+    for i, (x, y, s) in enumerate(((0, 0, 1.0), (-2.6, 1.4, 0.78),
+                                   (2.7, 1.6, 0.85))):
+        body = ball("FlamingoBody", (x, y, 2.35 * s),
+                    (1.05 * s, 0.68 * s, 0.72 * s), pink, seg=22, rings=13)
+        wing = ball("FlamingoWing", (x - 0.15 * s, y - 0.55 * s, 2.45 * s),
+                    (0.85 * s, 0.22 * s, 0.52 * s), deep, seg=18, rings=11)
+        limb("FlamingoNeck", (x + 0.85 * s, y, 2.65 * s),
+             (x + 1.35 * s, y, 3.85 * s), 0.17 * s, pink, r2=0.14 * s, seg=12)
+        head = ball("FlamingoHead", (x + 1.48 * s, y, 4.05 * s),
+                    (0.40 * s, 0.30 * s, 0.32 * s), pink, seg=16, rings=10)
+        cone("FlamingoBeak", (x + 1.95 * s, y, 3.82 * s), 0.16 * s,
+             0.62 * s, mat("BeakM", (0.16, 0.14, 0.15), roughness=0.6),
+             rot=(0, -1.15, 0), seg=12)
+        limb("FlamingoLeg", (x, y, 1.85 * s), (x, y, 0.08), 0.07 * s, deep,
+             seg=8)
+        limb("FlamingoLegBent", (x - 0.35 * s, y + 0.25 * s, 1.85 * s),
+             (x - 0.75 * s, y + 0.25 * s, 1.05 * s), 0.07 * s, deep, seg=8)
+        if i == 0:
+            _anim_bob(body, 0.06)
+            _anim_bob(head, 0.09)
+    for x, y in ((-4.6, -2.6), (4.8, -2.4), (-4.2, 3.4)):
+        _palm(x, y, 1.15, mat("LagoonTrunk", (0.55, 0.42, 0.28),
+                              roughness=0.95),
+              mat("LagoonLeaf", (0.28, 0.60, 0.36), roughness=0.9),
+              name="LagoonPalm")
+
+
+def _build_peacock():
+    _animal_ground((0.42, 0.64, 0.40))
+    blue = mat("PeacockBlue", (0.14, 0.38, 0.82), metallic=0.35,
+               roughness=0.4)
+    teal = mat("PeacockTeal", (0.12, 0.68, 0.62), metallic=0.3,
+               roughness=0.42)
+    green = mat("PeacockGreen", (0.22, 0.72, 0.38), roughness=0.55)
+    gold = mat("PeacockGold", GOLD, metallic=0.7, roughness=0.35)
+    for i in range(13):
+        a = -1.15 + i * (2.3 / 12)
+        x, z = 3.1 * math.sin(a), 1.15 + 3.1 * math.cos(a)
+        limb("TailFeather", (0, 0.75, 1.15), (x, 0.95, z), 0.055, green,
+             r2=0.035, seg=7)
+        eye = ball("TailEye", (x, 0.82, z), (0.30, 0.10, 0.42), teal,
+                   seg=16, rings=10)
+        eye.rotation_euler = (0, 0, -a)
+        core = ball("TailEyeCore", (x, 0.70, z), (0.17, 0.08, 0.26), blue,
+                    seg=14, rings=9)
+        core.rotation_euler = (0, 0, -a)
+        ball("TailEyeGold", (x, 0.62, z), (0.09, 0.06, 0.14), gold,
+             seg=12, rings=8)
+    ball("PeacockBody", (0, -0.15, 1.35), (0.68, 0.95, 0.72), blue,
+         seg=22, rings=13)
+    limb("PeacockNeck", (0, -0.75, 1.75), (0, -1.05, 2.95), 0.20, blue,
+         r2=0.16, seg=12)
+    head = ball("PeacockHead", (0, -1.10, 3.22), (0.34, 0.34, 0.38), blue,
+                seg=18, rings=11)
+    _anim_bob(head, 0.05)
+    cone("PeacockBeak", (0, -1.55, 3.16), 0.11, 0.42,
+         mat("PeacockBeakM", (0.30, 0.28, 0.30), roughness=0.6),
+         rot=(-1.5708, 0, 0), seg=10)
+    for dx in (-0.18, 0, 0.18):
+        limb("CrestStem", (0, -1.10, 3.52), (dx, -1.10, 3.95), 0.028, blue,
+             seg=6)
+        ball("CrestFan", (dx, -1.10, 4.05), (0.13, 0.06, 0.17), teal,
+             seg=12, rings=8)
+    for sx in (-0.30, 0.30):
+        ball("PeacockEye", (sx, -1.38, 3.32), 0.07,
+             mat("PeacockEyeM", (0.06, 0.06, 0.07), roughness=0.3),
+             seg=10, rings=7)
+        limb("PeacockLeg", (sx, -0.15, 0.85), (sx, -0.15, 0.08), 0.06,
+             mat("PeacockLegM", (0.45, 0.40, 0.36), roughness=0.8), seg=8)
+    for x, y in ((-4.4, 2.8), (4.4, 2.8)):
+        tree(x, y, 1.5, mat("PeacockTrunk", (0.42, 0.30, 0.20),
+                            roughness=0.95),
+             mat("PeacockLeaf", (0.28, 0.58, 0.34), roughness=0.9),
+             name="PeacockTree")
+
+
+def _build_ambulance():
+    ground_disc(9.5, mat("AmbGround", (0.42, 0.44, 0.48), roughness=0.95),
+                "GroundAmb")
+    box("AmbRoad", (0, 0, 0.04), (16.0, 4.6, 0.08),
+        mat("AmbAsphalt", (0.16, 0.16, 0.18), roughness=0.95))
+    for i in range(6):
+        box("RoadDash", (-6.5 + i * 2.6, 0, 0.10), (1.3, 0.18, 0.03),
+            mat("DashM", WARM_WHITE, roughness=0.7))
+    white = mat("AmbWhite", (0.95, 0.95, 0.94), roughness=0.38)
+    red = mat("AmbRed", (0.88, 0.24, 0.26), roughness=0.45)
+    box("AmbBox", (-1.15, 0, 2.05), (4.6, 2.35, 2.9), white, bevel=0.10)
+    box("AmbCab", (2.55, 0, 1.55), (2.5, 2.25, 1.95), white, bevel=0.14)
+    box("AmbWindshield", (3.55, 0, 2.05), (0.55, 1.95, 0.95),
+        mat("AmbGlass", (0.35, 0.55, 0.75), roughness=0.12, alpha=0.9),
+        bevel=0.08)
+    box("AmbStripe", (-1.15, -1.20, 1.55), (4.65, 0.06, 0.55), red)
+    box("AmbStripeCab", (2.55, -1.15, 1.30), (2.55, 0.06, 0.45), red)
+    box("CrossV", (-1.15, -1.22, 2.75), (0.42, 0.06, 1.25), red)
+    box("CrossH", (-1.15, -1.22, 2.75), (1.25, 0.06, 0.42), red)
+    for x in (-2.55, 2.65):
+        for sy in (-1.12, 1.12):
+            cyl("AmbWheel", (x, sy, 0.62), 0.62, 0.34,
+                mat("AmbTire", (0.09, 0.09, 0.10), roughness=0.85),
+                rot=(1.5708, 0, 0), seg=22)
+            cyl("AmbHub", (x, sy * 1.02, 0.62), 0.30, 0.36,
+                mat("AmbHubM", (0.82, 0.83, 0.86), metallic=0.85,
+                    roughness=0.28), rot=(1.5708, 0, 0), seg=16)
+    for i, (x, c) in enumerate(((1.95, (0.92, 0.25, 0.28)),
+                                (2.55, (0.30, 0.55, 0.98)),
+                                (3.15, (0.92, 0.25, 0.28)))):
+        lamp = box("Siren", (x, 0, 2.72), (0.48, 0.85, 0.34),
+                   mat("Siren%d" % i, c, emission=c, emission_strength=1.6),
+                   bevel=0.10)
+        if i == 1:
+            _anim_pulse(lamp, 0.12)
+    for sy in (-0.78, 0.78):
+        ball("AmbHeadlight", (3.82, sy, 1.15), (0.16, 0.26, 0.22),
+             mat("AmbLightM", (1.0, 0.92, 0.65),
+                 emission=(1.0, 0.88, 0.55), emission_strength=1.3),
+             seg=14, rings=9)
+    box("AmbGrille", (3.84, 0, 0.95), (0.10, 1.15, 0.55),
+        mat("GrilleM", (0.25, 0.26, 0.30), metallic=0.6, roughness=0.45),
+        bevel=0.04)
+
+
+def _build_saxophone():
+    _product_base((0.10, 0.09, 0.11))
+    brass = mat("SaxBrass", (0.88, 0.66, 0.28), metallic=0.92,
+                roughness=0.26)
+    brass2 = mat("SaxBrass2", (0.96, 0.76, 0.36), metallic=0.92,
+                 roughness=0.22)
+    limb("SaxBody", (0.55, 0, 4.35), (0.15, 0, 1.55), 0.30, brass, r2=0.36,
+         seg=18)
+    torus("SaxBow", (-0.15, 0, 1.35), 0.62, 0.30, brass,
+          rot=(0, 0, 0), arc=180.0, start=180.0, major=24, minor=14)
+    limb("SaxBellTube", (-0.77, 0, 1.35), (-1.05, 0, 2.55), 0.32, brass,
+         r2=0.40, seg=18)
+    bell = cyl("SaxBell", (-1.18, 0, 3.05), 0.42, 1.05, brass2, r_top=0.95,
+               rot=(0, 0.22, 0), seg=26)
+    _anim_pulse(bell, 0.03)
+    torus("SaxBellRim", (-1.30, 0, 3.55), 0.95, 0.07, brass2,
+          rot=(0, 0.22, 0), major=32, minor=8)
+    limb("SaxNeck", (0.55, 0, 4.35), (1.25, 0, 4.95), 0.17, brass2, r2=0.12,
+         seg=14)
+    box("Mouthpiece", (1.55, 0, 5.05), (0.62, 0.20, 0.24),
+        mat("MouthM", (0.10, 0.10, 0.12), roughness=0.5), bevel=0.06)
+    for i in range(7):
+        z = 3.95 - i * 0.36
+        x = 0.50 - i * 0.05
+        cyl("SaxKey", (x, -0.34, z), 0.17, 0.09,
+            mat("PearlKey", (0.96, 0.94, 0.90), roughness=0.3),
+            rot=(1.5708, 0, 0), seg=16)
+        torus("KeyGuard", (x, -0.30, z), 0.21, 0.035, brass2,
+              rot=(1.5708, 0, 0), major=20, minor=6)
+    for i, (x, z) in enumerate(((1.55, 1.15), (2.05, 1.75), (1.35, 2.35))):
+        note = ball("MusicNote", (x, -0.55, z), (0.20, 0.12, 0.16),
+                    mat("NoteM%d" % i, GOLD, metallic=0.8, roughness=0.3,
+                        emission=GOLD, emission_strength=0.5),
+                    seg=14, rings=9)
+        limb("NoteStem", (x + 0.18, -0.55, z), (x + 0.18, -0.55, z + 0.62),
+             0.035, mat("NoteStemM", GOLD, metallic=0.8, roughness=0.3),
+             seg=6)
+        if i == 0:
+            _anim_bob(note, 0.14)
+
+
+def _build_cherry_blossom():
+    ground_disc(11.0, mat("CherryGround", (0.52, 0.68, 0.44), roughness=1.0),
+                "GroundCherry")
+    cyl("CherryPond", (0, -3.8, 0.05), 4.2, 0.10,
+        mat("CherryWater", (0.42, 0.68, 0.88), roughness=0.12, alpha=0.92),
+        seg=32)
+    trunk = mat("CherryTrunk", (0.36, 0.26, 0.20), roughness=0.95)
+    blossom = mat("Blossom", (0.97, 0.72, 0.80), roughness=0.95)
+    blossom2 = mat("Blossom2", (0.99, 0.84, 0.88), roughness=0.95)
+    for i, (x, y, s) in enumerate(((-4.6, 1.8, 1.25), (0, 3.0, 1.5),
+                                   (4.6, 1.8, 1.25), (-2.4, -0.6, 0.95),
+                                   (2.6, -0.4, 1.0))):
+        limb("CherryTrunk", (x, y, 0), (x + 0.35 * s, y, 2.5 * s),
+             0.26 * s, trunk, r2=0.17 * s, seg=12)
+        for dx, dy, dz, r in ((0, 0, 3.35, 1.55), (-1.05, 0.2, 2.95, 1.1),
+                              (1.05, -0.15, 3.05, 1.15),
+                              (0.15, 0.55, 3.95, 1.05)):
+            ball("BlossomCanopy", (x + dx * s, y + dy * s, dz * s),
+                 (r * s, r * 0.85 * s, r * 0.72 * s),
+                 blossom if (i + int(dz * 10)) % 2 else blossom2,
+                 seg=18, rings=11)
+    for i in range(14):
+        a = i * 2.4
+        petal = ball("FallingPetal",
+                     (4.6 * math.cos(a), -1.5 + 2.6 * math.sin(a),
+                      0.7 + (i % 5) * 0.55),
+                     (0.20, 0.06, 0.14), blossom2, seg=10, rings=7)
+        petal.rotation_euler = (0.4, 0.2, a)
+        if i == 3:
+            _anim_bob(petal, 0.30)
+    bridge = box("CherryBridge", (0, -3.8, 0.55), (5.6, 1.25, 0.22),
+                 mat("BridgeRed", (0.78, 0.30, 0.28), roughness=0.6),
+                 bevel=0.05)
+    for sx in (-2.2, -1.1, 0, 1.1, 2.2):
+        cyl("BridgePost", (sx, -4.35, 0.95), 0.07, 0.85,
+            mat("BridgePostM", (0.66, 0.24, 0.22), roughness=0.6), seg=8)
+    limb("BridgeRail", (-2.6, -4.35, 1.38), (2.6, -4.35, 1.38), 0.06,
+         mat("BridgeRailM", (0.66, 0.24, 0.22), roughness=0.6), seg=8)
+
+
+def _build_cactus_desert():
+    ground_disc(12.0, mat("CactusGround", (0.90, 0.76, 0.52), roughness=1.0),
+                "GroundCactus")
+    for x, y, r, h in ((-7.5, 4.5, 4.2, 2.2), (6.5, 5.0, 4.8, 2.7),
+                       (0, 7.5, 5.5, 3.2)):
+        cone("Mesa", (x, y, h / 2), r, h,
+             mat("MesaM", (0.78, 0.52, 0.36), roughness=1.0), seg=18)
+        cyl("MesaTop", (x, y, h + 0.06), r * 0.42, 0.14,
+            mat("MesaTopM", (0.84, 0.60, 0.42), roughness=1.0), seg=18)
+    green = mat("CactusGreen", (0.30, 0.62, 0.38), roughness=0.85)
+    flower = mat("CactusFlower", (0.95, 0.52, 0.62), roughness=0.8,
+                 emission=(0.95, 0.48, 0.58), emission_strength=0.35)
+    for i, (x, y, s) in enumerate(((0, 0, 1.35), (-3.8, -1.6, 0.95),
+                                   (3.9, -1.2, 1.05), (-2.2, 2.8, 0.7),
+                                   (2.6, 3.0, 0.75))):
+        cyl("Saguaro", (x, y, 1.7 * s), 0.42 * s, 3.4 * s, green,
+            r_top=0.38 * s, seg=16)
+        ball("SaguaroTop", (x, y, 3.42 * s), 0.40 * s, green,
+             seg=16, rings=10)
+        for sx in (-1, 1):
+            limb("CactusArmH", (x + sx * 0.35 * s, y, 2.15 * s),
+                 (x + sx * 0.95 * s, y, 2.15 * s), 0.24 * s, green, seg=12)
+            cyl("CactusArmV", (x + sx * 0.95 * s, y, 2.75 * s), 0.24 * s,
+                1.25 * s, green, r_top=0.21 * s, seg=12)
+            ball("CactusArmTop", (x + sx * 0.95 * s, y, 3.40 * s),
+                 0.23 * s, green, seg=12, rings=8)
+        ball("CactusBloom", (x, y, 3.92 * s), 0.20 * s, flower,
+             seg=12, rings=8)
+    for i, (x, y) in enumerate(((-5.6, -3.6), (5.8, -3.8), (-1.2, -4.4),
+                                (1.6, -4.8))):
+        ball("BarrelCactus", (x, y, 0.55), (0.62, 0.62, 0.60), green,
+             seg=18, rings=11)
+        ball("BarrelBloom", (x, y, 1.22), 0.18, flower, seg=12, rings=8)
+    sun = ball("DesertSun", (-7.8, 6.5, 6.8), 0.95,
+               mat("SunGlow", (1.0, 0.82, 0.45),
+                   emission=(1.0, 0.76, 0.38), emission_strength=1.8),
+               seg=20, rings=12)
+    _anim_pulse(sun, 0.06)
+
+
+def _build_hot_spring():
+    ground_disc(11.0, mat("SpringGround", (0.55, 0.60, 0.55), roughness=1.0),
+                "GroundSpring")
+    rock = mat("SpringRock", (0.48, 0.48, 0.50), roughness=0.95)
+    for i, (x, y, r) in enumerate(((0, 0.4, 4.6), (-4.8, -2.6, 2.5),
+                                   (4.9, -2.4, 2.7))):
+        cyl("SpringPool", (x, y, 0.16), r, 0.32,
+            mat("SpringWater%d" % i, (0.45, 0.82, 0.90), roughness=0.10,
+                alpha=0.92), seg=36)
+        torus("PoolRim", (x, y, 0.34), r + 0.18, 0.30, rock, major=36,
+              minor=9)
+        for j in range(5):
+            a = j * 2.5 + i
+            ball("SteamPuff", (x + (r - 1.2) * math.cos(a),
+                               y + (r - 1.2) * math.sin(a),
+                               0.85 + (j % 3) * 0.42),
+                 (0.55, 0.55, 0.38),
+                 mat("SteamM", (0.96, 0.97, 0.98), roughness=1.0,
+                     alpha=0.62), seg=14, rings=9)
+    for x, y, s in ((-6.8, 3.2, 1.6), (6.9, 3.4, 1.7), (0, 5.6, 1.9)):
+        tree(x, y, s, mat("SpringTrunk", (0.40, 0.30, 0.22), roughness=0.95),
+             mat("SpringLeaf", (0.30, 0.60, 0.38), roughness=0.9),
+             pine=True, name="SpringPine")
+    box("WoodDeck", (0, -5.2, 0.28), (6.4, 1.9, 0.24),
+        mat("DeckWood", WOOD, roughness=0.75), bevel=0.04)
+    for i in range(6):
+        box("DeckPlank", (-2.7 + i * 1.08, -5.2, 0.43), (0.92, 1.75, 0.07),
+            mat("PlankM", WOOD_DARK, roughness=0.8))
+    for sx in (-2.9, 2.9):
+        cyl("LanternPost", (sx, -5.2, 1.05), 0.07, 1.55, rock, seg=10)
+        lamp = box("StoneLantern", (sx, -5.2, 2.0), (0.52, 0.52, 0.55),
+                   mat("LanternGlow", (1.0, 0.85, 0.55),
+                       emission=(1.0, 0.80, 0.45), emission_strength=1.3),
+                   bevel=0.06)
+        prism("LanternRoof", (sx, -5.2, 2.45), 0.85, 0.85, 0.35, rock)
+
+
+def _build_salt_flats():
+    ground_disc(13.0, mat("SaltGround", (0.96, 0.95, 0.93), roughness=0.55),
+                "GroundSalt")
+    cyl("SaltMirror", (0, -1.5, 0.05), 7.8, 0.08,
+        mat("SaltWater", (0.72, 0.86, 0.97), roughness=0.06, alpha=0.88),
+        seg=40)
+    for i in range(9):
+        a = i * 2.35
+        r = 2.2 + (i % 4) * 1.7
+        x, y = r * math.cos(a), -1.5 + r * 0.62 * math.sin(a)
+        ring = torus("SaltRing", (x, y, 0.12), 0.85 + (i % 3) * 0.35, 0.07,
+                     mat("SaltCrust", (0.99, 0.98, 0.96), roughness=0.7),
+                     major=26, minor=7)
+        ring.scale = (1.0, 0.72, 0.45)
+    for x, y, h in ((-8.5, 5.5, 3.4), (-3.5, 7.0, 4.4), (2.5, 6.6, 3.8),
+                    (8.0, 5.2, 3.0)):
+        cone("SaltMountain", (x, y, h / 2), 3.6, h,
+             mat("SaltMtnM", (0.58, 0.55, 0.62), roughness=1.0), seg=16)
+        cone("SaltSnowCap", (x, y, h - 0.45), 1.15, 1.1,
+             mat("SnowCapM", (0.97, 0.97, 0.98), roughness=0.85), seg=16)
+    sun = ball("SaltSun", (6.8, 5.8, 6.2), 0.85,
+               mat("SaltSunGlow", (1.0, 0.88, 0.60),
+                   emission=(1.0, 0.84, 0.50), emission_strength=1.7),
+               seg=20, rings=12)
+    _anim_pulse(sun, 0.05)
+    for i, (x, y) in enumerate(((-3.2, -3.4), (0.4, -4.2), (3.6, -3.2))):
+        ball("SaltCrystal", (x, y, 0.42), (0.34, 0.34, 0.52),
+             mat("CrystalM", (0.92, 0.96, 1.0), roughness=0.18, alpha=0.9),
+             seg=8, rings=6)
+
+
+def _build_pine_forest():
+    ground_disc(12.0, mat("PineGround", (0.34, 0.50, 0.32), roughness=1.0),
+                "GroundPine")
+    box("PinePath", (0, -1.0, 0.05), (2.0, 15.0, 0.10),
+        mat("PathM", (0.62, 0.52, 0.40), roughness=1.0))
+    trunk = mat("PineTrunk", (0.38, 0.27, 0.19), roughness=0.95)
+    leaf = mat("PineLeaf", (0.20, 0.48, 0.30), roughness=0.95)
+    leaf2 = mat("PineLeaf2", (0.26, 0.56, 0.34), roughness=0.95)
+    spots = [(-5.8, 3.8, 2.2), (-3.4, 1.2, 1.8), (-6.4, -1.8, 2.0),
+             (-3.0, -4.2, 1.6), (3.6, 3.4, 2.1), (6.0, 0.8, 1.9),
+             (3.2, -2.6, 1.7), (6.2, -4.6, 2.0), (0.2, 5.6, 2.4),
+             (-1.8, 4.4, 1.7), (2.0, 5.0, 1.8)]
+    for i, (x, y, s) in enumerate(spots):
+        tree(x, y, s, trunk, leaf if i % 2 else leaf2, pine=True,
+             name="Pine")
+    cabin_x, cabin_y = 4.9, -0.9
+    box("LogCabin", (cabin_x, cabin_y, 0.95), (2.6, 2.1, 1.9),
+        mat("CabinWood", WOOD, roughness=0.85), bevel=0.06)
+    prism("CabinRoof", (cabin_x, cabin_y, 2.35), 3.1, 2.6, 0.95,
+          mat("CabinRoofM", (0.42, 0.30, 0.22), roughness=0.9))
+    box("CabinWindow", (cabin_x - 0.55, cabin_y - 1.08, 1.15),
+        (0.62, 0.07, 0.62),
+        mat("CabinGlow", (1.0, 0.84, 0.52),
+            emission=(1.0, 0.78, 0.42), emission_strength=1.2))
+    box("CabinDoor", (cabin_x + 0.62, cabin_y - 1.08, 0.82),
+        (0.68, 0.07, 1.55), mat("CabinDoorM", WOOD_DARK, roughness=0.85))
+    for i in range(7):
+        a = i * 2.2
+        ball("MushroomCap", (2.4 * math.cos(a) - 1.2, -3.4 + 1.6 * math.sin(a),
+                             0.34), (0.30, 0.30, 0.20),
+             mat("MushroomM", (0.88, 0.36, 0.32), roughness=0.8),
+             seg=14, rings=9)
+        cyl("MushroomStem", (2.4 * math.cos(a) - 1.2,
+                             -3.4 + 1.6 * math.sin(a), 0.16), 0.11, 0.32,
+            mat("StemM", WARM_WHITE, roughness=0.9), seg=10)
+
+
+def _build_tulip_field():
+    ground_disc(12.0, mat("TulipGround", (0.42, 0.66, 0.36), roughness=1.0),
+                "GroundTulip")
+    cols = [(0.90, 0.30, 0.34), (0.96, 0.78, 0.28), (0.94, 0.58, 0.72),
+            (0.62, 0.48, 0.92), (0.96, 0.94, 0.90), (0.94, 0.52, 0.28)]
+    for row in range(6):
+        y = -4.6 + row * 1.55
+        box("TulipRowSoil", (0, y, 0.07), (14.5, 1.05, 0.14),
+            mat("SoilM", (0.42, 0.32, 0.24), roughness=1.0))
+        for i in range(11):
+            x = -6.5 + i * 1.3 + (0.3 if row % 2 else 0)
+            limb("TulipStem", (x, y, 0.12), (x, y, 0.78), 0.045,
+                 mat("StemGreen", (0.30, 0.62, 0.34), roughness=0.9), seg=7)
+            cup = cyl("TulipCup", (x, y, 1.02), 0.17, 0.48,
+                      mat("Tulip%d" % ((row + i) % 6), cols[(row + i) % 6],
+                          roughness=0.75), r_top=0.24, seg=12)
+            if row == 2 and i == 5:
+                _anim_bob(cup, 0.08)
+    # windmill backdrop
+    cyl("MillTower", (6.4, 5.2, 2.6), 1.05, 5.2,
+        mat("MillM", (0.86, 0.80, 0.70), roughness=0.9), r_top=0.78, seg=18)
+    cone("MillRoof", (6.4, 5.2, 5.85), 1.15, 1.35,
+         mat("MillRoofM", (0.52, 0.36, 0.26), roughness=0.9), seg=18)
+    for i in range(4):
+        a = i * math.pi / 2 + 0.4
+        blade = box("MillBlade",
+                    (6.4 + 1.85 * math.cos(a), 4.05, 5.15 + 1.85 * math.sin(a)),
+                    (0.55, 0.08, 3.3),
+                    mat("BladeM", WARM_WHITE, roughness=0.8), bevel=0.03)
+        blade.rotation_euler = (0, -a + math.pi / 2, 0)
+    cyl("MillHub", (6.4, 4.0, 5.15), 0.30, 0.35,
+        mat("MillHubM", WOOD_DARK, roughness=0.8), rot=(1.5708, 0, 0),
+        seg=14)
+
+
+def _build_olive_grove():
+    ground_disc(11.5, mat("OliveGround", (0.66, 0.66, 0.44), roughness=1.0),
+                "GroundOlive")
+    trunk = mat("OliveTrunk", (0.48, 0.40, 0.32), roughness=1.0)
+    leaf = mat("OliveLeaf", (0.48, 0.62, 0.42), roughness=0.95)
+    leaf2 = mat("OliveLeaf2", (0.56, 0.68, 0.46), roughness=0.95)
+    spots = [(-4.8, 2.6, 1.35), (0, 3.6, 1.55), (4.8, 2.6, 1.35),
+             (-3.2, -1.2, 1.15), (3.2, -1.2, 1.15), (0, -3.4, 1.25)]
+    for i, (x, y, s) in enumerate(spots):
+        limb("OliveTrunkA", (x, y, 0), (x + 0.30 * s, y, 1.55 * s),
+             0.34 * s, trunk, r2=0.24 * s, seg=12)
+        limb("OliveTrunkB", (x + 0.30 * s, y, 1.55 * s),
+             (x - 0.55 * s, y, 2.55 * s), 0.20 * s, trunk, r2=0.12 * s,
+             seg=10)
+        limb("OliveTrunkC", (x + 0.30 * s, y, 1.55 * s),
+             (x + 1.05 * s, y, 2.65 * s), 0.20 * s, trunk, r2=0.12 * s,
+             seg=10)
+        for dx, dz, r in ((-0.65, 3.05, 1.15), (0.55, 3.45, 1.35),
+                          (1.35, 3.05, 1.05)):
+            ball("OliveCanopy", (x + dx * s, y, dz * s),
+                 (r * s, r * 0.85 * s, r * 0.68 * s),
+                 leaf if i % 2 else leaf2, seg=18, rings=11)
+        for j in range(6):
+            a = j * 1.7 + i
+            ball("OliveFruit", (x + 0.45 * s + 1.05 * s * math.cos(a),
+                                y - 0.95 * s, 2.85 * s + 0.45 * math.sin(a)),
+                 0.11 * s, mat("OliveFruitM", (0.30, 0.42, 0.24),
+                               roughness=0.6), seg=10, rings=7)
+    for i, x in enumerate((-1.8, 1.8)):
+        cyl("OilJar", (x, -5.3, 0.75), 0.52, 1.5,
+            mat("JarClay", (0.76, 0.52, 0.36), roughness=0.85),
+            r_top=0.34, seg=18)
+        torus("JarRim", (x, -5.3, 1.52), 0.36, 0.07,
+              mat("JarRimM", (0.66, 0.44, 0.30), roughness=0.85),
+              major=20, minor=7)
+
+
+def _build_logo_cup():
+    accent = (0.94, 0.62, 0.30)
+    gold = _logo_base("CAFE", accent)
+    cup = cyl("LogoCup", (0, 0.30, 3.05), 0.78, 1.15,
+              mat("CupWhite", WARM_WHITE, roughness=0.4), r_top=0.92,
+              seg=26)
+    _anim_bob(cup, 0.07)
+    torus("CupHandle", (1.02, 0.30, 3.05), 0.42, 0.10, gold,
+          rot=(0, 1.5708, 0), major=24, minor=8)
+    cyl("CoffeeTop", (0, 0.30, 3.64), 0.84, 0.07,
+        mat("CoffeeM", (0.30, 0.19, 0.12), roughness=0.35), seg=26)
+    for dx in (-0.35, 0.05, 0.42):
+        steam = torus("SteamSwirl", (dx, 0.30, 4.15), 0.20, 0.045,
+                      mat("SteamGlow", accent, emission=accent,
+                          emission_strength=0.9), arc=240.0, major=20,
+                      minor=7)
+        steam.rotation_euler = (0, 0.5, 0)
+
+
+def _build_logo_gear():
+    accent = (0.42, 0.72, 0.95)
+    gold = _logo_base("TECH", accent)
+    gear = cyl("LogoGear", (0, 0.30, 3.15), 0.95, 0.34, gold,
+               rot=(1.5708, 0, 0), seg=28)
+    _anim_spin(gear, axis="Y")
+    for i in range(9):
+        a = i * 2 * math.pi / 9
+        tooth = box("GearTooth", (1.12 * math.cos(a), 0.30,
+                                  3.15 + 1.12 * math.sin(a)),
+                    (0.42, 0.32, 0.42), gold, bevel=0.05)
+        tooth.rotation_euler = (0, -a, 0)
+    cyl("GearHole", (0, 0.10, 3.15), 0.42, 0.40,
+        mat("GearHoleM", (0.10, 0.11, 0.14), roughness=0.5),
+        rot=(1.5708, 0, 0), seg=22)
+    ball("GearCore", (0, 0.02, 3.15), (0.26, 0.14, 0.26),
+         mat("GearCoreGlow", accent, emission=accent, emission_strength=1.2),
+         seg=16, rings=10)
+
+
+def _build_logo_home():
+    accent = (0.50, 0.85, 0.58)
+    gold = _logo_base("HOME", accent)
+    box("LogoHouseBody", (0, 0.30, 2.85), (1.85, 0.34, 1.55),
+        mat("HouseWhite", WARM_WHITE, roughness=0.45), bevel=0.06)
+    roof = prism("LogoRoof", (0, 0.30, 3.95), 2.35, 0.55, 0.95, gold)
+    _anim_bob(roof, 0.05)
+    box("LogoDoor", (0, 0.10, 2.55), (0.55, 0.10, 0.95),
+        mat("LogoDoorM", (0.42, 0.30, 0.20), roughness=0.65), bevel=0.05)
+    heart = _heart((0, 0.02, 3.30), 0.52,
+                   mat("HomeHeart", (0.92, 0.42, 0.48),
+                       emission=(0.92, 0.38, 0.44), emission_strength=0.7))
+    for sx in (-0.62, 0.62):
+        box("LogoWindow", (sx, 0.10, 3.15), (0.42, 0.09, 0.42),
+            mat("LogoWinGlow", (1.0, 0.85, 0.52),
+                emission=(1.0, 0.80, 0.45), emission_strength=1.0),
+            bevel=0.04)
+
+
 # ------------------------------------------------------------------- specs
 # kind: (Arabic name, category, icon, builder, camera, target, lens,
 #        key light (kind,pos,energy,color,size), fill energy,
@@ -10100,6 +11473,166 @@ _SCENE_ROWS.extend([
      ((0.04, 0.07, 0.12), 0.7)),
 ])
 
+# --- v22 new scenes & models (36) ---
+_SCENE_ROWS.extend([
+    ("HATSHEPSUT", "معبد حتشبسوت", "مشاهد", "HOME", _build_hatshepsut,
+     (12.0, -15.0, 9.5), (0, 0.6, 3.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.93, 0.78), 3), 340,
+     ((0.52, 0.70, 0.95), 0.92)),
+    ("KARNAK", "معابد الكرنك", "مشاهد", "HOME", _build_karnak,
+     (12.0, -15.5, 9.5), (0, 0.2, 3.2), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.94, 0.80), 3), 340,
+     ((0.52, 0.70, 0.95), 0.92)),
+    ("EIFFEL", "برج إيفل", "مشاهد", "HOME", _build_eiffel,
+     (11.5, -15.0, 9.0), (0, 0, 5.2), 37,
+     ("SUN", (8, -6, 12), 3.6, (1, 0.90, 0.74), 3), 330,
+     ((0.55, 0.68, 0.92), 0.88)),
+    ("TAJ_MAHAL", "تاج محل", "مشاهد", "HOME", _build_taj_mahal,
+     (11.5, -15.5, 9.0), (0, 0.6, 3.4), 38,
+     ("SUN", (8, -6, 12), 3.8, (1, 0.95, 0.86), 3), 340,
+     ((0.54, 0.70, 0.94), 0.92)),
+    ("GREAT_WALL", "سور الصين", "مشاهد", "WORLD", _build_great_wall,
+     (13.5, -16.5, 11.0), (0, 1.2, 2.8), 37,
+     ("SUN", (8, -6, 13), 3.8, (1, 0.95, 0.85), 3), 340,
+     ((0.50, 0.69, 0.94), 0.92)),
+    ("PHARMACY", "صيدلية", "غرف", "HOME", _build_pharmacy,
+     (6.4, -7.6, 4.9), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 780, (0.94, 1.0, 0.96), 4.5), 300,
+     ((0.62, 0.76, 0.82), 0.62)),
+    ("DENTAL_CLINIC", "عيادة أسنان", "غرف", "HOME", _build_dental_clinic,
+     (6.4, -7.6, 4.9), (0, 0.3, 1.7), 40,
+     ("AREA", (3.6, -3.4, 5.4), 780, (0.94, 0.98, 1.0), 4.5), 300,
+     ((0.64, 0.76, 0.86), 0.62)),
+    ("PHOTO_STUDIO", "استوديو تصوير", "غرف", "CAMERA_DATA",
+     _build_photo_studio,
+     (6.6, -8.4, 5.2), (0.3, 0.2, 1.7), 40,
+     ("AREA", (3.8, -3.6, 5.6), 700, (1, 0.97, 0.92), 4.5), 280,
+     ((0.10, 0.10, 0.14), 0.7)),
+    ("LAUNDRY", "مغسلة عصرية", "غرف", "HOME", _build_laundry,
+     (6.6, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 780, (0.94, 0.97, 1.0), 4.5), 300,
+     ((0.62, 0.74, 0.86), 0.62)),
+    ("PET_SHOP", "محل حيوانات", "غرف", "HOME", _build_pet_shop,
+     (6.6, -7.8, 5.0), (0, 0.2, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.95, 0.88), 4.5), 300,
+     ((0.64, 0.72, 0.82), 0.6)),
+    ("TENNIS_COURT", "ملعب تنس", "ألعاب", "WORLD", _build_tennis_court,
+     (13.0, -15.5, 11.5), (0, 0, 1.2), 37,
+     ("SUN", (9, -7, 14), 3.9, (1, 0.97, 0.90), 3), 350,
+     ((0.46, 0.68, 0.95), 0.92)),
+    ("GOLF_COURSE", "ملعب جولف", "ألعاب", "WORLD", _build_golf_course,
+     (13.0, -15.5, 11.5), (0.5, 0, 1.2), 37,
+     ("SUN", (9, -7, 14), 3.9, (1, 0.97, 0.90), 3), 350,
+     ((0.48, 0.69, 0.94), 0.92)),
+    ("SKATE_PARK", "حديقة تزلج", "ألعاب", "MESH_CUBE", _build_skate_park,
+     (12.0, -14.5, 10.0), (0, 0, 1.4), 38,
+     ("SUN", (8, -6, 13), 3.8, (1, 0.96, 0.88), 3), 340,
+     ((0.50, 0.69, 0.94), 0.9)),
+    ("FERRIS_WHEEL", "عجلة ملاهي", "ألعاب", "WORLD", _build_ferris_wheel,
+     (12.5, -16.0, 9.5), (0, 0.2, 4.6), 37,
+     ("AREA", (5.4, -5.4, 9.0), 820, (1, 0.90, 0.78), 5.5), 330,
+     ((0.16, 0.20, 0.42), 0.82)),
+    ("AIR_CONDITIONER", "مكيف هواء", "منتجات", "HOME",
+     _build_air_conditioner,
+     (5.8, -7.6, 4.8), (0, -0.2, 2.3), 42,
+     ("AREA", (4.0, -4.0, 5.8), 750, (0.94, 0.98, 1.0), 4.5), 290,
+     ((0.09, 0.12, 0.18), 0.72)),
+    ("WASHING_MACHINE", "غسالة ملابس", "منتجات", "HOME",
+     _build_washing_machine,
+     (5.8, -7.8, 5.0), (0, -0.2, 2.2), 42,
+     ("AREA", (4.0, -4.0, 5.8), 750, (0.95, 0.98, 1.0), 4.5), 290,
+     ((0.09, 0.11, 0.16), 0.72)),
+    ("MICROWAVE", "ميكروويف", "منتجات", "HOME", _build_microwave,
+     (6.0, -7.8, 4.9), (0, -0.2, 2.0), 42,
+     ("AREA", (4.0, -4.0, 5.8), 740, (1, 0.95, 0.88), 4.5), 290,
+     ((0.09, 0.09, 0.13), 0.72)),
+    ("ELECTRIC_BIKE", "دراجة كهربائية", "منتجات", "AUTO",
+     _build_electric_bike,
+     (7.2, -8.8, 5.4), (0, 0, 1.9), 41,
+     ("AREA", (4.4, -4.4, 6.4), 760, (0.92, 0.97, 1.0), 4.5), 300,
+     ((0.08, 0.12, 0.16), 0.74)),
+    ("GAMING_CHAIR", "كرسي ألعاب", "منتجات", "HOME", _build_gaming_chair,
+     (6.2, -8.2, 5.4), (0, 0, 2.5), 41,
+     ("AREA", (4.2, -4.2, 6.2), 740, (0.90, 0.94, 1.0), 4.5), 295,
+     ((0.06, 0.06, 0.12), 0.75)),
+    ("DRAWING_TABLET", "تابلت رسم", "منتجات", "CAMERA_DATA",
+     _build_drawing_tablet,
+     (6.0, -7.8, 5.0), (0.2, 0, 2.0), 42,
+     ("AREA", (4.0, -4.0, 5.8), 740, (0.92, 0.96, 1.0), 4.5), 290,
+     ((0.07, 0.09, 0.15), 0.74)),
+    ("GIRAFFE", "زرافة", "موديلات", "MESH_UVSPHERE", _build_giraffe,
+     (10.5, -13.0, 8.5), (0.6, 0, 3.8), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.94, 0.80), 3), 340,
+     ((0.52, 0.70, 0.95), 0.92)),
+    ("PANDA", "باندا", "موديلات", "MESH_UVSPHERE", _build_panda,
+     (8.6, -10.8, 6.8), (0, 0, 2.2), 40,
+     ("SUN", (7, -5, 11), 3.6, (0.96, 1.0, 0.90), 3), 320,
+     ((0.50, 0.69, 0.92), 0.9)),
+    ("KOALA", "كوالا", "موديلات", "MESH_UVSPHERE", _build_koala,
+     (8.8, -11.0, 7.2), (0, 0, 2.9), 39,
+     ("SUN", (7, -5, 12), 3.7, (1, 0.96, 0.88), 3), 330,
+     ((0.50, 0.69, 0.93), 0.9)),
+    ("FLAMINGO", "فلامنجو", "موديلات", "MESH_UVSPHERE", _build_flamingo,
+     (9.6, -12.0, 7.6), (0.3, 0, 2.4), 39,
+     ("SUN", (8, -6, 12), 3.8, (1, 0.94, 0.82), 3), 330,
+     ((0.54, 0.72, 0.94), 0.92)),
+    ("PEACOCK", "طاووس", "موديلات", "MESH_UVSPHERE", _build_peacock,
+     (9.2, -11.6, 7.4), (0, 0, 2.5), 39,
+     ("SUN", (7, -5, 12), 3.7, (1, 0.96, 0.88), 3), 330,
+     ((0.48, 0.68, 0.93), 0.9)),
+    ("AMBULANCE", "سيارة إسعاف", "موديلات", "AUTO", _build_ambulance,
+     (11.0, -13.0, 8.4), (0.3, 0, 1.9), 38,
+     ("SUN", (8, -6, 12), 3.8, (1, 0.96, 0.90), 3), 340,
+     ((0.48, 0.68, 0.94), 0.92)),
+    ("SAXOPHONE", "ساكسفون", "موديلات", "MATERIAL", _build_saxophone,
+     (6.4, -8.6, 5.8), (0, 0, 2.8), 41,
+     ("AREA", (4.2, -4.2, 6.4), 780, (1, 0.92, 0.78), 4.5), 300,
+     ((0.07, 0.06, 0.09), 0.72)),
+    ("CHERRY_BLOSSOM", "أزهار كرز", "طبيعة", "WORLD", _build_cherry_blossom,
+     (12.0, -15.0, 9.6), (0, 0, 2.6), 38,
+     ("SUN", (8, -6, 12), 3.7, (1, 0.92, 0.86), 3), 340,
+     ((0.58, 0.72, 0.94), 0.9)),
+    ("CACTUS_DESERT", "صحراء صبار", "طبيعة", "MESH_CONE",
+     _build_cactus_desert,
+     (12.0, -15.0, 9.4), (0, 0.4, 2.6), 38,
+     ("SUN", (8, -6, 13), 4.0, (1, 0.92, 0.74), 3), 350,
+     ((0.56, 0.70, 0.94), 0.92)),
+    ("HOT_SPRING", "ينابيع ساخنة", "طبيعة", "WORLD", _build_hot_spring,
+     (12.0, -15.0, 10.0), (0, 0, 1.8), 38,
+     ("AREA", (5.2, -5.2, 8.4), 780, (0.90, 0.96, 1.0), 5.5), 330,
+     ((0.42, 0.62, 0.82), 0.85)),
+    ("SALT_FLATS", "مسطحات ملحية", "طبيعة", "WORLD", _build_salt_flats,
+     (13.0, -16.0, 10.5), (0, 0.4, 1.8), 37,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 350,
+     ((0.62, 0.76, 0.95), 0.94)),
+    ("PINE_FOREST", "غابة صنوبر", "طبيعة", "WORLD", _build_pine_forest,
+     (12.5, -15.5, 10.5), (0, 0.4, 2.6), 38,
+     ("SUN", (7, -6, 13), 3.6, (0.94, 1.0, 0.90), 3), 340,
+     ((0.46, 0.66, 0.90), 0.9)),
+    ("TULIP_FIELD", "حقل توليب", "طبيعة", "MESH_UVSPHERE",
+     _build_tulip_field,
+     (12.5, -15.5, 10.5), (0.5, 0.4, 2.0), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.96, 0.88), 3), 350,
+     ((0.52, 0.70, 0.95), 0.92)),
+    ("OLIVE_GROVE", "بستان زيتون", "طبيعة", "WORLD", _build_olive_grove,
+     (12.0, -15.0, 9.8), (0, 0, 2.4), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.94, 0.80), 3), 345,
+     ((0.54, 0.70, 0.93), 0.92)),
+    ("LOGO_CUP", "شعار كوب قهوة", "شعارات", "FONT_DATA", _build_logo_cup,
+     (0.6, -8.6, 3.2), (0, 0.35, 2.7), 44,
+     ("AREA", (3.2, -4.2, 4.8), 720, (1, 0.92, 0.80), 4), 280,
+     ((0.06, 0.05, 0.07), 0.68)),
+    ("LOGO_GEAR", "شعار ترس", "شعارات", "FONT_DATA", _build_logo_gear,
+     (0.6, -8.6, 3.2), (0, 0.35, 2.7), 44,
+     ("AREA", (3.2, -4.2, 4.8), 720, (0.88, 0.94, 1.0), 4), 280,
+     ((0.04, 0.06, 0.11), 0.7)),
+    ("LOGO_HOME", "شعار منزل", "شعارات", "FONT_DATA", _build_logo_home,
+     (0.6, -8.6, 3.2), (0, 0.35, 2.7), 44,
+     ("AREA", (3.2, -4.2, 4.8), 720, (0.92, 1.0, 0.90), 4), 280,
+     ((0.05, 0.08, 0.07), 0.68)),
+])
+
+
 
 SCENES = {}
 for _row in _SCENE_ROWS:
@@ -10117,7 +11650,7 @@ def build_scene(kind, context):
     """Build one library scene additively; returns created object count."""
     global _COLL, _PREFIX, _CREATED
     spec = SCENES[kind]
-    _PREFIX = "F21 %s" % kind.title()
+    _PREFIX = "F22 %s" % kind.title()
     _CREATED = []
     # Own collection named in Arabic; re-runs reuse it, never delete work.
     coll_name = A(spec["arabic"])
@@ -10201,7 +11734,7 @@ def build_scene(kind, context):
 # ---------------------------------------------------------------- operator
 class FORGE3D_OT_scene(Operator):
     """إضافة مشهد أو موديل جاهز من مكتبة Forge 3D بنقرة واحدة"""
-    bl_description = A("أضف واحدًا من 162 مشهدًا وموديلًا جاهزًا دون مسح عملك")
+    bl_description = A("أضف واحدًا من 199 مشهدًا وموديلًا جاهزًا دون مسح عملك")
     bl_idname = "forge3d.scene"
     bl_label = A("مكتبة المشاهد")
     bl_options = {"REGISTER", "UNDO"}
@@ -10238,7 +11771,7 @@ class FORGE3D_PT_scenes(Panel):
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("162 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
+        layout.label(text=A("199 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
         for category in CATEGORIES:
             layout.label(text=A(category))
             grid = layout.grid_flow(row_major=True, columns=2, align=True)
@@ -10270,7 +11803,7 @@ def register():
             except Exception:
                 print("Forge Scenes: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Scene Library v21: %d scenes loaded" % len(SCENES))
+    print("Forge 3D Scene Library v22: %d scenes loaded" % len(SCENES))
 
 
 def unregister():
