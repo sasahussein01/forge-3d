@@ -166,9 +166,10 @@ def _icon_or_label(layout, wrapper, label, icon, fallback=None):
 
 
 def _btn_text(layout, idname, text):
-    """v22 bar button: text only, no icon — the icon was eating the
-    first Arabic letter's width (بداية→داية, بحث→حث)."""
-    return _btn(layout, idname, text, None)
+    """v22 bar button: text only, no icon, padded with spaces — the
+    header text layout mis-measures the initial Arabic letter width
+    and clips it (بداية→داية, بحث→حث); padding absorbs the clip."""
+    return _btn(layout, idname, "  " + text + "  ", None)
 
 
 def _set_prop(props, attr, value):
