@@ -431,6 +431,11 @@ _LICENSE_AR = {
     "cc-by-nd": "نسب + بلا تعديل",
     "cc-by-nc-nd": "نسب + غير تجاري + بلا تعديل",
     "free": "مجاني", "editorial": "تحريري فقط",
+    "cc-attribution": "نسب العمل لصاحبه",
+    "cc-attribution-sharealike": "نسب + مشاركة بالمثل",
+    "cc-attribution-noncommercial": "نسب + غير تجاري",
+    "cc-attribution-noderivs": "نسب + بلا تعديل",
+    "cc0-1.0": "ملك عام — استخدام حر",
 }
 def translate_query(query):
     words = str(query or "").strip().split()
@@ -473,9 +478,12 @@ def sketchfab_search(query, token="", license_filter="ALL",
     if downloadable_only:
         results = [r for r in results if r["isDownloadable"]]
     wanted = str(license_filter or "ALL").lower()
+    aliases = {"cc-by": ("cc-by", "cc-attribution"),
+               "cc0": ("cc0", "cc0-1.0")}
     if wanted not in ("all", ""):
+        ok = aliases.get(wanted, (wanted,))
         results = [r for r in results
-                   if str(r["license"]).lower().replace(" ", "-") == wanted]
+                   if str(r["license"]).lower().replace(" ", "-") in ok]
     return results
 
 
