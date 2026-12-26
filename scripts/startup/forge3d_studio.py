@@ -1396,9 +1396,9 @@ def _draw_big_toolbar(self, context):
     row = layout.row(align=True)
     row.scale_y = 1.55
     row.scale_x = 1.12
-    _btn_text(row, "forge3d.home", "بداية")
+    _btn_text(row, "forge3d.home", "الرئيسية")
     _btn_text(row, "forge3d.scenes_home", "مشاهد")
-    _btn_text(row, "forge3d.studio_search", "بحث")
+    _btn_text(row, "forge3d.studio_search", "ابحث")
     _icon_or_label(row, "forge3d.touch_add", "أضف", "ADD",
                    "mesh.primitive_cube_add")
     _icon_or_label(row, "forge3d.touch_move", "حرّك",
