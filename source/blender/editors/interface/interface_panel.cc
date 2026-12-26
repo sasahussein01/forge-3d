@@ -1446,6 +1446,54 @@ bool panel_should_show_background(const ARegion *region, const PanelType *panel_
 #define TABS_PADDING_BETWEEN_FACTOR 4.0f
 #define TABS_PADDING_TEXT_FACTOR 6.0f
 
+/* Forge 3D (phone): desktop sidebar categories (Item/Tool/View/Animation)
+ * must not appear beside the Forge tab. Python unregisters their panels,
+ * but a stale category can survive in the region tab list, so filter at
+ * the C++ source: never add, draw, or activate those categories on
+ * Android. FORGE3D_SHOW_DESKTOP_TABS=1 restores them; =0 hides them on
+ * any platform. */
+static bool forge3d_hide_desktop_tabs()
+{
+  const char *env = std::getenv("FORGE3D_SHOW_DESKTOP_TABS");
+  if (env && env[0]) {
+    return env[0] == '0';
+  }
+#ifdef __ANDROID__
+  return true;
+#else
+  return false;
+#endif
+}
+
+static bool forge3d_is_desktop_category(const char *name)
+{
+  if (!name || !forge3d_hide_desktop_tabs()) {
+    return false;
+  }
+  static const char *desktop[] = {"Item", "Tool", "View", "Animation"};
+  for (const char *candidate : desktop) {
+    const char *a = name;
+    const char *b = candidate;
+    while (*a && *b) {
+      char ca = *a++;
+      char cb = *b++;
+      if (ca >= 'A' && ca <= 'Z') {
+        ca = char(ca - 'A' + 'a');
+      }
+      if (cb >= 'A' && cb <= 'Z') {
+        cb = char(cb - 'A' + 'a');
+      }
+      if (ca != cb) {
+        break;
+      }
+      if (!*a && !*b) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 static constexpr const char *panel_category_tabs_block_name = "panel_category_tabs";
 
 static void expand_panel_region(bContext &C, ARegion *region)
@@ -1591,6 +1639,9 @@ void panel_category_tabs_draw_all(const bContext *C,
       reinterpret_cast<ID *>(CTX_wm_screen(C)), RNA_Region, region);
   PropertyRNA *prop = RNA_struct_find_property(&ptr, "active_panel_category");
   for (auto [i, pc_dyn] : region->runtime->panels_category.enumerate()) {
+    if (forge3d_is_desktop_category(pc_dyn.idname)) {
+      continue;
+    }
     Button *button = nullptr;
     const char *category_id = pc_dyn.idname;
     const char *category_id_draw = IFACE_(category_id);
@@ -2457,10 +2508,18 @@ static void handle_panel_header(const bContext *C,
 
 bool panel_category_is_visible(const ARegion *region)
 {
-  /* Check for more than one category. */
-  return region->runtime->panels_category.first_ &&
+  /* Check for more than one category, ignoring hidden desktop tabs. */
+  int visible_categories = 0;
+  for (const PanelCategoryDyn *pc_dyn = region->runtime->panels_category.first_; pc_dyn;
+       pc_dyn = pc_dyn->next)
+  {
+    if (!forge3d_is_desktop_category(pc_dyn->idname)) {
+      visible_categories++;
+    }
+  }
+  return visible_categories > 0 &&
          (!bool(region->runtime->type->flag & ARegionTypeFlag::HideSinglePanelCategories) ||
-          region->runtime->panels_category.first_ != region->runtime->panels_category.last());
+          visible_categories > 1);
 }
 
 bool panel_category_tabs_is_visible(const ARegion *region)
@@ -2530,6 +2589,9 @@ static void panel_category_active_set(ARegion *region, const char *idname, bool 
 
 void panel_category_active_set(ARegion *region, const char *idname)
 {
+  if (forge3d_is_desktop_category(idname)) {
+    return;
+  }
   panel_category_active_set(region, idname, false);
 }
 
@@ -2554,14 +2616,21 @@ void panel_category_active_set_default(ARegion *region, const char *idname)
 const char *panel_category_active_get(ARegion *region, bool set_fallback)
 {
   for (PanelCategoryStack &pc_act : region->panels_category_active) {
-    if (panel_category_find(region, pc_act.idname)) {
+    if (!forge3d_is_desktop_category(pc_act.idname) &&
+        panel_category_find(region, pc_act.idname))
+    {
       return pc_act.idname;
     }
   }
 
   if (set_fallback) {
-    PanelCategoryDyn *pc_dyn = static_cast<PanelCategoryDyn *>(
-        region->runtime->panels_category.first_);
+    PanelCategoryDyn *pc_dyn = nullptr;
+    for (PanelCategoryDyn &candidate : region->runtime->panels_category) {
+      if (!forge3d_is_desktop_category(candidate.idname)) {
+        pc_dyn = &candidate;
+        break;
+      }
+    }
     if (pc_dyn) {
       panel_category_active_set(region, pc_dyn->idname, true);
       return pc_dyn->idname;
@@ -2573,6 +2642,9 @@ const char *panel_category_active_get(ARegion *region, bool set_fallback)
 
 void panel_category_add(ARegion *region, const char *name, int icon)
 {
+  if (forge3d_is_desktop_category(name)) {
+    return;
+  }
   PanelCategoryDyn *pc_dyn = MEM_new<PanelCategoryDyn>(__func__);
   BLI_addtail(&region->runtime->panels_category, pc_dyn);
 
