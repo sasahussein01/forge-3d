@@ -1,6 +1,6 @@
-# Forge 3D v23 — Stage D phone pack
+# Forge 3D v24 — Stage D phone pack
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v23: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
+"""Forge 3D v24: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
 
 This module is defensive by design: every operator reports instead of
 raising, so a failure here can never block Forge 3D startup.
@@ -74,17 +74,17 @@ def A(text):
 
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "23"
+APP_VERSION = "24"
 TOUCH_SCALE_Y = 2.6
 TOUCH_SCALE_Y_SOFT = 2.4
 
 bl_info = {
     "name": APP_NAME + " — " + A("حزمة الهاتف"),
     "author": APP_NAME,
-    "version": (23, 0, 0),
+    "version": (24, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": A("v23: 64 قالبًا عربيًا و96 خامة و56 إضاءة ونحت "
+    "description": A("v24: 76 قالبًا عربيًا و112 خامة و66 إضاءة ونحت "
                      "ونمذجة لمسية وتصدير ورندر ودروس عربية للهاتف"),
 }
 
@@ -1614,6 +1614,162 @@ def _make_tpl_v23(kind):
 
 
 
+# v24 templates: parametric builders (landmarks, games, animals, nature)
+_V24_TPL = {
+    "STATUE_LIBERTY": ((0.42, 0.72, 0.66), (0.82, 0.74, 0.58), "statue"),
+    "GOLDEN_GATE": ((0.88, 0.38, 0.24), (0.35, 0.55, 0.75), "bridge"),
+    "STONEHENGE": ((0.68, 0.66, 0.6), (0.48, 0.68, 0.42), "stones"),
+    "PARTHENON": ((0.9, 0.86, 0.76), (0.62, 0.55, 0.42), "columns"),
+    "SAINT_BASIL": ((0.88, 0.52, 0.42), (0.35, 0.65, 0.55), "domes"),
+    "VOLLEYBALL": ((0.92, 0.82, 0.62), (0.3, 0.55, 0.85), "court"),
+    "MINI_GOLF": ((0.38, 0.72, 0.42), (0.95, 0.85, 0.45), "golf"),
+    "GORILLA": ((0.28, 0.28, 0.32), (0.72, 0.66, 0.6), "gorilla"),
+    "CROCODILE": ((0.38, 0.62, 0.42), (0.82, 0.85, 0.66), "croc"),
+    "JELLYFISH": ((0.85, 0.62, 0.92), (0.65, 0.85, 1.0), "jelly"),
+    "CORAL_LAGOON": ((0.3, 0.72, 0.82), (0.98, 0.55, 0.48), "lagoon"),
+    "AUTUMN_FOREST": ((0.85, 0.55, 0.28), (0.92, 0.72, 0.35), "forest"),
+}
+
+
+def _tpl_v24(kind):
+    main_c, accent_c, shape = _V24_TPL[kind]
+    main = _material("Forge V24 " + kind, main_c, 0.05, 0.72)
+    accent = _material("Forge V24 Accent " + kind, accent_c, 0.25, 0.42,
+                       emission=accent_c if shape == "jelly" else None,
+                       emission_strength=1.4)
+    ground = _material("Forge V24 Ground " + kind, (0.32, 0.38, 0.34),
+                       0.0, 0.95)
+    _cube("Ground", (0, 0, -0.06), (6.5, 4.6, 0.06), ground)
+    if shape == "statue":
+        _cube("Pedestal", (0, 0.6, 1.0), (1.5, 1.5, 1.0), accent, bevel=0.06)
+        _cylinder("Robe", (0, 0.6, 3.1), 0.72, 2.6, main)
+        _sphere("Head", (0, 0.6, 4.85), 0.5, mat=main)
+        for i in range(7):
+            _cone("CrownSpike", (-0.55 + i * 0.18, 0.6, 5.5), 0.08, 0.65, main)
+        _cylinder("ArmUp", (0.95, 0.6, 4.9), 0.16, 1.5, main,
+                  rotation=(0, -0.6, 0))
+        _sphere("Flame", (1.45, 0.6, 5.95), 0.3, mat=accent)
+        _cube("Tablet", (-0.95, 0.35, 3.7), (0.4, 0.1, 0.55), accent)
+    elif shape == "bridge":
+        _cube("Water", (0, 0, 0.02), (7.5, 3.6, 0.06), accent)
+        _cube("Deck", (0, 0, 1.7), (7.2, 0.95, 0.16), main)
+        for x in (-2.4, 2.4):
+            for sy in (-0.8, 0.8):
+                _cube("Tower", (x, sy, 3.0), (0.3, 0.24, 3.0), main)
+            _cube("TowerBar", (x, 0, 5.2), (0.3, 1.0, 0.24), main)
+        for i in range(13):
+            x = -3.6 + i * 0.6
+            _cylinder("Cable", (x, -0.85, 2.9), 0.035, 2.3, main)
+            _cylinder("Cable2", (x, 0.85, 2.9), 0.035, 2.3, main)
+        for x in (-1.6, 0.6):
+            _cube("Car", (x, -0.3, 2.05), (0.62, 0.3, 0.24), accent, bevel=0.06)
+    elif shape == "stones":
+        import math as _m
+        for i in range(10):
+            a = i * _m.pi / 5
+            x, y = 3.1 * _m.cos(a), 3.1 * _m.sin(a) + 0.3
+            _cube("Stone", (x, y, 1.15), (0.42, 0.3, 1.15), main, bevel=0.05)
+            if i % 2 == 0:
+                _cube("Lintel", (x, y, 2.5), (0.85, 0.34, 0.22), accent)
+        _cylinder("Altar", (0, 0.3, 0.3), 0.95, 0.6, accent)
+    elif shape == "columns":
+        for x in (-3.6, -1.8, 0, 1.8, 3.6):
+            _cylinder("Column", (x, -0.8, 1.9), 0.34, 3.8, main)
+            _cylinder("ColumnB", (x, 1.6, 1.9), 0.34, 3.8, main)
+        _cube("Roof", (0, 0.4, 4.05), (4.6, 1.7, 0.26), accent)
+        _cone("Pediment", (0, -0.8, 4.75), 1.15, 1.05, main)
+        _cube("Cella", (0, 0.45, 2.0), (3.2, 1.0, 1.85), accent)
+        _cube("Steps", (0, 0.4, 0.3), (5.0, 2.2, 0.3), main)
+    elif shape == "domes":
+        _cube("Cathedral", (0, 0.6, 1.55), (2.7, 2.0, 1.55), accent, bevel=0.06)
+        for x, y, h in ((0, 0.6, 2.6), (-1.9, -0.4, 1.8), (1.9, -0.4, 1.8),
+                        (-1.9, 1.6, 1.6), (1.9, 1.6, 1.6)):
+            _cylinder("Drum", (x, y, 3.1 + h * 0.18), 0.55, h * 0.4, accent)
+            _cone("OnionDome", (x, y, 3.55 + h * 0.55), 0.78, h * 0.85, main)
+            _sphere("DomeTip", (x, y, 4.05 + h * 0.95), 0.17, mat=accent)
+        for x in (-1.4, 0, 1.4):
+            _cube("Window", (x, -1.45, 1.55), (0.36, 0.06, 0.75), main)
+    elif shape == "court":
+        _cube("Court", (0, 0, 0.08), (5.4, 2.9, 0.1), main)
+        _cube("Net", (0, 0, 1.25), (0.05, 2.9, 0.62), accent)
+        for sy in (-2.9, 2.9):
+            _cylinder("Post", (0, sy, 1.25), 0.08, 2.5, accent)
+        _sphere("Ball", (1.8, -1.2, 2.0), 0.38, mat=accent)
+        for x in (-2.8, 2.8):
+            _cube("Line", (x, 0, 0.2), (0.08, 2.9, 0.03), accent)
+    elif shape == "golf":
+        for x, y in ((-3.2, -1.3), (0.2, 1.1), (3.4, -0.7)):
+            _cylinder("Green", (x, y, 0.18), 1.25, 0.12, main)
+            _cylinder("Hole", (x + 0.45, y, 0.26), 0.2, 0.05, accent)
+            _cylinder("FlagPole", (x + 0.45, y, 0.85), 0.035, 1.2, accent)
+            _cone("Flag", (x + 0.72, y, 1.32), 0.3, 0.42, accent)
+            _sphere("GolfBall", (x - 0.7, y - 0.35, 0.36), 0.16, mat=accent)
+        _cube("Bridge", (0, -2.3, 0.45), (1.8, 0.5, 0.12), accent)
+    elif shape == "gorilla":
+        _sphere("Body", (0, 0.2, 1.5), 1.1, scale=(1.1, 0.85, 1.2), mat=main)
+        _sphere("Belly", (0, -0.65, 1.3), 0.8, scale=(0.95, 0.5, 1.05), mat=accent)
+        _sphere("Head", (0, -0.1, 2.95), 0.68, mat=main)
+        _sphere("Face", (0, -0.68, 2.85), 0.48, scale=(1.05, 0.55, 1.05), mat=accent)
+        for sx in (-1, 1):
+            _cylinder("Arm", (sx * 1.35, -0.3, 1.45), 0.3, 2.0, main,
+                      rotation=(0.25, sx * 0.35, 0))
+            _sphere("Fist", (sx * 1.62, -0.55, 0.42), 0.38, mat=main)
+            _sphere("Foot", (sx * 0.65, -0.8, 0.26), 0.42,
+                    scale=(1.0, 1.35, 0.55), mat=main)
+    elif shape == "croc":
+        _cube("Water", (0, 0, 0.02), (6.2, 3.4, 0.08), accent)
+        _sphere("Body", (-0.4, 0, 0.62), 1.0, scale=(2.9, 0.9, 0.58), mat=main)
+        _cube("Snout", (2.9, 0, 0.58), (1.1, 0.52, 0.26), main, bevel=0.1)
+        for i in range(8):
+            _cone("Tooth", (2.15 + i * 0.22, -0.45, 0.4), 0.06, 0.26, accent)
+            _cone("BackSpike", (-2.6 + i * 0.55, 0, 1.15), 0.17, 0.42, accent)
+        _cone("Tail", (-3.9, 0, 0.55), 0.55, 2.3, main, rotation=(0, 1.5708, 0))
+        for sx in (-0.34, 0.34):
+            _sphere("Eye", (1.95, sx, 1.05), 0.18, mat=accent)
+    elif shape == "jelly":
+        _cylinder("Sea", (0, 0, 0.0), 5.2, 0.12, accent)
+        _sphere("Bell", (0, 0, 3.2), 1.5, scale=(1.15, 1.15, 0.85), mat=main)
+        _sphere("BellGlow", (0, 0, 2.85), 1.1, scale=(1.15, 1.15, 0.7), mat=accent)
+        import math as _m
+        for i in range(9):
+            a = i * _m.pi * 2 / 9
+            x, y = 1.15 * _m.cos(a), 1.15 * _m.sin(a)
+            _cylinder("Tentacle", (x, y, 1.55), 0.1, 1.9, accent)
+            _sphere("TentacleTip", (x, y, 0.58), 0.15, mat=main)
+        for x, y in ((-3.2, -1.8), (3.3, -1.4)):
+            _sphere("Bubble", (x, y, 1.5), 0.3, mat=accent)
+    elif shape == "lagoon":
+        _cylinder("Lagoon", (0, 0, 0.04), 5.6, 0.14, main)
+        for x, y in ((-3.4, -1.6), (-1.2, 2.1), (2.0, -2.3), (3.6, 1.6), (0.3, -0.5)):
+            _cone("Coral", (x, y, 0.75), 0.55, 1.5, accent)
+            _sphere("CoralTop", (x, y, 1.58), 0.38, mat=accent)
+        for x in (-4.8, 4.9):
+            _cylinder("PalmTrunk", (x, 2.5, 1.3), 0.16, 2.6, accent)
+            _sphere("PalmTop", (x, 2.5, 2.85), 0.85, scale=(1.35, 1.35, 0.55), mat=main)
+    else:  # forest
+        for i, (x, y, h) in enumerate(((-4.4, 1.6, 4.6), (-2.2, 2.4, 5.4),
+                                       (0.2, 1.8, 5.0), (2.6, 2.5, 5.6),
+                                       (4.6, 1.4, 4.4), (-3.2, -1.8, 3.8),
+                                       (3.4, -1.9, 4.0))):
+            _cylinder("Trunk", (x, y, h / 2), 0.2, h, accent)
+            _sphere("Canopy", (x, y, h + 0.65), 1.0,
+                    scale=(1.2, 1.2, 1.0), mat=main)
+        _cube("Path", (0, -2.4, 0.05), (0.85, 3.0, 0.06), accent)
+        for i in range(8):
+            _sphere("FallenLeaf", (-3.8 + i * 1.05, -3.6 + (i % 3) * 0.7, 0.2),
+                    0.3, scale=(1.1, 0.8, 0.3), mat=main if i % 2 else accent)
+    _light("Sun", 'SUN', (6, -4, 9), 3.9, color=(1, 0.95, 0.86),
+           rotation=(0.9, 0.25, 0.7))
+    _light("Fill", 'AREA', (-4.5, -4, 4.5), 340,
+           color=(0.88, 0.94, 1.0), size=4)
+    _camera("ForgeCam", (7.5, -9.5, 5.2), (64, 0, 38))
+    _world((0.42, 0.62, 0.88), 0.88)
+
+
+def _make_tpl_v24(kind):
+    return lambda: _tpl_v24(kind)
+
+
 TEMPLATES = {
     'PRODUCT': ("منتج احترافي", _tpl_product),
     'ROOM': ("غرفة", _tpl_room),
@@ -1683,6 +1839,19 @@ TEMPLATES = {
     'DOLPHIN': ("دولفين", _make_tpl_v23("DOLPHIN")),
     'AURORA_LAKE': ("بحيرة شفق", _make_tpl_v23("AURORA_LAKE")),
     'REDWOOD': ("غابة سيكويا", _make_tpl_v23("REDWOOD")),
+    # v24 templates
+    'STATUE_LIBERTY': ("تمثال الحرية", _make_tpl_v24("STATUE_LIBERTY")), 
+    'GOLDEN_GATE': ("جسر البوابة الذهبية", _make_tpl_v24("GOLDEN_GATE")), 
+    'STONEHENGE': ("ستونهنج", _make_tpl_v24("STONEHENGE")), 
+    'PARTHENON': ("البارثينون", _make_tpl_v24("PARTHENON")), 
+    'SAINT_BASIL': ("كاتدرائية باسيل", _make_tpl_v24("SAINT_BASIL")), 
+    'VOLLEYBALL': ("ملعب طائرة", _make_tpl_v24("VOLLEYBALL")), 
+    'MINI_GOLF': ("جولف مصغر", _make_tpl_v24("MINI_GOLF")), 
+    'GORILLA': ("غوريلا", _make_tpl_v24("GORILLA")), 
+    'CROCODILE': ("تمساح", _make_tpl_v24("CROCODILE")), 
+    'JELLYFISH': ("قنديل بحر", _make_tpl_v24("JELLYFISH")), 
+    'CORAL_LAGOON': ("بحيرة مرجانية", _make_tpl_v24("CORAL_LAGOON")), 
+    'AUTUMN_FOREST': ("غابة خريفية", _make_tpl_v24("AUTUMN_FOREST")), 
 }
 
 MATERIALS = {
@@ -1882,6 +2051,39 @@ MATERIALS = {
     'AURORA_GLOW': ("توهج شفق", lambda: _material(
         "Aurora_Glow", (0.42, 0.96, 0.72), 0.1, 0.45,
         emission=(0.42, 0.96, 0.72), emission_strength=2.4)),
+    # v24 materials
+    'AMBER_GEM2': ("كهرمان ذهبي", lambda: _material(
+        "Amber_Gem2", (0.96, 0.68, 0.28), 0.12, 0.2)),
+    'JADE_DEEP2': ("يشم عميق", lambda: _material(
+        "Jade_Deep2", (0.16, 0.58, 0.42), 0.1, 0.24)),
+    'QUARTZ_ROSE2': ("كوارتز وردي", lambda: _material(
+        "Quartz_Rose2", (0.96, 0.78, 0.82), 0.12, 0.18)),
+    'ONYX_DEEP2': ("عقيق أسود عميق", lambda: _material(
+        "Onyx_Deep2", (0.1, 0.1, 0.13), 0.25, 0.16)),
+    'TURQUOISE_DEEP2': ("فيروز عميق", lambda: _material(
+        "Turquoise_Deep2", (0.16, 0.68, 0.66), 0.08, 0.28)),
+    'MARBLE_BLUE2': ("رخام أزرق", lambda: _material(
+        "Marble_Blue2", (0.55, 0.68, 0.88), 0.0, 0.24)),
+    'WALNUT_DEEP2': ("جوز داكن", lambda: _material(
+        "Walnut_Deep2", (0.42, 0.28, 0.18), 0.0, 0.6)),
+    'VELVET_EMERALD2': ("مخمل زمردي", lambda: _material(
+        "Velvet_Emerald2", (0.14, 0.48, 0.36), 0.0, 0.98)),
+    'SATIN_SKY2': ("ساتان سماوي", lambda: _material(
+        "Satin_Sky2", (0.62, 0.82, 0.98), 0.18, 0.36)),
+    'DENIM_LIGHT2': ("جينز فاتح", lambda: _material(
+        "Denim_Light2", (0.45, 0.62, 0.88), 0.0, 0.96)),
+    'BRONZE_ROSE2': ("برونز وردي", lambda: _material(
+        "Bronze_Rose2", (0.88, 0.6, 0.46), 0.95, 0.3)),
+    'MINT_METAL2': ("معدن نعناعي", lambda: _material(
+        "Mint_Metal2", (0.55, 0.92, 0.76), 0.95, 0.28)),
+    'GLASS_LILAC2': ("زجاج ليلكي", lambda: _material(
+        "Glass_Lilac2", (0.82, 0.72, 0.98), 0.05, 0.1, alpha=0.52)),
+    'NEON_LILAC2': ("نيون ليلكي", lambda: _material(
+        "Neon_Lilac2", (0.82, 0.62, 1.0), 0.0, 0.4, emission=(0.82, 0.62, 1.0), emission_strength=2.4)),
+    'NEON_AMBER2': ("نيون كهرماني", lambda: _material(
+        "Neon_Amber2", (1.0, 0.72, 0.3), 0.0, 0.4, emission=(1.0, 0.72, 0.3), emission_strength=2.4)),
+    'CERAMIC_SKY2': ("سيراميك سماوي", lambda: _material(
+        "Ceramic_Sky2", (0.62, 0.82, 0.98), 0.0, 0.22)),
 }
 
 
@@ -2325,6 +2527,77 @@ def _rig_redwood_shade():
            color=(0.92, 0.95, 1.0), size=4)
     _world((0.3, 0.5, 0.34), 0.82)
 
+# v24 lighting rigs
+def _rig_liberty_dawn():
+    _light("liberty_dawn_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.62, 0.82, 0.78), size=4)
+    _light("liberty_dawn_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.62, 0.82, 0.78), 0.82)
+
+def _rig_golden_gate_fog():
+    _light("golden_gate_fog_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.88, 0.62, 0.48), size=4)
+    _light("golden_gate_fog_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.88, 0.62, 0.48), 0.82)
+
+def _rig_stonehenge_dusk():
+    _light("stonehenge_dusk_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.72, 0.62, 0.52), size=4)
+    _light("stonehenge_dusk_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.72, 0.62, 0.52), 0.82)
+
+def _rig_parthenon_sun():
+    _light("parthenon_sun_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.88, 0.8, 0.62), size=4)
+    _light("parthenon_sun_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.88, 0.8, 0.62), 0.82)
+
+def _rig_basil_color():
+    _light("basil_color_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.72, 0.66, 0.82), size=4)
+    _light("basil_color_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.72, 0.66, 0.82), 0.82)
+
+def _rig_dance_stage():
+    _light("dance_stage_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.85, 0.55, 0.85), size=4)
+    _light("dance_stage_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.85, 0.55, 0.85), 0.82)
+
+def _rig_lagoon_glow():
+    _light("lagoon_glow_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.42, 0.82, 0.88), size=4)
+    _light("lagoon_glow_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.42, 0.82, 0.88), 0.82)
+
+def _rig_misty_peaks():
+    _light("misty_peaks_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.72, 0.8, 0.9), size=4)
+    _light("misty_peaks_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.72, 0.8, 0.9), 0.82)
+
+def _rig_autumn_gold():
+    _light("autumn_gold_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.92, 0.68, 0.38), size=4)
+    _light("autumn_gold_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.92, 0.68, 0.38), 0.82)
+
+def _rig_starry_night():
+    _light("starry_night_key", 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.35, 0.45, 0.85), size=4)
+    _light("starry_night_fill", 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.35, 0.45, 0.85), 0.82)
+
 
 LIGHTING = {
     'THREE_POINT': ("إضاءة ثلاث نقاط", _rig_three_point),
@@ -2387,6 +2660,17 @@ LIGHTING = {
     'SAVANNA_NOON': ("ظهر السافانا", _rig_savanna_noon),
     'OCEAN_DEEP': ("عمق المحيط", _rig_ocean_deep),
     'REDWOOD_SHADE': ("ظل السيكويا", _rig_redwood_shade),
+    # v24 lighting
+    'LIBERTY_DAWN': ("فجر الحرية", _rig_liberty_dawn),
+    'GOLDEN_GATE_FOG': ("ضباب البوابة", _rig_golden_gate_fog),
+    'STONEHENGE_DUSK': ("غسق ستونهنج", _rig_stonehenge_dusk),
+    'PARTHENON_SUN': ("شمس البارثينون", _rig_parthenon_sun),
+    'BASIL_COLOR': ("ألوان باسيل", _rig_basil_color),
+    'DANCE_STAGE': ("مسرح رقص", _rig_dance_stage),
+    'LAGOON_GLOW': ("توهج البحيرة", _rig_lagoon_glow),
+    'MISTY_PEAKS': ("قمم ضبابية", _rig_misty_peaks),
+    'AUTUMN_GOLD': ("ذهب الخريف", _rig_autumn_gold),
+    'STARRY_NIGHT': ("ليل النجوم", _rig_starry_night),
 }
 
 
@@ -3249,7 +3533,7 @@ TUTORIAL_STEPS = (
       "صيغة STL تناسب الطباعة ثلاثية الأبعاد",
       "زر المشاركة ينسخ مسار الملف لأي تطبيق")),
     ("جديد: مشاهد أكثر",
-     ("239 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("275 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "أهرامات الجيزة ومسجد ومنطاد وغواصة وقطة",
       "ابحث بالعربي عن اسم المشهد واضغط الزر",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -3394,7 +3678,7 @@ TUTORIAL_STEPS = (
       "النتائج تظهر بأزرار ضخمة جاهزة للمس",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
     ("مشاهد وقوالب v23",
-     ("239 مشهدًا: أبو الهول ومعبد الأقصر والكولوسيوم",
+     ("275 مشهدًا: أبو الهول ومعبد الأقصر والكولوسيوم",
       "64 قالبًا عربيًا سريعًا من لوحة القوالب",
       "كنغر ودولفين وحوت وبوق وتشيلو بنقرة",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -3425,7 +3709,7 @@ TUTORIAL_STEPS = (
       "أوقف التحكم فور الانتهاء فيبطل الرابط والتوكن")),
     ("مكتبات v23",
      ("72 خامة إجرائية ببحث وصفحات ومعاينة أوضح",
-      "239 موديلًا جاهزًا واستيراد من الجهاز",
+      "275 موديلًا جاهزًا واستيراد من الجهاز",
       "ابحث بالعربي عن الخامة أو الموديل",
       "طبّق الخامة على المجسّم المحدد فورًا")),
     ("سكتش فاب v23",
@@ -3446,11 +3730,71 @@ TUTORIAL_STEPS = (
     ("صفحات وبحث أسرع",
      ("المكتبات والمشاهد الجديدة بصفحات واضحة",
       "أزرار السابق والتالي أسفل كل حوار",
-      "بحث عربي في 1386 أداة بنقرة",
+      "بحث عربي في 1574 أداة بنقرة",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
     ("بحث عربي v23",
-     ("1386 أداة في البحث العربي",
+     ("1574 أداة في البحث العربي",
       "اكتب أبو الهول أو خامة ياقوت أو تحكم الوكيل",
+      "اكتب فيزياء أو جسيمات أو سكتش فاب",
+      "النتائج تظهر بأزرار ضخمة جاهزة للمس")),
+    ("مشاهد وقوالب v24",
+     ("275 مشهدًا: تمثال الحرية والبوابة الذهبية",
+      "76 قالبًا عربيًا سريعًا من لوحة القوالب",
+      "غوريلا وتمساح وقنديل بحر بنقرة",
+      "المشهد يضاف دون مسح عملك الحالي")),
+    ("خامات وإضاءة v24",
+     ("212 خامة: كهرمان ويشم وكوارتز وردي",
+      "إضاءة فجر الحرية وضباب البوابة وليل النجوم",
+      "112 خامة سريعة و66 إضاءة من لوحات Forge 3D",
+      "جرّب خامة ثم إضاءة ثم كاميرا الحرية")),
+    ("حركات ونمذجة v24",
+     ("نبض قنديل ورفرفة فراشة وضرب صدر غوريلا",
+      "مرآة رباعية وصف من ستة عشر وتدوير 270",
+      "174 أداة نمذجة في البحث العربي",
+      "ابحث بالعربي عن اسم الحركة أو الأداة")),
+    ("نحت ورسم v24",
+     ("فرشاة حريرية وصخرية وقناع حافة ناعمة",
+      "تلوين فراشات ومفاتيح وكرات أرضية",
+      "144 لون رسم جاهزًا من كهرماني لليلكي",
+      "ابدأ بفرشاة كبيرة ثم صغّرها للتفاصيل")),
+    ("تصدير ورندر v24",
+     ("تصدير GLB بلا حركة وSTL محدد نصي",
+      "رندر قصة 8K ويوتيوب 12K وملصق A1",
+      "41 صيغة تصدير و54 جودة رندر بنقرة",
+      "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
+    ("تحكم الوكيل v24",
+     ("40 أداة: تأطير ولون عالم وإضاءة وكاميرا",
+      "قائمة خامات ومسح مشهد من الوكيل",
+      "فعّل بنقرة وابعث الكود لوكيلك فقط",
+      "أوقف التحكم فور الانتهاء فيبطل الرابط والتوكن")),
+    ("مكتبات v24",
+     ("96 خامة إجرائية ببحث وصفحات ومعاينة أوضح",
+      "275 موديلًا جاهزًا واستيراد من الجهاز",
+      "ابحث بالعربي عن الخامة أو الموديل",
+      "طبّق الخامة على المجسّم المحدد فورًا")),
+    ("سكتش فاب v24",
+     ("ابحث بالعربي: سيارة أو روبوت أو شجرة",
+      "فلاتر ترخيص وقابل للتنزيل فقط",
+      "الترخيص وعدد الوجوه يظهران بالعربية",
+      "التنزيل بحسابك وتوكنك أنت فقط")),
+    ("فيزياء وجسيمات v24",
+     ("جسم صلب نشط أو سلبي بنقرة واحدة",
+      "مطر وشرر وغبار وثلج كجسيمات جاهزة",
+      "شغّل الحركة لرؤية السقوط والتفاعل",
+      "احفظ نسخة قبل تجربة الفيزياء الثقيلة")),
+    ("كاميرا متحركة v24",
+     ("مسار دائري أو دفع أو رافعة بمفاتيح جاهزة",
+      "اختر نصف القطر والارتفاع وعدد الإطارات",
+      "شغّل الحركة لمعاينة مسار الكاميرا",
+      "ممتازة لعرض المنتجات والمعالم")),
+    ("صفحات وبحث أسرع v24",
+     ("المكتبات والمشاهد الجديدة بصفحات واضحة",
+      "أزرار السابق والتالي أسفل كل حوار",
+      "بحث عربي في 1574 أداة بنقرة",
+      "جرّب كلمة بسيطة لو لم تجد نتيجة")),
+    ("بحث عربي v24",
+     ("1574 أداة في البحث العربي",
+      "اكتب تمثال الحرية أو خامة كهرمان أو تحكم الوكيل",
       "اكتب فيزياء أو جسيمات أو سكتش فاب",
       "النتائج تظهر بأزرار ضخمة جاهزة للمس")),
 )
