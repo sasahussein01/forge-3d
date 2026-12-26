@@ -940,7 +940,7 @@ class FORGE3D_OT_home(Operator):
             ("SHAPES", A("أشكال"), ""),
             ("CLASSIC", A("قوالب سريعة"), ""),
         ],
-        default="SCENES")
+        default="NEW")
     page: bpy.props.IntProperty(default=0, min=0, max=10)
 
     def invoke(self, context, event):
