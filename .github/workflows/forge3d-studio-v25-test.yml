@@ -316,6 +316,17 @@ jobs:
           res = r.get("result", {})
           print("build_city:", s, "isError:", res.get("isError"),
                 res.get("content", [{}])[0].get("text", "")[:300])
+          s, r = call("tools/call", {"name": "screenshot"}, rid=11)
+          content = r.get("result", {}).get("content", [])
+          img = next((c for c in content if c.get("type") == "image"), None)
+          print("screenshot:", s, bool(img))
+          print("screenshot_meta:", next(
+              (c.get("text", "") for c in content
+               if c.get("type") == "text"), ""))
+          if img:
+              import base64
+              open("out/mcp-city-render.png", "wb").write(
+                  base64.b64decode(img["data"]))
           s, r = call("tools/call", {"name": "scene_info"}, rid=10)
           txt = r.get("result", {}).get("content", [{}])[0].get("text", "{}")
           print("scene_info_objects:", json.loads(txt).get("objects"))
@@ -330,17 +341,6 @@ jobs:
                   return json.loads(txt)
               except Exception:
                   return {}
-          s, r = call("tools/call", {"name": "screenshot"}, rid=11)
-          content = r.get("result", {}).get("content", [])
-          img = next((c for c in content if c.get("type") == "image"), None)
-          print("screenshot:", s, bool(img))
-          print("screenshot_meta:", next(
-              (c.get("text", "") for c in content
-               if c.get("type") == "text"), ""))
-          if img:
-              import base64
-              open("out/mcp-city-render.png", "wb").write(
-                  base64.b64decode(img["data"]))
           stats = tool("scene_stats", rid=21)
           sel = tool("select_objects", {"type": "MESH"}, rid=22)
           first = (sel.get("selected") or [""])[0]
