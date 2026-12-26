@@ -1,11 +1,12 @@
-# Forge 3D Tools v6 — touch tools, Arabic tool search, performance tiers
+# Forge 3D Tools v14 — touch modeling/sculpt/paint, presets, Arabic search
 # SPDX-License-Identifier: GPL-3.0-or-later
 """أدوات لمس مبسطة وبحث عربي وأداء — ملف مستقل جاهز للدمج.
 
-Standalone add-on script for Forge 3D (Blender 5.3 phone build):
+Standalone add-on script for Forge 3D (phone build):
   * Arabic tool search (dialog + live panel field, Egyptian synonyms)
-  * Simplified phone modeling with huge touch buttons
-  * Large sculpt brushes with big size/strength sliders and +/- buttons
+  * Simplified phone modeling, sculpting and vertex painting with
+    huge touch buttons
+  * One-tap material, lighting, camera and animation presets
   * Undo/redo, autosave + session restore, one-tap GLB/OBJ export,
     one-tap light render
   * Performance/battery tiers: light / balanced / quality
@@ -19,6 +20,7 @@ file also works completely on its own.
 
 import difflib
 import json
+import math
 import os
 import re
 import time
@@ -30,22 +32,23 @@ from bpy.props import (EnumProperty, FloatProperty, IntProperty,
 from bpy.types import Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D Tools (touch + Arabic search + performance)",
+    "name": "Forge 3D — أدوات اللمس والبحث العربي v14",
     "author": "Forge 3D",
-    "version": (6, 0, 0),
+    "version": (14, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "Huge touch modeling/sculpt tools, Arabic tool "
-                   "search, autosave/session restore, one-tap "
-                   "export/render, performance tiers.",
+    "description": "نمذجة ونحت ورسم مبسط بأزرار لمس كبيرة، بحث عربي، "
+                   "خامات وإضاءة وكاميرات وحركات جاهزة بنقرة، حفظ "
+                   "تلقائي وتصدير ورندر ودرجات أداء.",
 }
 
 GOLD = (0.79, 0.66, 0.42)
 _state = {"autosave": True, "interval": 120, "perf": "BALANCED",
-          "brush_size": 90, "brush_strength": 0.5, "last_save": ""}
+          "brush_size": 90, "brush_strength": 0.5, "last_save": "",
+          "paint_color": "RED"}
 
 
-# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+# --- Arabic shaping: the phone UI font has no bidi/shaping, so pre-shape ---
 # (same approach as forge3d_studio.py A(); duplicated so this file is
 # standalone and can be merged in any load order)
 _FORMS = {
@@ -95,7 +98,7 @@ def _shape_word(word):
 
 
 def A(text):
-    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    """Shape+reverse Arabic runs for the non-bidi phone UI font."""
     if not text or not any("\u0600" <= c <= "\u06ff" for c in text):
         return text
     parts = []
@@ -242,6 +245,213 @@ def _unique_path(folder, base, ext):
     return path
 
 
+# ------------------------------------------- v14 one-tap preset catalogs
+# Single source of truth: each dict below feeds its operator EnumProperty,
+# its panel buttons and the Arabic search catalog, so kind values can
+# never drift between the selection list, the buttons and the handler.
+# kind -> (Arabic label, color, metallic, roughness, emission,
+#          emission_strength, alpha)
+MATERIAL_PRESETS = {
+    "ROSE_GOLD": ("ذهبي وردي", (0.92, 0.62, 0.52), 0.95, 0.28, None, 0, 1),
+    "SILVER": ("فضي", (0.86, 0.88, 0.91), 1.0, 0.22, None, 0, 1),
+    "COPPER": ("نحاسي", (0.82, 0.48, 0.32), 0.95, 0.32, None, 0, 1),
+    "BRONZE": ("برونزي", (0.62, 0.44, 0.26), 0.9, 0.42, None, 0, 1),
+    "CHROME": ("كروم لامع", (0.92, 0.93, 0.95), 1.0, 0.07, None, 0, 1),
+    "MATTE_BLACK": ("أسود مطفي", (0.07, 0.07, 0.08), 0.1, 0.85, None, 0, 1),
+    "PEARL_WHITE": ("أبيض لؤلؤي", (0.95, 0.93, 0.90), 0.25, 0.32, None, 0, 1),
+    "MARBLE": ("رخام أبيض", (0.93, 0.92, 0.90), 0.0, 0.28, None, 0, 1),
+    "STONE_GREY": ("حجر رمادي", (0.52, 0.52, 0.54), 0.0, 0.95, None, 0, 1),
+    "LIGHT_WOOD": ("خشب فاتح", (0.72, 0.54, 0.36), 0.0, 0.72, None, 0, 1),
+    "DARK_WOOD": ("خشب داكن", (0.34, 0.23, 0.14), 0.0, 0.68, None, 0, 1),
+    "LEATHER_BROWN": ("جلد بني", (0.45, 0.29, 0.18), 0.0, 0.62, None, 0, 1),
+    "FABRIC_SAGE": ("قماش أخضر هادئ", (0.45, 0.58, 0.47), 0.0, 0.98,
+                    None, 0, 1),
+    "PLASTIC_RED": ("بلاستيك أحمر", (0.84, 0.26, 0.28), 0.0, 0.42, None, 0, 1),
+    "PLASTIC_BLUE": ("بلاستيك أزرق", (0.24, 0.48, 0.88), 0.0, 0.42,
+                     None, 0, 1),
+    "PLASTIC_GREEN": ("بلاستيك أخضر", (0.30, 0.72, 0.42), 0.0, 0.42,
+                      None, 0, 1),
+    "PLASTIC_YELLOW": ("بلاستيك أصفر", (0.97, 0.78, 0.30), 0.0, 0.45,
+                       None, 0, 1),
+    "RUBBER": ("مطاط", (0.10, 0.10, 0.11), 0.0, 0.98, None, 0, 1),
+    "CARBON": ("كربون", (0.13, 0.13, 0.15), 0.55, 0.38, None, 0, 1),
+    "CERAMIC": ("سيراميك", (0.96, 0.95, 0.93), 0.0, 0.18, None, 0, 1),
+    "GLASS_CLEAR": ("زجاج شفاف", (0.78, 0.90, 0.96), 0.0, 0.06, None, 0, 0.32),
+    "GLASS_BLUE": ("زجاج أزرق", (0.35, 0.65, 0.95), 0.0, 0.08, None, 0, 0.45),
+    "GLASS_AMBER": ("زجاج كهرماني", (0.90, 0.62, 0.28), 0.0, 0.08,
+                    None, 0, 0.5),
+    "NEON_CYAN": ("نيون سماوي", (0.15, 0.85, 1.0), 0.0, 0.4,
+                  (0.10, 0.80, 1.0), 3.0, 1),
+    "NEON_PINK": ("نيون وردي", (1.0, 0.32, 0.75), 0.0, 0.4,
+                  (1.0, 0.24, 0.70), 3.0, 1),
+    "NEON_GOLD": ("نيون ذهبي", GOLD, 0.4, 0.4, GOLD, 2.4, 1),
+    "GLOW_WARM": ("توهج دافئ", (1.0, 0.88, 0.66), 0.0, 0.6,
+                  (1.0, 0.84, 0.55), 1.8, 1),
+    "GLOW_GREEN": ("توهج أخضر", (0.40, 0.95, 0.55), 0.0, 0.6,
+                   (0.32, 0.92, 0.48), 2.2, 1),
+}
+
+# kind -> (Arabic label, world (color, strength),
+#          lights ((type, pos, target, energy, color, size), ...))
+LIGHTING_PRESETS = {
+    "STUDIO_SOFT": ("استوديو ناعمة", ((0.55, 0.62, 0.78), 0.55), (
+        ("AREA", (4, -4, 6), (0, 0, 1), 750, (1, 0.97, 0.92), 5),
+        ("AREA", (-4.5, -3, 4), (0, 0, 1), 320, (0.88, 0.93, 1.0), 4),
+        ("AREA", (0, 5, 5), (0, 0, 1), 520, (1, 0.92, 0.78), 3.5))),
+    "PRODUCT_CLEAN": ("منتج نظيفة", ((0.72, 0.76, 0.84), 0.65), (
+        ("AREA", (3.5, -4.5, 5.5), (0, 0, 1), 850, (1, 0.98, 0.95), 4.5),
+        ("AREA", (-4, -2.5, 3.5), (0, 0, 1), 380, (0.92, 0.95, 1.0), 4),
+        ("AREA", (0, 4.5, 6), (0, 0, 1), 620, (1, 0.95, 0.85), 3))),
+    "GOLDEN_HOUR": ("ساعة ذهبية", ((0.85, 0.62, 0.42), 0.7), (
+        ("SUN", (8, -3, 4.5), (0, 0, 1), 3.8, (1, 0.72, 0.45), 3),
+        ("AREA", (-4, -4, 3.5), (0, 0, 1), 260, (1, 0.85, 0.70), 4))),
+    "SUNSET": ("غروب", ((0.72, 0.45, 0.38), 0.65), (
+        ("SUN", (7, -2, 2.6), (0, 0, 1), 3.6, (1, 0.55, 0.32), 3),
+        ("AREA", (-4.5, -3.5, 4), (0, 0, 1), 220, (0.85, 0.70, 0.85), 4))),
+    "DAYLIGHT": ("نهار طبيعي", ((0.50, 0.68, 0.94), 0.9), (
+        ("SUN", (7, -5, 11), (0, 0, 1), 3.7, (1, 0.97, 0.90), 3),
+        ("AREA", (-5, -4, 5), (0, 0, 1), 300, (0.88, 0.93, 1.0), 5))),
+    "NATURE_SUNNY": ("طبيعة مشمسة", ((0.48, 0.70, 0.96), 0.95), (
+        ("SUN", (9, -6, 13), (0, 0, 1), 4.0, (1, 0.97, 0.88), 3),
+        ("AREA", (-6, -5, 6), (0, 0, 1), 340, (0.85, 0.95, 0.90), 6))),
+    "WARM_HOME": ("دافئة منزلية", ((0.62, 0.54, 0.46), 0.55), (
+        ("AREA", (3.5, -3.5, 5), (0, 0, 1), 680, (1, 0.88, 0.72), 4),
+        ("POINT", (-3, 1.5, 2.6), (0, 0, 1), 260, (1, 0.80, 0.58), 1))),
+    "COOL_TECH": ("تقنية باردة", ((0.16, 0.28, 0.48), 0.7), (
+        ("AREA", (4, -4, 5.5), (0, 0, 1), 700, (0.72, 0.88, 1.0), 4),
+        ("AREA", (-4.5, 2.5, 4), (0, 0, 1), 480, (0.30, 0.75, 1.0), 3))),
+    "NIGHT_NEON": ("ليل نيون", ((0.04, 0.05, 0.12), 0.8), (
+        ("AREA", (4.5, -3.5, 4.5), (0, 0, 1), 620, (0.20, 0.85, 1.0), 3.5),
+        ("AREA", (-4.5, -2.5, 3.5), (0, 0, 1), 560, (1.0, 0.30, 0.75), 3.5),
+        ("AREA", (0, 5, 5), (0, 0, 1), 420, (0.55, 0.45, 1.0), 3))),
+    "DRAMATIC": ("درامية", ((0.05, 0.05, 0.07), 0.6), (
+        ("SPOT", (4.5, -4.5, 7), (0, 0, 1), 1400, (1, 0.94, 0.85), 2),
+        ("AREA", (-5, 3.5, 4.5), (0, 0, 1), 460, (1, 0.88, 0.70), 3))),
+    "MOONLIGHT": ("ضوء قمر", ((0.10, 0.16, 0.32), 0.8), (
+        ("SUN", (-6, -3, 10), (0, 0, 1), 2.4, (0.72, 0.84, 1.0), 3),
+        ("POINT", (3, -3, 2.2), (0, 0, 1), 180, (1, 0.82, 0.60), 1))),
+    "BACKLIT": ("خلفية متوهجة", ((0.08, 0.08, 0.11), 0.65), (
+        ("AREA", (0, 5.5, 4.5), (0, 0, 1), 1100, (1, 0.88, 0.66), 4),
+        ("AREA", (3.5, -4.5, 4), (0, 0, 1), 330, (0.90, 0.94, 1.0), 4))),
+}
+
+# kind -> (Arabic label, direction from target, distance factor, lens, ortho)
+CAMERA_PRESETS = {
+    "FRONT": ("أمامية", (0, -1, 0.18), 3.4, 42, False),
+    "THREE_QUARTER": ("ثلاثية الأرباع", (0.72, -0.85, 0.42), 3.4, 42, False),
+    "SIDE": ("جانبية", (1, -0.12, 0.22), 3.4, 45, False),
+    "TOP": ("علوية", (0.25, -0.35, 1), 3.6, 40, False),
+    "LOW": ("زاوية منخفضة", (0.55, -1, -0.08), 3.2, 38, False),
+    "CLOSEUP": ("قريبة", (0.45, -1, 0.30), 1.9, 58, False),
+    "WIDE": ("واسعة", (0.65, -1, 0.55), 5.2, 30, False),
+    "ISOMETRIC": ("أيزومترية", (1, -1, 0.82), 4.2, 50, True),
+    "PRODUCT": ("منتج احترافية", (0.38, -1, 0.34), 2.9, 55, False),
+    "CINEMATIC": ("سينمائية", (0.9, -1, 0.16), 3.8, 35, False),
+    "PORTRAIT": ("بورتريه", (0.22, -1, 0.24), 2.4, 70, False),
+    "BACK": ("خلفية", (-0.55, 1, 0.4), 3.4, 42, False),
+}
+
+# kind -> (Arabic label, icon)
+ANIMATION_PRESETS = {
+    "SPIN": ("دوران كامل", "DRIVER_ROTATIONAL_DIFFERENCE"),
+    "BOB": ("طفو صعود وهبوط", "ORIENTATION_GLOBAL"),
+    "BOUNCE": ("قفز مرح", "MESH_UVSPHERE"),
+    "SWAY": ("تأرجح", "MOD_WAVE"),
+    "PULSE": ("نبض الحجم", "FULLSCREEN_ENTER"),
+    "SLIDE_X": ("انزلاق جانبي", "ORIENTATION_GLOBAL"),
+    "RISE": ("صعود ثم رجوع", "ADD"),
+    "SHAKE": ("اهتزاز خفيف", "MOD_NOISE"),
+    "ORBIT_CAMERA": ("دوران الكاميرا حول المجسّم", "CAMERA_DATA"),
+    "ZOOM_CAMERA": ("تقريب الكاميرا", "VIEWZOOM"),
+}
+
+# kind -> (Arabic label, color)
+PAINT_COLORS = {
+    "RED": ("أحمر", (0.86, 0.26, 0.28)),
+    "ORANGE": ("برتقالي", (0.94, 0.52, 0.20)),
+    "YELLOW": ("أصفر", (0.97, 0.80, 0.30)),
+    "GREEN": ("أخضر", (0.34, 0.74, 0.42)),
+    "TEAL": ("فيروزي", (0.16, 0.68, 0.70)),
+    "BLUE": ("أزرق", (0.26, 0.50, 0.92)),
+    "PURPLE": ("بنفسجي", (0.62, 0.44, 0.92)),
+    "PINK": ("وردي", (0.95, 0.52, 0.72)),
+    "BROWN": ("بني", (0.48, 0.32, 0.20)),
+    "WHITE": ("أبيض", (0.96, 0.95, 0.93)),
+    "GREY": ("رمادي", (0.55, 0.55, 0.57)),
+    "BLACK": ("أسود", (0.08, 0.08, 0.09)),
+    "GOLD": ("ذهبي", GOLD),
+    "SKIN": ("لون بشرة", (0.87, 0.65, 0.50)),
+}
+
+# (action, Arabic label, icon, search keywords) — feeds the model
+# operator EnumProperty, the modeling panel buttons and search.
+MODEL_ACTIONS = [
+    ("SUBDIVIDE", "تقسيم السطح", "MOD_SUBSURF", ("تقسيم", "قسم", "subdivide")),
+    ("SUBDIVIDE_DOWN", "تقليل التقسيم", "MOD_SUBSURF",
+     ("تقليل التقسيم", "خفف التقسيم")),
+    ("SMOOTH", "تنعيم", "MOD_SMOOTH", ("تنعيم", "نعم", "smooth")),
+    ("SHADE_FLAT", "تظليل مسطح", "MOD_SMOOTH", ("مسطح", "تظليل مسطح", "flat")),
+    ("SCALE_UP", "تكبير 25٪", "ADD", ("كبر", "تكبير", "bigger")),
+    ("SCALE_DOWN", "تصغير 20٪", "REMOVE", ("صغر", "تصغير", "smaller")),
+    ("MIRROR", "مرآة يمين وشمال", "MOD_MIRROR", ("مراة", "انعكاس", "mirror")),
+    ("MIRROR_Y", "مرآة أمام وخلف", "MOD_MIRROR", ("مراة امام", "مراة خلف")),
+    ("BEVEL", "حواف ناعمة", "MOD_BEVEL", ("حواف", "نعم الحواف", "bevel")),
+    ("ARRAY", "صف مكرر", "MOD_ARRAY", ("صف", "تكرار", "مصفوفة", "array")),
+    ("SOLIDIFY", "سماكة", "MOD_SOLIDIFY", ("سماكة", "سمك", "solidify")),
+    ("WIREFRAME", "هيكل سلكي", "MOD_WIREFRAME", ("سلكي", "هيكل", "wireframe")),
+    ("DECIMATE", "تبسيط الشكل", "MOD_DECIM", ("تبسيط", "خفف", "decimate")),
+    ("REMESH", "إعادة شبكة", "MOD_REMESH", ("اعادة شبكة", "remesh")),
+    ("TRIANGULATE", "مثلثات", "MOD_TRIANGULATE", ("مثلثات", "triangulate")),
+    ("BEND", "انحناء بسيط", "MOD_SIMPLEDEFORM", ("انحناء", "اثني", "bend")),
+    ("TWIST", "التواء", "MOD_SIMPLEDEFORM", ("التواء", "الوي", "twist")),
+    ("TAPER", "تضييق تدريجي", "MOD_SIMPLEDEFORM", ("تضييق", "taper")),
+    ("JOIN", "تجميع", "OBJECT_DATAMODE", ("تجميع", "دمج", "join")),
+    ("SEPARATE", "فصل الأجزاء", "MOD_EXPLODE", ("فصل", "separate")),
+    ("ORIGIN_CENTER", "الأصل في المنتصف", "PIVOT_BOUNDBOX",
+     ("اصل", "منتصف", "origin")),
+    ("CENTER_SCENE", "نقل لمركز المشهد", "ORIENTATION_GLOBAL",
+     ("مركز المشهد", "وسط", "center scene")),
+    ("DROP_FLOOR", "إنزال على الأرض", "MOD_SOLIDIFY",
+     ("ارض", "انزال", "drop floor")),
+    ("ROTATE_15", "تدوير 15 درجة", "DRIVER_ROTATIONAL_DIFFERENCE",
+     ("تدوير سريع", "لف 15", "rotate")),
+    ("APPLY_TRANSFORMS", "تطبيق التحويلات", "CHECKMARK",
+     ("تطبيق التحويلات", "apply")),
+    ("APPLY_MODIFIERS", "تثبيت المعدّلات", "CHECKMARK",
+     ("تثبيت المعدلات", "apply modifiers")),
+]
+
+# Scene kinds mirrored from the scene library so Arabic search can add
+# any template; run_tool delegates to forge3d.scene with the same kind.
+SCENE_CATALOG = [
+    ("LIVING_ROOM", "غرفة معيشة"), ("OFFICE", "مكتب عمل"),
+    ("KITCHEN", "مطبخ"), ("CITY", "مدينة صغيرة"), ("CASTLE", "قلعة"),
+    ("HOUSE", "بيت ريفي"), ("CHARACTER", "شخصية بسيطة"), ("CAR", "سيارة"),
+    ("ROBOT", "روبوت"), ("AIRPLANE", "طائرة"), ("BOTTLE", "زجاجة عطر"),
+    ("HEADPHONES", "سماعات"), ("LOGO", "شعار ثلاثي"),
+    ("LAKE_FOREST", "بحيرة وغابة"), ("MOUNTAINS", "جبال وبحيرة"),
+    ("GARDEN", "حديقة وشجرة"),
+    ("BEDROOM", "غرفة نوم"), ("BATHROOM", "حمام عصري"),
+    ("KIDS_ROOM", "غرفة أطفال"), ("GAMING_ROOM", "غرفة ألعاب"),
+    ("STUDIO_ROOM", "استوديو تصوير"), ("CAFE", "مقهى صغير"),
+    ("GAME_LEVEL", "مرحلة لعبة منصات"), ("RACING_TRACK", "حلبة سباق"),
+    ("SPACE_SHIP", "سفينة فضاء"), ("TREASURE_CHEST", "صندوق كنز"),
+    ("DUNGEON", "زنزانة لعبة"), ("SOCCER_FIELD", "ملعب كرة قدم"),
+    ("SMARTPHONE", "هاتف ذكي"), ("LAPTOP", "لابتوب"),
+    ("SNEAKER", "حذاء رياضي"), ("WATCH", "ساعة ذكية"),
+    ("CHAIR", "كرسي عصري"), ("DESK_LAMP", "مصباح مكتبي"),
+    ("BACKPACK", "حقيبة ظهر"), ("COFFEE_CUP", "كوب قهوة"),
+    ("LOGO_CROWN", "شعار تاج"), ("LOGO_LEAF", "شعار ورقة"),
+    ("LOGO_ROCKET", "شعار صاروخ"), ("LOGO_PLAY", "شعار تشغيل"),
+    ("LOGO_HEART", "شعار قلب"), ("LOGO_DIAMOND", "شعار ألماسة"),
+    ("DESERT", "صحراء وواحة"), ("SNOW_FOREST", "غابة ثلجية"),
+    ("BEACH", "شاطئ"), ("WATERFALL", "شلال"), ("VOLCANO", "بركان"),
+    ("AUTUMN_PARK", "حديقة خريف"),
+    ("TRAIN", "قطار"), ("BOAT", "قارب شراعي"), ("WINDMILL", "طاحونة هواء"),
+    ("LIGHTHOUSE", "منارة"), ("BRIDGE", "جسر"), ("CAMP_TENT", "مخيم ليلي"),
+]
+
+
 # ------------------------------------------------------------- tool catalog
 # key -> (Arabic label, icon, keywords). Keywords include Egyptian
 # synonyms and English so search works however the user types it.
@@ -351,6 +561,45 @@ TOOL_CATALOG = [
     ("perf_quality", "جودة عالية", "RENDER_STILL",
      ("جودة", "جوده عاليه", "quality")),
 ]
+# v14: register every preset / model action / scene template in search.
+for _kind, _spec in MATERIAL_PRESETS.items():
+    TOOL_CATALOG.append(("matpreset_" + _kind.lower(),
+                         "خامة: " + _spec[0], "MATERIAL",
+                         (_spec[0], "خامة", "لون", _kind.lower())))
+for _kind, _spec in LIGHTING_PRESETS.items():
+    TOOL_CATALOG.append(("lightpreset_" + _kind.lower(),
+                         "إضاءة: " + _spec[0], "LIGHT_SUN",
+                         (_spec[0], "اضاءة", "نور", _kind.lower())))
+for _kind, _spec in CAMERA_PRESETS.items():
+    TOOL_CATALOG.append(("campreset_" + _kind.lower(),
+                         "كاميرا: " + _spec[0], "CAMERA_DATA",
+                         (_spec[0], "كاميرا", "زاوية", _kind.lower())))
+for _kind, _spec in ANIMATION_PRESETS.items():
+    TOOL_CATALOG.append(("animpreset_" + _kind.lower(),
+                         "حركة: " + _spec[0], _spec[1],
+                         (_spec[0], "حركة", "تحريك", "انيميشن",
+                          _kind.lower())))
+for _kind, _spec in PAINT_COLORS.items():
+    TOOL_CATALOG.append(("paintpreset_" + _kind.lower(),
+                         "تلوين: " + _spec[0], "COLOR",
+                         (_spec[0], "تلوين", "رسم", "لون", _kind.lower())))
+for _action, _label, _icon, _kw in MODEL_ACTIONS:
+    TOOL_CATALOG.append(("modelaction_" + _action.lower(), _label, _icon,
+                         tuple(_kw) + (_label,)))
+for _kind, _arabic in SCENE_CATALOG:
+    TOOL_CATALOG.append(("scene_" + _kind.lower(), "قالب: " + _arabic,
+                         "SCENE_DATA",
+                         (_arabic, "قالب", "مشهد", "موديل", _kind.lower())))
+TOOL_CATALOG.extend([
+    ("paint_enter", "دخول وضع الرسم", "BRUSH_DATA",
+     ("رسم", "تلوين", "paint", "vertex paint")),
+    ("paint_fill", "تلوين المجسّم كاملًا", "COLOR",
+     ("تلوين كامل", "املا لون", "fill color")),
+    ("paint_clear", "مسح التلوين", "TRASH",
+     ("مسح التلوين", "امسح اللون", "clear paint")),
+    ("anim_play", "تشغيل الحركة", "PLAY", ("تشغيل", "العاب الحركة", "play")),
+    ("anim_stop", "إيقاف الحركة", "PAUSE", ("ايقاف", "وقف الحركة", "stop")),
+])
 _TOOL_BY_KEY = {entry[0]: entry for entry in TOOL_CATALOG}
 
 
@@ -452,6 +701,21 @@ def apply_perf_mode(scene, mode):
 
 
 # ------------------------------------------------------------- modeling ops
+def _add_modifier(obj, name, mod_type, attrs=None):
+    """Add or update one named modifier; returns it or None."""
+    try:
+        mod = next((m for m in obj.modifiers
+                    if m.name == name and m.type == mod_type), None)
+        if mod is None:
+            mod = obj.modifiers.new(name, mod_type)
+        for attr, value in (attrs or {}).items():
+            _set(mod, attr, value)
+        return mod
+    except Exception as exc:
+        print("Forge Tools: modifier %s skipped: %s" % (mod_type, exc))
+        return None
+
+
 def _need_mesh(context, report):
     obj = _active(context)
     if obj is None or getattr(obj, "type", None) != "MESH":
@@ -520,6 +784,7 @@ def model_action(context, action, report=None):
                     mod = obj.modifiers.new("ForgeSmooth", "SMOOTH")
                     mod.factor = 0.5
                     mod.iterations = 2
+                    ok = True
                 except Exception:
                     pass
             return ok
@@ -537,6 +802,96 @@ def model_action(context, action, report=None):
             _object_mode(context)
             return _call_op("object.origin_set", type="ORIGIN_GEOMETRY",
                             center="BOUNDS")
+        if action == "SUBDIVIDE_DOWN":
+            mod = next((m for m in obj.modifiers
+                        if m.type == "SUBSURF"), None)
+            if mod is None:
+                if report:
+                    report({"INFO"}, A("لا يوجد تقسيم لتقليله"))
+                return True
+            mod.levels = max(0, mod.levels - 1)
+            mod.render_levels = max(0, mod.render_levels - 1)
+            return True
+        if action == "SHADE_FLAT":
+            _object_mode(context)
+            return _call_op("object.shade_flat")
+        if action == "MIRROR_Y":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeMirrorY", "MIRROR",
+                                 {"use_axis": (False, True, False),
+                                  "use_clip": True}) is not None
+        if action == "BEVEL":
+            _object_mode(context)
+            size = max(0.01, min(getattr(obj, "dimensions", (1, 1, 1))) * 0.04)
+            return _add_modifier(obj, "ForgeBevel", "BEVEL",
+                                 {"width": size, "segments": 3}) is not None
+        if action == "ARRAY":
+            _object_mode(context)
+            step = max(0.2, getattr(obj, "dimensions", (1, 1, 1))[0] * 1.35)
+            return _add_modifier(
+                obj, "ForgeArray", "ARRAY",
+                {"count": 4, "use_relative_offset": False,
+                 "use_constant_offset": True,
+                 "constant_offset_displace": (step, 0, 0)}) is not None
+        if action == "SOLIDIFY":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeSolidify", "SOLIDIFY",
+                                 {"thickness": 0.06}) is not None
+        if action == "WIREFRAME":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeWireframe", "WIREFRAME",
+                                 {"thickness": 0.025}) is not None
+        if action == "DECIMATE":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeDecimate", "DECIMATE",
+                                 {"ratio": 0.55}) is not None
+        if action == "REMESH":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeRemesh", "REMESH",
+                                 {"mode": "VOXEL",
+                                  "voxel_size": 0.09}) is not None
+        if action == "TRIANGULATE":
+            _object_mode(context)
+            return _add_modifier(obj, "ForgeTriangulate",
+                                 "TRIANGULATE") is not None
+        if action in ("BEND", "TWIST", "TAPER"):
+            _object_mode(context)
+            attrs = {"deform_method": action,
+                     "angle": 0.7 if action != "TAPER" else 0.0,
+                     "factor": 0.45 if action == "TAPER" else 0.0}
+            return _add_modifier(obj, "Forge" + action.title(),
+                                 "SIMPLE_DEFORM", attrs) is not None
+        if action in ("CENTER_SCENE", "DROP_FLOOR"):
+            _object_mode(context)
+            loc = list(obj.location)
+            if action == "CENTER_SCENE":
+                loc[0] = 0.0
+                loc[1] = 0.0
+            # Lowest world-space bound-box corner sits on z=0.
+            try:
+                mw = obj.matrix_world
+                min_z = min(mw[2][0] * c[0] + mw[2][1] * c[1] +
+                            mw[2][2] * c[2] + mw[2][3]
+                            for c in obj.bound_box)
+                loc[2] -= min_z
+            except Exception:
+                loc[2] = getattr(obj, "dimensions", (0, 0, 0))[2] / 2
+            obj.location = tuple(loc)
+            return True
+        if action == "ROTATE_15":
+            _object_mode(context)
+            targets = _selected(context) or [obj]
+            for target in targets:
+                try:
+                    rot = list(target.rotation_euler)
+                    rot[2] += math.radians(15)
+                    target.rotation_euler = tuple(rot)
+                except Exception:
+                    pass
+            return True
+        if action == "APPLY_MODIFIERS":
+            _object_mode(context)
+            return _call_op("object.convert", target="MESH")
         if action == "APPLY_TRANSFORMS":
             _object_mode(context)
             return _call_op("object.transform_apply", location=True,
@@ -558,7 +913,30 @@ SCULPT_BRUSHES = {
     "FLATTEN": ("تسطيح", "builtin_brush.Flatten",     "FLATTEN"),
     "DRAW":    ("رسم",   "builtin_brush.Draw",        "DRAW"),
     "GRAB":    ("سحب",   "builtin_brush.Grab",        "GRAB"),
+    "CREASE":  ("تجعيد", "builtin_brush.Crease",     "CREASE"),
+    "BLOB":    ("كتلة",  "builtin_brush.Blob",        "BLOB"),
+    "LAYER":   ("طبقة",  "builtin_brush.Layer",       "LAYER"),
+    "SCRAPE":  ("كشط",   "builtin_brush.Scrape",      "SCRAPE"),
+    "FILL":    ("ملء",   "builtin_brush.Fill",        "FILL"),
+    "SNAKE_HOOK": ("خطاف سحب", "builtin_brush.Snake Hook", "SNAKE_HOOK"),
+    "THUMB":   ("إبهام", "builtin_brush.Thumb",       "THUMB"),
+    "POSE":    ("وضعية", "builtin_brush.Pose",        "POSE"),
+    "NUDGE":   ("دفع",   "builtin_brush.Nudge",       "NUDGE"),
+    "ROTATE":  ("تدوير نحت", "builtin_brush.Rotate", "ROTATE"),
+    "ELASTIC": ("تشوه مرن", "builtin_brush.Elastic Deform",
+                "ELASTIC_DEFORM"),
+    "CLOTH":   ("قماش",  "builtin_brush.Cloth",       "CLOTH"),
+    "MASK":    ("قناع حماية", "builtin_brush.Mask",  "MASK"),
 }
+
+# Register every sculpt brush in Arabic search (existing keys kept).
+for _kind, _spec in SCULPT_BRUSHES.items():
+    _key = "sculpt_" + _kind.lower()
+    if _key not in _TOOL_BY_KEY:
+        _entry = (_key, "نحت: " + _spec[0], "BRUSH_DATA",
+                  (_spec[0], "نحت", _kind.lower()))
+        TOOL_CATALOG.append(_entry)
+        _TOOL_BY_KEY[_key] = _entry
 
 
 def apply_brush_settings(context):
@@ -718,7 +1096,7 @@ def quick_render(context, report=None):
 
 
 def _simple_material(context, name, color, metallic, roughness,
-                     emission=None):
+                     emission=None, emission_strength=3.0, alpha=1.0):
     """Fallback material when forge3d.material (stage D) is absent."""
     obj = _active(context)
     if obj is None or getattr(obj, "type", None) not in (
@@ -737,7 +1115,15 @@ def _simple_material(context, name, color, metallic, roughness,
                     bsdf.inputs[socket].default_value = (*emission, 1.0)
                     break
             if "Emission Strength" in bsdf.inputs:
-                bsdf.inputs["Emission Strength"].default_value = 3.0
+                bsdf.inputs["Emission Strength"].default_value = \
+                    emission_strength
+        if "Alpha" in bsdf.inputs:
+            bsdf.inputs["Alpha"].default_value = alpha
+    if alpha < 1.0:
+        try:
+            mat.surface_render_method = "DITHERED"
+        except Exception:
+            pass
     if obj.data.materials:
         obj.data.materials[0] = mat
     else:
@@ -763,6 +1149,356 @@ def _simple_lighting(context, kind):
         _set(light.data, "energy", 600)
         _set(light.data, "size", 3)
     return ok
+
+
+# ------------------------------------------------ v14 preset appliers
+def _aim_euler(pos, target):
+    """Euler (XYZ) aiming a camera/light -Z axis at target."""
+    dx, dy, dz = (target[0] - pos[0], target[1] - pos[1],
+                  target[2] - pos[2])
+    return (math.atan2(math.hypot(dx, dy), -dz), 0.0,
+            math.atan2(-dx, dy))
+
+
+def _target_center(context):
+    """Centre + radius of the selection (or active object, or origin)."""
+    objs = [o for o in _selected(context)
+            if getattr(o, "type", "") in ("MESH", "FONT", "CURVE")]
+    if not objs and _active(context) is not None:
+        objs = [_active(context)]
+    if not objs:
+        return (0.0, 0.0, 1.0), 2.0
+    xs, ys, zs = [], [], []
+    for obj in objs:
+        try:
+            loc, dim = obj.location, obj.dimensions
+            xs += [loc[0] - dim[0] / 2, loc[0] + dim[0] / 2]
+            ys += [loc[1] - dim[1] / 2, loc[1] + dim[1] / 2]
+            zs += [loc[2] - dim[2] / 2, loc[2] + dim[2] / 2]
+        except Exception:
+            pass
+    if not xs:
+        return (0.0, 0.0, 1.0), 2.0
+    center = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2,
+              (min(zs) + max(zs)) / 2)
+    radius = max(0.6, max(max(xs) - min(xs), max(ys) - min(ys),
+                          max(zs) - min(zs)) / 2)
+    return center, radius
+
+
+def apply_material_preset(context, kind, report=None):
+    spec = MATERIAL_PRESETS.get(kind)
+    if spec is None:
+        return False
+    label, color, metallic, roughness, emission, strength, alpha = spec
+    if _active(context) is None:
+        if report:
+            report({"WARNING"}, A("اختر مجسّمًا أولًا"))
+        return False
+    ok = _simple_material(context, "Forge " + label, color, metallic,
+                          roughness, emission=emission,
+                          emission_strength=strength, alpha=alpha)
+    if ok and report:
+        report({"INFO"}, A("طُبّقت خامة") + ": " + A(label))
+    return ok
+
+
+def apply_lighting_preset(context, kind, report=None):
+    """Add a ready lighting rig + world; never deletes existing lights."""
+    spec = LIGHTING_PRESETS.get(kind)
+    if spec is None:
+        return False
+    label, world, lights = spec
+    _object_mode(context)
+    made = 0
+    for ltype, pos, target, energy, color, size in lights:
+        try:
+            data = bpy.data.lights.new(A("إضاءة") + " " + A(label), ltype)
+            data.energy = energy
+            data.color = color
+            if ltype == "AREA":
+                data.shape = "RECTANGLE"
+                data.size = size
+                data.size_y = size * 0.65
+            elif ltype == "SUN":
+                data.angle = 0.6
+            elif ltype == "SPOT":
+                data.spot_size = 0.85
+                data.spot_blend = 0.45
+            obj = bpy.data.objects.new(A("إضاءة") + " " + A(label), data)
+            obj.location = pos
+            obj.rotation_euler = _aim_euler(pos, target)
+            context.scene.collection.objects.link(obj)
+            made += 1
+        except Exception as exc:
+            print("Forge Tools: lighting preset light skipped:", exc)
+    try:
+        scene = context.scene
+        if scene.world is None:
+            scene.world = bpy.data.worlds.new(A("عالم المشهد"))
+        scene.world.use_nodes = True
+        bg = scene.world.node_tree.nodes.get("Background")
+        if bg is not None:
+            bg.inputs[0].default_value = (*world[0], 1.0)
+            bg.inputs[1].default_value = world[1]
+    except Exception as exc:
+        print("Forge Tools: lighting preset world skipped:", exc)
+    if made and report:
+        report({"INFO"}, A("طُبّقت إضاءة") + ": " + A(label))
+    return made > 0
+
+
+def apply_camera_preset(context, kind, report=None):
+    """Create/aim a ready camera around the selection, one tap."""
+    spec = CAMERA_PRESETS.get(kind)
+    if spec is None:
+        return False
+    label, direction, factor, lens, ortho = spec
+    center, radius = _target_center(context)
+    norm = math.sqrt(sum(v * v for v in direction)) or 1.0
+    dist = max(2.2, radius * factor)
+    pos = tuple(center[i] + direction[i] / norm * dist for i in range(3))
+    try:
+        data = bpy.data.cameras.new(A("كاميرا") + " " + A(label))
+        data.lens = lens
+        data.type = "ORTHO" if ortho else "PERSP"
+        if ortho:
+            data.ortho_scale = max(2.0, radius * 3.2)
+        obj = bpy.data.objects.new(A("كاميرا") + " " + A(label), data)
+        obj.location = pos
+        obj.rotation_euler = _aim_euler(pos, center)
+        context.scene.collection.objects.link(obj)
+        context.scene.camera = obj
+        for other in bpy.data.objects:
+            other.select_set(False)
+        obj.select_set(True)
+        context.view_layer.objects.active = obj
+    except Exception as exc:
+        print("Forge Tools: camera preset skipped:", exc)
+        if report:
+            report({"WARNING"}, A("تعذّر إنشاء الكاميرا"))
+        return False
+    if report:
+        report({"INFO"}, A("كاميرا جاهزة") + ": " + A(label))
+    return True
+
+
+def _keyframe(obj, path, frame, index=-1):
+    try:
+        if index >= 0:
+            obj.keyframe_insert(data_path=path, index=index, frame=frame)
+        else:
+            obj.keyframe_insert(data_path=path, frame=frame)
+        return True
+    except Exception:
+        return False
+
+
+def _set_interpolation(obj, mode="BEZIER"):
+    """Best-effort keyframe interpolation across action API versions."""
+    try:
+        action = obj.animation_data.action
+        fcurves = getattr(action, "fcurves", None)
+        if fcurves is None:
+            layer = action.layers[0]
+            strip = layer.strips[0]
+            fcurves = strip.channelbag.fcurves
+        for curve in fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = mode
+    except Exception:
+        pass
+
+
+def apply_animation_preset(context, kind, report=None):
+    """Ready 4-second animation on the active object (or camera)."""
+    spec = ANIMATION_PRESETS.get(kind)
+    if spec is None:
+        return False
+    label = spec[0]
+    scene = context.scene
+    frames = 96
+    try:
+        scene.frame_start = 1
+        scene.frame_end = frames + 1
+        scene.render.fps = 24
+    except Exception:
+        pass
+    if kind in ("ORBIT_CAMERA", "ZOOM_CAMERA"):
+        cam = getattr(scene, "camera", None)
+        if cam is None:
+            if not apply_camera_preset(context, "THREE_QUARTER"):
+                return False
+            cam = scene.camera
+        center, radius = _target_center(context)
+        start = tuple(cam.location)
+        if kind == "ZOOM_CAMERA":
+            near = tuple(center[i] + (start[i] - center[i]) * 0.45
+                         for i in range(3))
+            for frame, pos in ((1, start), (frames + 1, near)):
+                cam.location = pos
+                cam.rotation_euler = _aim_euler(pos, center)
+                _keyframe(cam, "location", frame)
+                _keyframe(cam, "rotation_euler", frame)
+        else:
+            dist = max(2.4, radius * 3.4)
+            height = center[2] + radius * 1.1
+            for step in range(9):
+                angle = -math.pi / 2 + step * math.pi / 4
+                pos = (center[0] + dist * math.cos(angle),
+                       center[1] + dist * math.sin(angle), height)
+                frame = 1 + step * frames // 8
+                cam.location = pos
+                cam.rotation_euler = _aim_euler(pos, center)
+                _keyframe(cam, "location", frame)
+                _keyframe(cam, "rotation_euler", frame)
+        cam.location = start
+        _set_interpolation(cam, "LINEAR" if kind == "ORBIT_CAMERA"
+                           else "BEZIER")
+    else:
+        obj = _active(context)
+        if obj is None:
+            if report:
+                report({"WARNING"}, A("اختر مجسّمًا أولًا"))
+            return False
+        _object_mode(context)
+        try:
+            if getattr(obj, "rotation_mode", "XYZ") == "QUATERNION":
+                obj.rotation_euler = obj.rotation_quaternion.to_euler()
+                obj.rotation_mode = "XYZ"
+        except Exception:
+            pass
+        loc = tuple(obj.location)
+        rot = tuple(obj.rotation_euler)
+        scale = tuple(obj.scale)
+        size = max(0.35, max(getattr(obj, "dimensions", (1, 1, 1))) * 0.35)
+
+        def pose(frame, dloc=(0, 0, 0), drot=(0, 0, 0), sfactor=1.0):
+            obj.location = tuple(loc[i] + dloc[i] for i in range(3))
+            obj.rotation_euler = tuple(rot[i] + drot[i] for i in range(3))
+            obj.scale = tuple(v * sfactor for v in scale)
+            _keyframe(obj, "location", frame)
+            _keyframe(obj, "rotation_euler", frame)
+            _keyframe(obj, "scale", frame)
+
+        if kind == "SPIN":
+            pose(1)
+            pose(frames + 1, drot=(0, 0, 2 * math.pi))
+            _set_interpolation(obj, "LINEAR")
+        elif kind == "BOB":
+            pose(1)
+            pose(frames // 2 + 1, dloc=(0, 0, size * 0.7))
+            pose(frames + 1)
+        elif kind == "BOUNCE":
+            for frame, dz, sf in ((1, 0, 0.88), (25, size * 1.15, 1.0),
+                                  (49, 0, 0.88), (73, size * 1.15, 1.0),
+                                  (97, 0, 0.88)):
+                pose(frame, dloc=(0, 0, dz), sfactor=sf)
+        elif kind == "SWAY":
+            pose(1, drot=(0, 0, -0.28))
+            pose(frames // 2 + 1, drot=(0, 0, 0.28))
+            pose(frames + 1, drot=(0, 0, -0.28))
+        elif kind == "PULSE":
+            pose(1)
+            pose(frames // 2 + 1, sfactor=1.22)
+            pose(frames + 1)
+        elif kind == "SLIDE_X":
+            pose(1, dloc=(-size * 1.6, 0, 0))
+            pose(frames // 2 + 1, dloc=(size * 1.6, 0, 0))
+            pose(frames + 1, dloc=(-size * 1.6, 0, 0))
+        elif kind == "RISE":
+            pose(1)
+            pose(frames * 3 // 4 + 1, dloc=(0, 0, size * 2.2),
+                 drot=(0, 0, math.pi))
+            pose(frames + 1)
+        elif kind == "SHAKE":
+            for step in range(13):
+                offset = size * 0.14 * (1 if step % 2 else -1)
+                pose(1 + step * 8, dloc=(offset, 0, 0),
+                     drot=(0, 0, 0.05 * (1 if step % 2 else -1)))
+            pose(frames + 1)
+        obj.location, obj.rotation_euler, obj.scale = loc, rot, scale
+    try:
+        scene.frame_set(1)
+    except Exception:
+        pass
+    if report:
+        report({"INFO"}, A("حركة جاهزة") + ": " + A(label) + " — " +
+               A("اضغط تشغيل"))
+    return True
+
+
+def apply_paint_color(context, kind, report=None):
+    """One-tap vertex-colour fill + set paint brushes to the colour."""
+    spec = PAINT_COLORS.get(kind)
+    if spec is None:
+        return False
+    label, color = spec
+    obj = _need_mesh(context, report)
+    if obj is None:
+        return False
+    _state["paint_color"] = kind
+    ok = False
+    try:
+        mesh = obj.data
+        layer = None
+        attrs = getattr(mesh, "color_attributes", None)
+        if attrs is not None:
+            layer = attrs.get("ForgePaint") or attrs.new(
+                name="ForgePaint", type="FLOAT_COLOR", domain="CORNER")
+            attrs.active_color = layer
+            for item in layer.data:
+                item.color = (*color, 1.0)
+            ok = True
+        elif getattr(mesh, "vertex_colors", None) is not None:
+            layer = mesh.vertex_colors.get("ForgePaint") or \
+                mesh.vertex_colors.new(name="ForgePaint")
+            for item in layer.data:
+                item.color = (*color, 1.0)
+            ok = True
+    except Exception as exc:
+        print("Forge Tools: paint fill skipped:", exc)
+    # Point every paint brush at the same colour for hand painting.
+    try:
+        settings = context.tool_settings
+        for group in ("image_paint", "vertex_paint", "sculpt"):
+            brush = getattr(getattr(settings, group, None), "brush", None)
+            _set(brush, "color", color)
+    except Exception:
+        pass
+    _call_op("object.mode_set", mode="VERTEX_PAINT")
+    if ok and report:
+        report({"INFO"}, A("لُوّن المجسّم") + ": " + A(label))
+    return ok
+
+
+def paint_action(context, action, report=None):
+    if action == "ENTER_PAINT":
+        if _need_mesh(context, report) is None:
+            return False
+        return _call_op("object.mode_set", mode="VERTEX_PAINT")
+    if action == "FILL_COLOR":
+        return apply_paint_color(
+            context, _state.get("paint_color", "RED"), report)
+    if action == "CLEAR_PAINT":
+        obj = _need_mesh(context, report)
+        if obj is None:
+            return False
+        _object_mode(context)
+        try:
+            attrs = getattr(obj.data, "color_attributes", None)
+            layer = attrs.get("ForgePaint") if attrs is not None else None
+            if layer is not None:
+                attrs.remove(layer)
+                if report:
+                    report({"INFO"}, A("مُسح التلوين"))
+                return True
+        except Exception as exc:
+            print("Forge Tools: clear paint skipped:", exc)
+        if report:
+            report({"WARNING"}, A("لا يوجد تلوين لمسحه"))
+        return False
+    return False
 
 
 def _view_op(context, idname, **kwargs):
@@ -812,6 +1548,39 @@ def _transform(context, idname, report):
 def run_tool(context, key, report=None):
     """Execute a catalog tool by key. Every branch is failure-isolated."""
     try:
+        # v14 generated catalog keys: kind suffix matches the preset
+        # dicts / model actions / scene library exactly.
+        if key.startswith("matpreset_"):
+            return apply_material_preset(
+                context, key[len("matpreset_"):].upper(), report)
+        if key.startswith("lightpreset_"):
+            return apply_lighting_preset(
+                context, key[len("lightpreset_"):].upper(), report)
+        if key.startswith("campreset_"):
+            return apply_camera_preset(
+                context, key[len("campreset_"):].upper(), report)
+        if key.startswith("animpreset_"):
+            return apply_animation_preset(
+                context, key[len("animpreset_"):].upper(), report)
+        if key.startswith("paintpreset_"):
+            return apply_paint_color(
+                context, key[len("paintpreset_"):].upper(), report)
+        if key.startswith("modelaction_"):
+            return model_action(
+                context, key[len("modelaction_"):].upper(), report)
+        if key.startswith("scene_"):
+            return _call_op("forge3d.scene",
+                            kind=key[len("scene_"):].upper())
+        if key == "paint_enter":
+            return paint_action(context, "ENTER_PAINT", report)
+        if key == "paint_fill":
+            return paint_action(context, "FILL_COLOR", report)
+        if key == "paint_clear":
+            return paint_action(context, "CLEAR_PAINT", report)
+        if key == "anim_play":
+            return _call_op("screen.animation_play")
+        if key == "anim_stop":
+            return _call_op("screen.animation_cancel", restore_frame=False)
         if key == "add_cube":
             return _add_primitive(context, "ADD_CUBE",
                                   "mesh.primitive_cube_add")
@@ -955,7 +1724,7 @@ class FORGE3D_OT_tool_search(Operator):
     bl_idname = "forge3d.tool_search"
     bl_label = A("بحث أدوات")
     bl_options = {"REGISTER"}
-    query: StringProperty(name="Search", default="")
+    query: StringProperty(name=A("ابحث"), default="")
 
     def invoke(self, context, event):
         try:
@@ -998,12 +1767,8 @@ class FORGE3D_OT_model_tool(Operator):
     bl_idname = "forge3d.model_tool"
     bl_label = A("أداة نمذجة")
     bl_options = {"REGISTER", "UNDO"}
-    action: EnumProperty(items=[
-        ("SUBDIVIDE", "تقسيم", ""), ("SMOOTH", "تنعيم", ""),
-        ("SCALE_UP", "تكبير", ""), ("SCALE_DOWN", "تصغير", ""),
-        ("MIRROR", "مرآة", ""), ("JOIN", "تجميع", ""),
-        ("SEPARATE", "فصل", ""), ("ORIGIN_CENTER", "الأصل في المنتصف", ""),
-        ("APPLY_TRANSFORMS", "تطبيق التحويلات", "")])
+    action: EnumProperty(items=[(a, A(label), "")
+                                for a, label, _icon, _kw in MODEL_ACTIONS])
 
     def execute(self, context):
         ok = model_action(context, self.action, self.report)
@@ -1015,7 +1780,7 @@ class FORGE3D_OT_sculpt_brush(Operator):
     bl_idname = "forge3d.sculpt_brush"
     bl_label = A("فرشاة نحت")
     bl_options = {"REGISTER"}
-    kind: EnumProperty(items=[(k, v[0], "")
+    kind: EnumProperty(items=[(k, A(v[0]), "")
                               for k, v in SCULPT_BRUSHES.items()])
 
     def execute(self, context):
@@ -1029,8 +1794,8 @@ class FORGE3D_OT_brush_adjust(Operator):
     bl_label = A("ضبط الفرشاة")
     bl_options = {"REGISTER"}
     action: EnumProperty(items=[
-        ("BIGGER", "فرشاة أكبر", ""), ("SMALLER", "فرشاة أصغر", ""),
-        ("STRONGER", "قوة أعلى", ""), ("SOFTER", "قوة أقل", "")])
+        ("BIGGER", A("فرشاة أكبر"), ""), ("SMALLER", A("فرشاة أصغر"), ""),
+        ("STRONGER", A("قوة أعلى"), ""), ("SOFTER", A("قوة أقل"), "")])
 
     def execute(self, context):
         try:
@@ -1064,7 +1829,7 @@ class FORGE3D_OT_perf_mode(Operator):
     bl_idname = "forge3d.perf_mode"
     bl_label = A("وضع الأداء")
     bl_options = {"REGISTER"}
-    mode: EnumProperty(items=[(k, v["label"], "")
+    mode: EnumProperty(items=[(k, A(v["label"]), "")
                               for k, v in PERF_TIERS.items()])
 
     def execute(self, context):
@@ -1099,8 +1864,9 @@ class FORGE3D_OT_autosave_interval(Operator):
     bl_idname = "forge3d.autosave_interval"
     bl_label = A("فترة الحفظ التلقائي")
     bl_options = {"REGISTER"}
-    minutes: EnumProperty(items=[("1", "دقيقة", ""), ("2", "دقيقتان", ""),
-                                 ("5", "5 دقائق", "")])
+    minutes: EnumProperty(items=[("1", A("دقيقة"), ""),
+                                 ("2", A("دقيقتان"), ""),
+                                 ("5", A("5 دقائق"), "")])
 
     def execute(self, context):
         _state["interval"] = int(self.minutes) * 60
@@ -1181,6 +1947,102 @@ class FORGE3D_OT_quick_render(Operator):
         return {"FINISHED"} if path else {"CANCELLED"}
 
 
+class FORGE3D_OT_material_preset(Operator):
+    """تطبيق خامة جاهزة على المجسّم المحدد بنقرة واحدة"""
+    bl_idname = "forge3d.material_preset"
+    bl_label = A("خامة جاهزة")
+    bl_options = {"REGISTER", "UNDO"}
+    kind: EnumProperty(items=[(k, A(v[0]), "")
+                              for k, v in MATERIAL_PRESETS.items()])
+
+    def execute(self, context):
+        ok = apply_material_preset(context, self.kind, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_lighting_preset(Operator):
+    """إضافة إضاءة جاهزة كاملة بنقرة واحدة"""
+    bl_idname = "forge3d.lighting_preset"
+    bl_label = A("إضاءة جاهزة")
+    bl_options = {"REGISTER", "UNDO"}
+    kind: EnumProperty(items=[(k, A(v[0]), "")
+                              for k, v in LIGHTING_PRESETS.items()])
+
+    def execute(self, context):
+        ok = apply_lighting_preset(context, self.kind, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_camera_preset(Operator):
+    """كاميرا جاهزة بزاوية مضبوطة حول المجسّم بنقرة واحدة"""
+    bl_idname = "forge3d.camera_preset"
+    bl_label = A("كاميرا جاهزة")
+    bl_options = {"REGISTER", "UNDO"}
+    kind: EnumProperty(items=[(k, A(v[0]), "")
+                              for k, v in CAMERA_PRESETS.items()])
+
+    def execute(self, context):
+        ok = apply_camera_preset(context, self.kind, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_animation_preset(Operator):
+    """حركة جاهزة للمجسّم أو الكاميرا بنقرة واحدة"""
+    bl_idname = "forge3d.animation_preset"
+    bl_label = A("حركة جاهزة")
+    bl_options = {"REGISTER", "UNDO"}
+    kind: EnumProperty(items=[(k, A(v[0]), "")
+                              for k, v in ANIMATION_PRESETS.items()])
+
+    def execute(self, context):
+        ok = apply_animation_preset(context, self.kind, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_animation_play(Operator):
+    """تشغيل أو إيقاف الحركة"""
+    bl_idname = "forge3d.animation_play"
+    bl_label = A("تشغيل الحركة")
+    bl_options = {"REGISTER"}
+    action: EnumProperty(items=[("PLAY", A("تشغيل"), ""),
+                                ("STOP", A("إيقاف"), "")])
+
+    def execute(self, context):
+        if self.action == "PLAY":
+            ok = _call_op("screen.animation_play")
+        else:
+            ok = _call_op("screen.animation_cancel", restore_frame=False)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_paint_color(Operator):
+    """تلوين المجسّم كاملًا بلون جاهز والدخول لوضع الرسم"""
+    bl_idname = "forge3d.paint_color"
+    bl_label = A("لون رسم")
+    bl_options = {"REGISTER", "UNDO"}
+    kind: EnumProperty(items=[(k, A(v[0]), "")
+                              for k, v in PAINT_COLORS.items()])
+
+    def execute(self, context):
+        ok = apply_paint_color(context, self.kind, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class FORGE3D_OT_paint_action(Operator):
+    """رسم مبسط: دخول وضع الرسم، تلوين كامل، مسح التلوين"""
+    bl_idname = "forge3d.paint_action"
+    bl_label = A("أداة رسم")
+    bl_options = {"REGISTER", "UNDO"}
+    action: EnumProperty(items=[
+        ("ENTER_PAINT", A("دخول وضع الرسم"), ""),
+        ("FILL_COLOR", A("تلوين المجسّم كاملًا"), ""),
+        ("CLEAR_PAINT", A("مسح التلوين"), "")])
+
+    def execute(self, context):
+        ok = paint_action(context, self.action, self.report)
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
 # ------------------------------------------------------------------ panels
 class _ToolsPanel(Panel):
     bl_space_type = "VIEW_3D"
@@ -1239,16 +2101,7 @@ class FORGE3D_PT_tools_model(_ToolsPanel):
         layout = self.layout
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.3
-        for action, label, icon in (
-                ("SUBDIVIDE", "تقسيم السطح", "MOD_SUBSURF"),
-                ("SMOOTH", "تنعيم", "MOD_SMOOTH"),
-                ("SCALE_UP", "تكبير 25٪", "ADD"),
-                ("SCALE_DOWN", "تصغير 20٪", "REMOVE"),
-                ("MIRROR", "مرآة", "MOD_MIRROR"),
-                ("JOIN", "تجميع", "OBJECT_DATAMODE"),
-                ("SEPARATE", "فصل الأجزاء", "MOD_EXPLODE"),
-                ("ORIGIN_CENTER", "الأصل في المنتصف", "PIVOT_BOUNDBOX"),
-                ("APPLY_TRANSFORMS", "تطبيق التحويلات", "CHECKMARK")):
+        for action, label, icon, _kw in MODEL_ACTIONS:
             props = _btn(grid, "forge3d.model_tool", label, icon)
             if props is not None:
                 props.action = action
@@ -1272,8 +2125,7 @@ class FORGE3D_PT_tools_sculpt(_ToolsPanel):
         layout = self.layout
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 2.4
-        for kind in ("CLAY", "SMOOTH", "INFLATE", "PINCH", "FLATTEN",
-                     "GRAB"):
+        for kind in SCULPT_BRUSHES:
             props = _btn(grid, "forge3d.sculpt_brush",
                          SCULPT_BRUSHES[kind][0], "BRUSH_DATA")
             if props is not None:
@@ -1361,6 +2213,94 @@ class FORGE3D_PT_tools_finish(_ToolsPanel):
                      A("دقة") + " %d%%" % tier["res_pct"], icon="INFO")
 
 
+class FORGE3D_PT_tools_presets(_ToolsPanel):
+    bl_idname = "FORGE3D_PT_tools_presets"
+    bl_label = A("10 خامات وإضاءة جاهزة")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 9
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text=A("خامة بنقرة على المجسّم المحدد"),
+                     icon="MATERIAL")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, spec in MATERIAL_PRESETS.items():
+            props = _btn(grid, "forge3d.material_preset", spec[0],
+                         "MATERIAL")
+            if props is not None:
+                props.kind = kind
+        layout.label(text=A("إضاءة كاملة بنقرة"), icon="LIGHT_SUN")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, spec in LIGHTING_PRESETS.items():
+            props = _btn(grid, "forge3d.lighting_preset", spec[0],
+                         "LIGHT_SUN")
+            if props is not None:
+                props.kind = kind
+
+
+class FORGE3D_PT_tools_camera_anim(_ToolsPanel):
+    bl_idname = "FORGE3D_PT_tools_camera_anim"
+    bl_label = A("11 كاميرات وحركات جاهزة")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 10
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text=A("كاميرا بزاوية جاهزة حول المجسّم"),
+                     icon="CAMERA_DATA")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, spec in CAMERA_PRESETS.items():
+            props = _btn(grid, "forge3d.camera_preset", spec[0],
+                         "CAMERA_DATA")
+            if props is not None:
+                props.kind = kind
+        layout.label(text=A("حركة جاهزة للمجسّم المحدد"), icon="PLAY")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, spec in ANIMATION_PRESETS.items():
+            props = _btn(grid, "forge3d.animation_preset", spec[0],
+                         spec[1])
+            if props is not None:
+                props.kind = kind
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.4
+        for action, label, icon in (("PLAY", "تشغيل الحركة", "PLAY"),
+                                    ("STOP", "إيقاف الحركة", "PAUSE")):
+            props = _btn(grid, "forge3d.animation_play", label, icon)
+            if props is not None:
+                props.action = action
+
+
+class FORGE3D_PT_tools_paint(_ToolsPanel):
+    bl_idname = "FORGE3D_PT_tools_paint"
+    bl_label = A("12 رسم وتلوين مبسط")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 11
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text=A("لون بنقرة: يلوّن المجسّم ويدخل وضع الرسم"),
+                     icon="COLOR")
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.2
+        for kind, spec in PAINT_COLORS.items():
+            props = _btn(grid, "forge3d.paint_color", spec[0], "COLOR")
+            if props is not None:
+                props.kind = kind
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = 2.3
+        for action, label, icon in (
+                ("ENTER_PAINT", "دخول وضع الرسم", "BRUSH_DATA"),
+                ("FILL_COLOR", "تلوين المجسّم كاملًا", "COLOR"),
+                ("CLEAR_PAINT", "مسح التلوين", "TRASH")):
+            props = _btn(grid, "forge3d.paint_action", label, icon)
+            if props is not None:
+                props.action = action
+
+
 _CLASSES = (
     FORGE3D_OT_tool_run, FORGE3D_OT_tool_search, FORGE3D_OT_model_tool,
     FORGE3D_OT_sculpt_brush, FORGE3D_OT_brush_adjust,
@@ -1368,8 +2308,14 @@ _CLASSES = (
     FORGE3D_OT_autosave_interval, FORGE3D_OT_session_save,
     FORGE3D_OT_session_restore, FORGE3D_OT_quick_export,
     FORGE3D_OT_quick_render,
+    FORGE3D_OT_material_preset, FORGE3D_OT_lighting_preset,
+    FORGE3D_OT_camera_preset, FORGE3D_OT_animation_preset,
+    FORGE3D_OT_animation_play, FORGE3D_OT_paint_color,
+    FORGE3D_OT_paint_action,
     FORGE3D_PT_tools_search, FORGE3D_PT_tools_model,
     FORGE3D_PT_tools_sculpt, FORGE3D_PT_tools_finish,
+    FORGE3D_PT_tools_presets, FORGE3D_PT_tools_camera_anim,
+    FORGE3D_PT_tools_paint,
 )
 
 
@@ -1394,13 +2340,13 @@ def _register_scene_props():
     scene_type = bpy.types.Scene
     props = {
         "forge3d_tool_query": StringProperty(
-            name="Tool Search", default="",
+            name=A("بحث الأدوات"), default="",
             description="ابحث عن أداة بالعربي"),
         "forge3d_brush_size": IntProperty(
-            name="Brush Size", default=int(_state["brush_size"]),
+            name=A("حجم الفرشاة"), default=int(_state["brush_size"]),
             min=10, max=400, update=_on_brush_size),
         "forge3d_brush_strength": FloatProperty(
-            name="Brush Strength",
+            name=A("قوة الفرشاة"),
             default=float(_state["brush_strength"]),
             min=0.05, max=1.0, update=_on_brush_strength),
     }
@@ -1454,7 +2400,7 @@ def register():
                                     persistent=True)
     except Exception as exc:
         print("Forge Tools: deferred perf timer skipped:", exc)
-    print("Forge 3D Tools v6: Arabic search + touch tools + perf loaded "
+    print("Forge 3D Tools v14: Arabic search + touch tools + presets loaded "
           "(%d tools in catalog)" % len(TOOL_CATALOG))
 
 
