@@ -5,7 +5,7 @@ on:
       apk_run_id:
         description: Build run id containing forge3d-lite-c-apk artifact
         required: true
-        default: '51945465024'
+        default: '51948574435'
       no_home:
         description: Skip home dialog to screenshot workspace
         required: false
