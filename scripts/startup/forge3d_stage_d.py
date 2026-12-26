@@ -1,9 +1,9 @@
-# Forge 3D Studio v14 — Stage D phone pack
+# Forge 3D v17 — Stage D phone pack
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D Studio v14: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
+"""Forge 3D v17: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
 
 This module is defensive by design: every operator reports instead of
-raising, so a failure here can never block Studio startup on the phone.
+raising, so a failure here can never block Forge 3D startup.
 Every visible label is Arabic (pre-shaped by A()); no other product name
 appears in the interface. Internal API identifiers stay unchanged.
 """
@@ -73,15 +73,15 @@ def A(text):
     return " ".join(reversed(parts))
 
 
-APP_NAME = "Forge 3D Studio"
-APP_VERSION = "14"
+APP_NAME = "Forge 3D"
+APP_VERSION = "17"
 TOUCH_SCALE_Y = 2.2
 TOUCH_SCALE_Y_SOFT = 2.0
 
 bl_info = {
     "name": APP_NAME + " — " + A("حزمة الهاتف"),
     "author": APP_NAME,
-    "version": (14, 0, 0),
+    "version": (17, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("قوالب وخامات وإضاءة ونحت لمسي واختصارات شاشة "
@@ -316,13 +316,167 @@ def _tpl_logo():
     _world((0.02, 0.02, 0.04), 0.7)
 
 
+
+# ------------------------------------------------------------ v17 templates
+def _cone(name, location, radius, depth, mat=None, rotation=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cone_add(vertices=28, radius1=radius,
+                                    depth=depth, location=location,
+                                    rotation=rotation)
+    obj = bpy.context.active_object
+    obj.name = name
+    bpy.ops.object.shade_smooth()
+    _assign(obj, mat)
+    return obj
+
+
+def _tpl_pyramid():
+    sand = _material("Forge Sand", (0.90, 0.76, 0.52), 0.0, 1.0)
+    stone = _material("Forge Stone", (0.82, 0.70, 0.52), 0.0, 0.95)
+    gold = _material("Forge Gold", (0.83, 0.62, 0.25), 1.0, 0.28)
+    _cylinder("Desert", (0, 0, -0.08), 7, 0.16, sand)
+    for name, loc, r, h in (("PyramidBig", (-1.4, 1.2, 1.5), 2.6, 3.0),
+                            ("PyramidMid", (1.9, 1.7, 1.1), 1.9, 2.2),
+                            ("PyramidSmall", (3.4, 0.6, 0.75), 1.3, 1.5)):
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=r, depth=h,
+                                        location=loc,
+                                        rotation=(0, 0, 0.7853981))
+        obj = bpy.context.active_object
+        obj.name = name
+        _assign(obj, stone)
+    _cone("PyramidCap", (-1.4, 1.2, 3.12), 0.42, 0.5, gold)
+    _sphere("DesertSun", (-4.6, 3.4, 4.6), 0.65,
+            _material("Forge Sun", (1.0, 0.82, 0.48), 0.0, 0.6,
+                      emission=(1.0, 0.78, 0.42), emission_strength=1.8))
+    for x, y in ((-3.6, -1.4), (3.9, -1.8), (0.4, -2.6)):
+        _cylinder("PalmTrunk", (x, y, 0.8), 0.09, 1.6,
+                  _material("Forge Trunk", (0.45, 0.33, 0.20), 0.0, 0.95),
+                  rotation=(0.12, 0, 0))
+        _sphere("PalmTop", (x + 0.2, y, 1.85), 0.62,
+                _material("Forge Leaf", (0.28, 0.55, 0.32), 0.0, 0.9),
+                scale=(1, 1, 0.5))
+    _light("Sun", 'SUN', (6, -4, 8), 4.0, color=(1, 0.93, 0.80),
+           rotation=(0.9, 0.2, 0.7))
+    _camera("ForgeCam", (7.5, -8.5, 4.6), (64, 0, 42))
+    _world((0.52, 0.70, 0.95), 0.9)
+
+
+def _tpl_rocket():
+    white = _material("Forge White", (0.94, 0.94, 0.95), 0.2, 0.35)
+    red = _material("Forge Red", (0.80, 0.16, 0.20), 0.3, 0.4)
+    dark = _material("Forge Dark", (0.08, 0.08, 0.10), 0.4, 0.5)
+    _cylinder("LaunchPad", (0, 0, 0.08), 2.6, 0.16, dark)
+    _cylinder("RocketBody", (0, 0, 2.15), 0.62, 3.1, white)
+    _cone("RocketNose", (0, 0, 4.35), 0.62, 1.3, red)
+    _cylinder("RocketWindow", (0, -0.58, 3.15), 0.26, 0.12,
+              _material("Forge Glass", (0.30, 0.60, 0.90), 0.0, 0.1),
+              rotation=(1.5708, 0, 0))
+    for i in range(3):
+        import math
+        a = i * 2.094
+        _cube("RocketFin", (0.72 * math.cos(a), 0.72 * math.sin(a), 0.95),
+              (0.42, 0.07, 0.75), red)
+    _cone("RocketFlame", (0, 0, 0.28), 0.42, 0.85,
+          _material("Forge Flame", (1.0, 0.62, 0.20), 0.0, 0.6,
+                    emission=(1.0, 0.58, 0.16), emission_strength=2.6),
+          rotation=(3.14159, 0, 0))
+    for x, y, z, r in ((-2.6, 1.8, 3.6, 0.30), (2.8, 2.2, 4.4, 0.38),
+                       (-3.2, -0.6, 5.2, 0.24), (3.4, -1.2, 3.0, 0.27)):
+        _sphere("Star", (x, y, z), r,
+                _material("Forge Star", (1, 0.97, 0.88), 0.0, 0.6,
+                          emission=(1, 0.94, 0.80), emission_strength=1.6))
+    _light("Key", 'AREA', (4, -4, 6), 700, size=4)
+    _light("Rim", 'AREA', (-4, 3, 5), 450, color=(0.70, 0.85, 1.0),
+           size=3)
+    _camera("ForgeCam", (5.5, -6.5, 3.4), (68, 0, 40))
+    _world((0.03, 0.04, 0.10), 0.8)
+
+
+def _tpl_snowman():
+    snow = _material("Forge Snow", (0.96, 0.97, 0.99), 0.0, 0.85)
+    _cylinder("SnowGround", (0, 0, -0.08), 5.5, 0.16, snow)
+    _sphere("SnowBase", (0, 0, 0.85), 1.05, snow, scale=(1, 1, 0.9))
+    _sphere("SnowMiddle", (0, 0, 2.15), 0.75, snow)
+    _sphere("SnowHead", (0, 0, 3.15), 0.52, snow)
+    _cone("CarrotNose", (0, -0.68, 3.12), 0.11, 0.55,
+          _material("Forge Carrot", (0.95, 0.52, 0.16), 0.0, 0.7),
+          rotation=(-1.5708, 0, 0))
+    for sx in (-0.20, 0.20):
+        _sphere("CoalEye", (sx, -0.47, 3.32), 0.065,
+                _material("Forge Coal", (0.05, 0.05, 0.06), 0.0, 0.6))
+    _cylinder("HatBrim", (0, 0, 3.58), 0.52, 0.08,
+              _material("Forge Hat", (0.10, 0.10, 0.14), 0.0, 0.6))
+    _cylinder("HatTop", (0, 0, 3.95), 0.36, 0.68,
+              _material("Forge Hat", (0.10, 0.10, 0.14), 0.0, 0.6))
+    _cylinder("Scarf", (0, 0, 2.72), 0.50, 0.26,
+              _material("Forge Scarf", (0.78, 0.18, 0.24), 0.0, 0.9))
+    _cube("ScarfTail", (0.42, -0.38, 2.32), (0.16, 0.07, 0.42),
+          _material("Forge Scarf", (0.78, 0.18, 0.24), 0.0, 0.9))
+    for side in (-1, 1):
+        _cylinder("StickArm", (side * 1.05, 0, 2.45), 0.045, 1.5,
+                  _material("Forge Wood", (0.40, 0.28, 0.16), 0.0, 0.95),
+                  rotation=(0, side * 1.05, 0))
+    pine = _material("Forge Pine", (0.20, 0.45, 0.30), 0.0, 0.95)
+    for x, y, h in ((-3.4, 2.2, 2.6), (3.6, 2.6, 3.1), (-4.2, -0.8, 2.0)):
+        _cone("PineTree", (x, y, h / 2 + 0.4), 0.85, h, pine)
+        _cylinder("PineTrunk", (x, y, 0.3), 0.12, 0.6,
+                  _material("Forge Wood", (0.40, 0.28, 0.16), 0.0, 0.95))
+    _light("Sun", 'SUN', (6, -5, 9), 3.4, color=(0.96, 0.98, 1.0),
+           rotation=(0.9, 0.2, 0.8))
+    _camera("ForgeCam", (5.5, -7, 3.6), (66, 0, 38))
+    _world((0.62, 0.76, 0.96), 0.9)
+
+
+def _tpl_desk_set():
+    wood = _material("Forge Wood", (0.55, 0.40, 0.26), 0.0, 0.65)
+    dark = _material("Forge Dark", (0.10, 0.10, 0.12), 0.3, 0.5)
+    _cube("Floor", (0, 0, -0.05), (3.4, 2.8, 0.05),
+          _material("Forge Floor", (0.72, 0.66, 0.58), 0.0, 0.9))
+    _cube("DeskTop", (0, 0.7, 1.02), (1.9, 0.65, 0.05), wood, bevel=0.02)
+    for sx in (-1.7, 1.7):
+        for sy in (0.2, 1.2):
+            _cylinder("DeskLeg", (sx, sy, 0.5), 0.05, 1.0, dark)
+    _cube("Monitor", (-0.45, 1.05, 1.72), (0.85, 0.05, 0.52), dark,
+          bevel=0.02)
+    _cube("MonitorScreen", (-0.45, 0.99, 1.72), (0.78, 0.03, 0.45),
+          _material("Forge Screen", (0.32, 0.55, 0.85), 0.0, 0.25,
+                    emission=(0.28, 0.50, 0.88), emission_strength=1.1))
+    _cube("Keyboard", (-0.45, 0.45, 1.10), (0.62, 0.22, 0.03), dark,
+          bevel=0.01)
+    _sphere("Mouse", (0.42, 0.45, 1.11), 0.09, dark, scale=(1, 1.4, 0.55))
+    _cylinder("Mug", (1.15, 0.55, 1.18), 0.10, 0.20,
+              _material("Forge Gold", (0.83, 0.62, 0.25), 0.8, 0.32))
+    _cube("Notebook", (1.05, 1.0, 1.09), (0.34, 0.26, 0.03),
+          _material("Forge Paper", (0.95, 0.93, 0.88), 0.0, 0.9))
+    _cylinder("LampBase", (-1.55, 1.05, 1.10), 0.16, 0.06, dark)
+    _cylinder("LampArm", (-1.45, 0.95, 1.55), 0.035, 0.95, dark,
+              rotation=(0.35, -0.25, 0))
+    _cone("LampHead", (-1.25, 0.72, 1.98), 0.20, 0.32,
+          _material("Forge Gold", (0.83, 0.62, 0.25), 0.8, 0.32,
+                    emission=(1.0, 0.85, 0.58), emission_strength=0.7),
+          rotation=(0.7, 0, 0))
+    _cube("ChairSeat", (-0.3, -0.75, 0.62), (0.48, 0.45, 0.09),
+          _material("Forge Chair", (0.32, 0.45, 0.60), 0.0, 0.9),
+          bevel=0.05)
+    _cube("ChairBack", (-0.3, -1.18, 1.25), (0.46, 0.08, 0.62),
+          _material("Forge Chair", (0.32, 0.45, 0.60), 0.0, 0.9),
+          bevel=0.05)
+    _cylinder("ChairPost", (-0.3, -0.75, 0.30), 0.05, 0.55, dark)
+    _light("Key", 'AREA', (3, -3, 4.5), 650, size=3.5)
+    _camera("ForgeCam", (4.6, -5.2, 3.2), (64, 0, 42))
+    _world((0.58, 0.66, 0.82), 0.6)
+
+
 TEMPLATES = {
-    'PRODUCT': ("منتج استوديو", _tpl_product),
+    'PRODUCT': ("منتج احترافي", _tpl_product),
     'ROOM': ("غرفة", _tpl_room),
     'ISLAND': ("جزيرة", _tpl_island),
     'CHARACTER': ("شخصية", _tpl_character),
     'CAR': ("سيارة", _tpl_car),
     'LOGO': ("شعار نصي", _tpl_logo),
+    'PYRAMID': ("أهرامات", _tpl_pyramid),
+    'ROCKET': ("صاروخ", _tpl_rocket),
+    'SNOWMAN': ("رجل ثلج", _tpl_snowman),
+    'DESK_SET': ("مكتب صغير", _tpl_desk_set),
 }
 
 MATERIALS = {
@@ -337,6 +491,14 @@ MATERIALS = {
     'CLAY': ("طين", lambda: _material("Clay", (0.72, 0.45, 0.35), 0.0, 0.95)),
     'SKIN': ("بشرة", lambda: _material("Skin", (0.85, 0.62, 0.48), 0.0, 0.65)),
     'FABRIC': ("قماش", lambda: _material("Fabric", (0.3, 0.35, 0.55), 0.0, 1.0)),
+    'SILVER': ("فضي", lambda: _material("Silver", (0.86, 0.88, 0.91), 1.0, 0.22)),
+    'COPPER': ("نحاسي", lambda: _material("Copper", (0.82, 0.48, 0.32), 0.95, 0.32)),
+    'EMERALD': ("زمرد", lambda: _material("Emerald", (0.10, 0.62, 0.38), 0.15, 0.16)),
+    'PEARL': ("لؤلؤي", lambda: _material("Pearl", (0.95, 0.93, 0.90), 0.25, 0.32)),
+    'RUBBER': ("مطاط", lambda: _material("Rubber", (0.10, 0.10, 0.11), 0.0, 0.98)),
+    'GLOW_GOLD': ("توهج ذهبي", lambda: _material(
+        "Glow Gold", (1.0, 0.85, 0.55), 0.2, 0.5,
+        emission=(1.0, 0.80, 0.42), emission_strength=2.2)),
 }
 
 
@@ -367,11 +529,47 @@ def _rig_neon():
     _world((0.01, 0.01, 0.03), 0.4)
 
 
+def _rig_golden():
+    _light("GoldenSun", 'SUN', (7, -3, 4), 4.0, color=(1, 0.72, 0.45),
+           rotation=(1.15, 0.3, 1.0))
+    _light("GoldenFill", 'AREA', (-4, -4, 3.5), 240,
+           color=(1, 0.85, 0.70), size=4)
+    _world((0.85, 0.62, 0.42), 0.7)
+
+
+def _rig_moon():
+    _light("Moon", 'SUN', (-6, -3, 10), 2.4, color=(0.72, 0.84, 1.0),
+           rotation=(0.8, -0.4, -0.7))
+    _light("WarmWindow", 'POINT', (3, -3, 2.2), 180,
+           color=(1, 0.82, 0.60), size=1)
+    _world((0.10, 0.16, 0.32), 0.8)
+
+
+def _rig_museum():
+    _light("MuseumSpot", 'SPOT', (2.5, -3.5, 7), 1500,
+           color=(1, 0.92, 0.80), size=2, rotation=(0.65, 0.25, 0.55))
+    _light("MuseumRim", 'AREA', (-4, 3, 5), 500,
+           color=(1, 0.88, 0.72), size=3)
+    _world((0.16, 0.14, 0.12), 0.6)
+
+
+def _rig_underwater():
+    _light("WaterSun", 'SUN', (4, -3, 12), 3.2, color=(0.55, 0.90, 1.0),
+           rotation=(0.55, 0.2, 0.6))
+    _light("WaterGlow", 'AREA', (-4, -4, 4), 420,
+           color=(0.30, 0.85, 0.95), size=5)
+    _world((0.08, 0.38, 0.55), 0.85)
+
+
 LIGHTING = {
     'THREE_POINT': ("إضاءة ثلاث نقاط", _rig_three_point),
     'SUNSET': ("غروب", _rig_sunset),
     'SOFTBOX': ("إضاءة ناعمة", _rig_softbox),
     'NEON': ("نيون ليلي", _rig_neon),
+    'GOLDEN': ("ساعة ذهبية", _rig_golden),
+    'MOON': ("ضوء قمر", _rig_moon),
+    'MUSEUM': ("متحف دافئ", _rig_museum),
+    'UNDERWATER': ("تحت الماء", _rig_underwater),
 }
 
 
@@ -380,6 +578,7 @@ LIGHTING = {
 class FORGE3D_OT_template(Operator):
     bl_idname = "forge3d.template"
     bl_label = A("قالب مشهد")
+    bl_description = A("ابنِ قالب مشهد كامل بنقرة واحدة ثم عدّله براحتك")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in TEMPLATES.items()])
 
@@ -398,6 +597,7 @@ class FORGE3D_OT_template(Operator):
 class FORGE3D_OT_material(Operator):
     bl_idname = "forge3d.material"
     bl_label = A("خامة سريعة")
+    bl_description = A("طبّق خامة جاهزة على المجسّم المحدد بنقرة واحدة")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in MATERIALS.items()])
 
@@ -417,6 +617,7 @@ class FORGE3D_OT_material(Operator):
 class FORGE3D_OT_lighting(Operator):
     bl_idname = "forge3d.lighting"
     bl_label = A("إضاءة سريعة")
+    bl_description = A("أضف إضاءة جاهزة كاملة لمشهدك بنقرة واحدة")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in LIGHTING.items()])
 
@@ -440,12 +641,19 @@ SCULPT_TOOLS = {
     'CREASE': ("تجعيد", "builtin_brush.Crease"),
     'FLATTEN': ("تسطيح", "builtin_brush.Flatten"),
     'SCRAPE': ("كشط", "builtin_brush.Scrape"),
+    'INFLATE': ("نفخ", "builtin_brush.Inflate"),
+    'BLOB': ("كتلة", "builtin_brush.Blob"),
+    'LAYER': ("طبقة", "builtin_brush.Layer"),
+    'FILL': ("ملء", "builtin_brush.Fill"),
+    'SNAKE_HOOK': ("خطاف سحب", "builtin_brush.Snake Hook"),
+    'MASK': ("قناع حماية", "builtin_brush.Mask"),
 }
 
 
 class FORGE3D_OT_sculpt(Operator):
     bl_idname = "forge3d.sculpt_tool"
     bl_label = A("أداة نحت")
+    bl_description = A("اختر فرشاة نحت واسحب على المجسّم الشبكي")
     kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in SCULPT_TOOLS.items()])
 
     def execute(self, context):
@@ -465,6 +673,7 @@ class FORGE3D_OT_sculpt(Operator):
 class FORGE3D_OT_model(Operator):
     bl_idname = "forge3d.model_action"
     bl_label = A("نمذجة لمسية")
+    bl_description = A("أدوات نمذجة وإضافة مبسطة بأزرار لمس ضخمة")
     bl_options = {'REGISTER', 'UNDO'}
     action: EnumProperty(items=[
         ('ADD_CUBE', A("مكعب"), ""), ('ADD_SPHERE', A("كرة"), ""),
@@ -475,6 +684,11 @@ class FORGE3D_OT_model(Operator):
         ('BEVEL', A("حواف ناعمة"), ""), ('SMOOTH', A("تنعيم"), ""),
         ('APPLY', A("تطبيق التحويل"), ""), ('ORIGIN', A("الأصل للمركز"), ""),
         ('EDIT', A("وضع التحرير"), ""), ('OBJECT', A("وضع المجسم"), ""),
+        ('ADD_ICO', A("كرة شبكية"), ""), ('ADD_MONKEY', A("قرد تجريبي"), ""),
+        ('ADD_TEXT', A("نص ثلاثي"), ""), ('ADD_LIGHT', A("إضاءة"), ""),
+        ('ADD_CAMERA', A("كاميرا"), ""), ('MIRROR_Y', A("مرآة أمام وخلف"), ""),
+        ('ARRAY_Y', A("صف أمامي"), ""), ('DECIMATE', A("تبسيط الشكل"), ""),
+        ('WIREFRAME', A("هيكل سلكي"), ""),
     ])
 
     def execute(self, context):
@@ -514,6 +728,43 @@ class FORGE3D_OT_model(Operator):
                 elif a == 'BEVEL':
                     mod.width = 0.03
                     mod.segments = 3
+            elif a == 'ADD_ICO':
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,
+                                                      radius=1.0)
+                bpy.ops.object.shade_smooth()
+            elif a == 'ADD_MONKEY':
+                bpy.ops.mesh.primitive_monkey_add()
+                bpy.ops.object.shade_smooth()
+            elif a == 'ADD_TEXT':
+                bpy.ops.object.text_add()
+            elif a == 'ADD_LIGHT':
+                bpy.ops.object.light_add(type='AREA', location=(3, -3, 4))
+            elif a == 'ADD_CAMERA':
+                bpy.ops.object.camera_add(location=(6, -6, 4),
+                                          rotation=(1.1, 0.0, 0.785))
+            elif a in {'MIRROR_Y', 'ARRAY_Y', 'DECIMATE', 'WIREFRAME'}:
+                obj = _active(context)
+                if obj is None or obj.type != 'MESH':
+                    self.report({'WARNING'}, A("اختر مجسما أولا"))
+                    return {'CANCELLED'}
+                _object_mode(context)
+                kinds = {'MIRROR_Y': 'MIRROR', 'ARRAY_Y': 'ARRAY',
+                         'DECIMATE': 'DECIMATE', 'WIREFRAME': 'WIREFRAME'}
+                mod = obj.modifiers.new("Forge" + a.title().replace("_", ""),
+                                        kinds[a])
+                if a == 'MIRROR_Y':
+                    mod.use_axis = (False, True, False)
+                    mod.use_clip = True
+                elif a == 'ARRAY_Y':
+                    step = max(0.2, obj.dimensions[1] * 1.35)
+                    mod.count = 4
+                    mod.use_relative_offset = False
+                    mod.use_constant_offset = True
+                    mod.constant_offset_displace = (0, step, 0)
+                elif a == 'DECIMATE':
+                    mod.ratio = 0.55
+                elif a == 'WIREFRAME':
+                    mod.thickness = 0.025
             elif a == 'SMOOTH':
                 _object_mode(context)
                 bpy.ops.object.shade_smooth()
@@ -539,6 +790,7 @@ class FORGE3D_OT_shortcut(Operator):
     """On-screen replacement for keyboard shortcuts (phones have none)."""
     bl_idname = "forge3d.shortcut"
     bl_label = A("اختصار شاشة")
+    bl_description = A("اختصارات شاشة بدل لوحة المفاتيح: تراجع وحفظ وعرض")
     action: EnumProperty(items=[
         ('UNDO', A("تراجع"), ""), ('REDO', A("إعادة"), ""),
         ('DUPLICATE', A("نسخ"), ""), ('DELETE', A("حذف"), ""),
@@ -550,6 +802,9 @@ class FORGE3D_OT_shortcut(Operator):
         ('RENDERED', A("معاينة نهائية"), ""), ('WIREFRAME', A("سلكي"), ""),
         ('XRAY', A("عرض شفاف"), ""), ('SELECT_ALL', A("تحديد الكل"), ""),
         ('DESELECT', A("إلغاء التحديد"), ""), ('SAVE', A("حفظ"), ""),
+        ('LEFT', A("يساري"), ""), ('BACK', A("خلفي"), ""),
+        ('BOTTOM', A("سفلي"), ""), ('ORTHO', A("منظور/متعامد"), ""),
+        ('LOCAL', A("عزل المحدد"), ""), ('RENDER', A("تصوير"), ""),
     ])
 
     def execute(self, context):
@@ -581,6 +836,8 @@ class FORGE3D_OT_shortcut(Operator):
                     bpy.ops.wm.save_mainfile()
                 else:
                     bpy.ops.wm.save_as_mainfile('INVOKE_DEFAULT')
+            elif a == 'RENDER':
+                bpy.ops.render.render()
             else:
                 self._view(context, a)
         except Exception as exc:
@@ -616,12 +873,23 @@ class FORGE3D_OT_shortcut(Operator):
                 bpy.ops.view3d.view_axis(type='RIGHT')
             elif action == 'CAMERA':
                 bpy.ops.view3d.view_camera()
+            elif action == 'LEFT':
+                bpy.ops.view3d.view_axis(type='LEFT')
+            elif action == 'BACK':
+                bpy.ops.view3d.view_axis(type='BACK')
+            elif action == 'BOTTOM':
+                bpy.ops.view3d.view_axis(type='BOTTOM')
+            elif action == 'ORTHO':
+                bpy.ops.view3d.view_persportho()
+            elif action == 'LOCAL':
+                bpy.ops.view3d.localview()
 
 
 class FORGE3D_OT_battery(Operator):
     """Battery saver: cuts Eevee samples/shadows/subdiv, restores on toggle."""
     bl_idname = "forge3d.battery_saver"
     bl_label = A("توفير البطارية")
+    bl_description = A("قلّل العينات والظلال مؤقتًا لتوفير البطارية")
     bl_options = {'REGISTER'}
 
     def execute(self, context):
@@ -684,9 +952,11 @@ def _export_dir():
 class FORGE3D_OT_export(Operator):
     bl_idname = "forge3d.export_one_tap"
     bl_label = A("تصدير بزر واحد")
+    bl_description = A("صدّر بصيغة GLB أو OBJ أو STL أو FBX بزر واحد")
     kind: EnumProperty(items=[('GLB', "GLB", A("للألعاب والويب")),
                               ('OBJ', "OBJ", A("صيغة عامة")),
                               ('STL', "STL", A("للطباعة ثلاثية الأبعاد")),
+                              ('FBX', "FBX", A("لمحركات الألعاب")),
                               ('BLEND', A("نسخة المشروع"),
                                A("ملف قابل للتحرير"))])
 
@@ -706,6 +976,9 @@ class FORGE3D_OT_export(Operator):
             elif self.kind == 'STL':
                 path = os.path.join(folder, base + ".stl")
                 bpy.ops.wm.stl_export(filepath=path)
+            elif self.kind == 'FBX':
+                path = os.path.join(folder, base + ".fbx")
+                bpy.ops.export_scene.fbx(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
@@ -733,17 +1006,19 @@ def _share_path(context, path):
 class FORGE3D_OT_render(Operator):
     bl_idname = "forge3d.stage_render"
     bl_label = A("تصوير المشهد")
+    bl_description = A("صوّر المشهد صورة نهائية بجودة تختارها")
     bl_options = {'REGISTER'}
     quality: EnumProperty(items=[('FAST', A("سريع"), ""),
                                  ('BALANCED', A("متوازن"), ""),
-                                 ('HIGH', A("جودة عالية"), "")],
+                                 ('HIGH', A("جودة عالية"), ""),
+                                 ('ULTRA', A("فائقة"), "")],
                           default='BALANCED')
 
     def execute(self, context):
         import time
         scene = context.scene
-        samples = {'FAST': 16, 'BALANCED': 32, 'HIGH': 64}[self.quality]
-        percent = {'FAST': 50, 'BALANCED': 75, 'HIGH': 100}[self.quality]
+        samples = {'FAST': 16, 'BALANCED': 32, 'HIGH': 64, 'ULTRA': 128}[self.quality]
+        percent = {'FAST': 50, 'BALANCED': 75, 'HIGH': 100, 'ULTRA': 100}[self.quality]
         if scene.get("forge_battery_saver"):
             samples, percent = 8, 50
         eevee = getattr(scene, "eevee", None)
@@ -751,7 +1026,7 @@ class FORGE3D_OT_render(Operator):
             eevee.taa_render_samples = samples
         scene.render.resolution_percentage = percent
         scene.render.filepath = os.path.join(
-            _export_dir(), "forge3d-studio-%d.png" % int(time.time()))
+            _export_dir(), "forge3d-render-%d.png" % int(time.time()))
         try:
             bpy.ops.render.render(write_still=True)
         except Exception as exc:
@@ -767,6 +1042,7 @@ class FORGE3D_OT_render(Operator):
 class FORGE3D_OT_share(Operator):
     bl_idname = "forge3d.stage_share"
     bl_label = A("مشاركة المشروع")
+    bl_description = A("انسخ مسار ملف المشروع لمشاركته في أي تطبيق")
     bl_options = {'REGISTER'}
 
     def execute(self, context):
@@ -835,6 +1111,7 @@ def _on_save(_dummy):
 class FORGE3D_OT_open_recent(Operator):
     bl_idname = "forge3d.open_recent"
     bl_label = A("فتح مشروع")
+    bl_description = A("افتح واحدًا من مشاريعك الحديثة")
     filepath: StringProperty(subtype='FILE_PATH')
 
     def execute(self, context):
@@ -847,7 +1124,7 @@ class FORGE3D_OT_open_recent(Operator):
 
 
 TUTORIAL_STEPS = (
-    ("مرحبا بك في الاستوديو",
+    ("مرحبا بك في Forge 3D",
      ("إصبع واحد يدور حول المشهد",
       "إصبعان يحركان المشهد ويكبران ويصغران",
       "ابدأ من قالب جاهز ثم عدّل براحتك",
@@ -856,7 +1133,7 @@ TUTORIAL_STEPS = (
      ("القوالب تبني مشهدا كاملا بلمسة واحدة",
       "اختر مجسما ثم طبق خامة ذهبية أو زجاجية",
       "الإضاءة الجاهزة تناسب المنتجات والغرف",
-      "جرّب قالب منتج الاستوديو الآن")),
+      "جرّب قالب المنتج الاحترافي الآن")),
     ("النحت والنمذجة",
      ("اختر مجسما شبكيا ثم أداة نحت واسحب",
       "التنعيم والسحب أسهل أداتين للبداية",
@@ -883,6 +1160,7 @@ TUTORIAL_STEPS = (
 class FORGE3D_OT_help(Operator):
     bl_idname = "forge3d.help_ar"
     bl_label = A("درس تفاعلي بالعربية")
+    bl_description = A("درس تفاعلي بالعربية خطوة بخطوة على هاتفك")
     bl_options = {'REGISTER'}
     step: EnumProperty(
         name=A("خطوة الدرس"),
@@ -913,7 +1191,7 @@ class FORGE3D_OT_help(Operator):
         col.scale_y = TOUCH_SCALE_Y
         if idx in (0, 1):
             col.operator("forge3d.template",
-                         text=A("جرّب الآن قالب منتج الاستوديو"),
+                         text=A("جرّب الآن قالب المنتج الاحترافي"),
                          icon='MESH_CUBE').kind = 'PRODUCT'
         elif idx == 2:
             col.operator("forge3d.sculpt_tool",
@@ -941,7 +1219,7 @@ class FORGE3D_OT_help(Operator):
 class _ForgePanel(Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Forge"
+    bl_category = "Forge 3D"
 
 
 class FORGE3D_PT_templates(_ForgePanel):
@@ -1002,7 +1280,12 @@ class FORGE3D_PT_sculpt(_ForgePanel):
                 ('ARRAY', "تكرار"), ('SOLIDIFY', "سماكة"),
                 ('BEVEL', "حواف"), ('SMOOTH', "تنعيم"),
                 ('APPLY', "تطبيق"), ('ORIGIN', "الأصل"),
-                ('EDIT', "تحرير"), ('OBJECT', "مجسم")):
+                ('EDIT', "تحرير"), ('OBJECT', "مجسم"),
+                ('ADD_ICO', "كرة شبكية"), ('ADD_MONKEY', "قرد تجريبي"),
+                ('ADD_TEXT', "نص"), ('ADD_LIGHT', "إضاءة"),
+                ('ADD_CAMERA', "كاميرا"), ('MIRROR_Y', "مرآة أمام وخلف"),
+                ('ARRAY_Y', "صف أمامي"), ('DECIMATE', "تبسيط"),
+                ('WIREFRAME', "هيكل سلكي")):
             grid.operator("forge3d.model_action", text=A(label)).action = action
 
 
@@ -1025,7 +1308,10 @@ class FORGE3D_PT_shortcuts(_ForgePanel):
                 ('CAMERA', "كاميرا"), ('FRONT', "أمامي"), ('TOP', "علوي"),
                 ('RIGHT', "جانبي"), ('SOLID', "مصمت"),
                 ('MATERIAL', "خامات"), ('RENDERED', "معاينة"),
-                ('WIREFRAME', "سلكي"), ('XRAY', "عرض شفاف")):
+                ('WIREFRAME', "سلكي"), ('XRAY', "عرض شفاف"),
+                ('LEFT', "يساري"), ('BACK', "خلفي"), ('BOTTOM', "سفلي"),
+                ('ORTHO', "منظور/متعامد"), ('LOCAL', "عزل المحدد"),
+                ('RENDER', "تصوير")):
             grid.operator("forge3d.shortcut", text=A(label)).action = action
 
 
@@ -1045,10 +1331,19 @@ class FORGE3D_PT_export(_ForgePanel):
         layout.operator("forge3d.export_one_tap",
                         text=A("تصدير STL للطباعة")).kind = 'STL'
         layout.operator("forge3d.export_one_tap",
+                        text=A("تصدير FBX للألعاب")).kind = 'FBX'
+        layout.operator("forge3d.export_one_tap",
                         text=A("حفظ نسخة المشروع")).kind = 'BLEND'
         layout.separator()
-        layout.operator("forge3d.stage_render", text=A("تصوير المشهد"),
-                        icon='RENDER_STILL')
+        layout.label(text=A("تصوير بجودة تختارها"), icon='RENDER_STILL')
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = TOUCH_SCALE_Y
+        for quality, label in (('FAST', "تصوير سريع"),
+                               ('BALANCED', "تصوير متوازن"),
+                               ('HIGH', "تصوير عالي الجودة"),
+                               ('ULTRA', "تصوير فائق")):
+            grid.operator("forge3d.stage_render", text=A(label),
+                          icon='RENDER_STILL').quality = quality
         layout.operator("forge3d.stage_share", text=A("مشاركة المشروع"),
                         icon='URL')
         layout.separator()
