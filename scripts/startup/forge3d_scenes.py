@@ -1398,7 +1398,7 @@ def build_scene(kind, context):
 class FORGE3D_OT_scene(Operator):
     """إضافة مشهد أو موديل جاهز من مكتبة Forge بنقرة واحدة"""
     bl_idname = "forge3d.scene"
-    bl_label = "Forge Scene Library"
+    bl_label = A("مكتبة المشاهد")
     bl_options = {"REGISTER", "UNDO"}
     kind: EnumProperty(
         items=[(k, A(v["arabic"]), "") for k, v in SCENES.items()])
@@ -1424,7 +1424,8 @@ class FORGE3D_OT_scene(Operator):
 
 class FORGE3D_PT_scenes(Panel):
     bl_idname = "FORGE3D_PT_scenes"
-    bl_label = A("مكتبة المشاهد")
+    bl_label = A("5 مكتبة المشاهد")
+    bl_options = {"DEFAULT_CLOSED"}
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Forge"
