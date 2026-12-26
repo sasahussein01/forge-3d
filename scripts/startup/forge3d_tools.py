@@ -938,7 +938,7 @@ def run_tool(context, key, report=None):
 class FORGE3D_OT_tool_run(Operator):
     """تنفيذ أداة من كتالوج البحث العربي"""
     bl_idname = "forge3d.tool_run"
-    bl_label = "Run Tool"
+    bl_label = A("تشغيل أداة")
     bl_options = {"REGISTER", "UNDO"}
     tool_id: StringProperty(default="add_cube")
 
@@ -953,7 +953,7 @@ class FORGE3D_OT_tool_run(Operator):
 class FORGE3D_OT_tool_search(Operator):
     """بحث أدوات عربي: اكتب اسم الأداة واضغط الزر الكبير"""
     bl_idname = "forge3d.tool_search"
-    bl_label = "Tool Search"
+    bl_label = A("بحث أدوات")
     bl_options = {"REGISTER"}
     query: StringProperty(name="Search", default="")
 
@@ -996,7 +996,7 @@ class FORGE3D_OT_tool_search(Operator):
 class FORGE3D_OT_model_tool(Operator):
     """أدوات نمذجة مبسطة للهاتف"""
     bl_idname = "forge3d.model_tool"
-    bl_label = "Model Tool"
+    bl_label = A("أداة نمذجة")
     bl_options = {"REGISTER", "UNDO"}
     action: EnumProperty(items=[
         ("SUBDIVIDE", "تقسيم", ""), ("SMOOTH", "تنعيم", ""),
@@ -1013,7 +1013,7 @@ class FORGE3D_OT_model_tool(Operator):
 class FORGE3D_OT_sculpt_brush(Operator):
     """فرشاة نحت لمسية كبيرة"""
     bl_idname = "forge3d.sculpt_brush"
-    bl_label = "Sculpt Brush"
+    bl_label = A("فرشاة نحت")
     bl_options = {"REGISTER"}
     kind: EnumProperty(items=[(k, v[0], "")
                               for k, v in SCULPT_BRUSHES.items()])
@@ -1026,7 +1026,7 @@ class FORGE3D_OT_sculpt_brush(Operator):
 class FORGE3D_OT_brush_adjust(Operator):
     """تكبير/تصغير فرشاة النحت وقوتها بأزرار ضخمة"""
     bl_idname = "forge3d.brush_adjust"
-    bl_label = "Brush Adjust"
+    bl_label = A("ضبط الفرشاة")
     bl_options = {"REGISTER"}
     action: EnumProperty(items=[
         ("BIGGER", "فرشاة أكبر", ""), ("SMALLER", "فرشاة أصغر", ""),
@@ -1062,7 +1062,7 @@ class FORGE3D_OT_brush_adjust(Operator):
 class FORGE3D_OT_perf_mode(Operator):
     """درجة أداء/بطارية: خفيف، متوازن، جودة"""
     bl_idname = "forge3d.perf_mode"
-    bl_label = "Performance Mode"
+    bl_label = A("وضع الأداء")
     bl_options = {"REGISTER"}
     mode: EnumProperty(items=[(k, v["label"], "")
                               for k, v in PERF_TIERS.items()])
@@ -1082,7 +1082,7 @@ class FORGE3D_OT_perf_mode(Operator):
 class FORGE3D_OT_autosave_toggle(Operator):
     """تشغيل/إيقاف الحفظ التلقائي واستعادة الجلسة"""
     bl_idname = "forge3d.autosave_toggle"
-    bl_label = "Autosave Toggle"
+    bl_label = A("الحفظ التلقائي")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -1097,7 +1097,7 @@ class FORGE3D_OT_autosave_toggle(Operator):
 class FORGE3D_OT_autosave_interval(Operator):
     """فاصل الحفظ التلقائي بالدقائق"""
     bl_idname = "forge3d.autosave_interval"
-    bl_label = "Autosave Interval"
+    bl_label = A("فترة الحفظ التلقائي")
     bl_options = {"REGISTER"}
     minutes: EnumProperty(items=[("1", "دقيقة", ""), ("2", "دقيقتان", ""),
                                  ("5", "5 دقائق", "")])
@@ -1115,7 +1115,7 @@ class FORGE3D_OT_autosave_interval(Operator):
 class FORGE3D_OT_session_save(Operator):
     """حفظ نسخة جلسة الآن لاستعادتها لاحقًا"""
     bl_idname = "forge3d.session_save"
-    bl_label = "Save Session Now"
+    bl_label = A("حفظ الجلسة الآن")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -1130,7 +1130,7 @@ class FORGE3D_OT_session_save(Operator):
 class FORGE3D_OT_session_restore(Operator):
     """استعادة آخر جلسة محفوظة تلقائيًا"""
     bl_idname = "forge3d.session_restore"
-    bl_label = "Restore Session"
+    bl_label = A("استعادة الجلسة")
     bl_options = {"REGISTER"}
 
     def invoke(self, context, event):
@@ -1161,7 +1161,7 @@ class FORGE3D_OT_session_restore(Operator):
 class FORGE3D_OT_quick_export(Operator):
     """تصدير GLB/OBJ بزر واحد"""
     bl_idname = "forge3d.quick_export"
-    bl_label = "Quick Export"
+    bl_label = A("تصدير سريع")
     bl_options = {"REGISTER"}
     kind: EnumProperty(items=[("GLB", "GLB", ""), ("OBJ", "OBJ", "")])
 
@@ -1173,7 +1173,7 @@ class FORGE3D_OT_quick_export(Operator):
 class FORGE3D_OT_quick_render(Operator):
     """رندر بزر واحد بإعدادات هاتف خفيفة"""
     bl_idname = "forge3d.quick_render"
-    bl_label = "Quick Render"
+    bl_label = A("تصوير سريع")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -1190,8 +1190,9 @@ class _ToolsPanel(Panel):
 
 class FORGE3D_PT_tools_search(_ToolsPanel):
     bl_idname = "FORGE3D_PT_tools_search"
-    bl_label = "5 Tool Search"
-    bl_order = 10
+    bl_label = A("6 بحث الأدوات")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 5
 
     def draw(self, context):
         layout = self.layout
@@ -1230,8 +1231,9 @@ class FORGE3D_PT_tools_search(_ToolsPanel):
 
 class FORGE3D_PT_tools_model(_ToolsPanel):
     bl_idname = "FORGE3D_PT_tools_model"
-    bl_label = "6 Model Tools"
-    bl_order = 11
+    bl_label = A("7 أدوات النمذجة")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 6
 
     def draw(self, context):
         layout = self.layout
@@ -1262,8 +1264,9 @@ class FORGE3D_PT_tools_model(_ToolsPanel):
 
 class FORGE3D_PT_tools_sculpt(_ToolsPanel):
     bl_idname = "FORGE3D_PT_tools_sculpt"
-    bl_label = "7 Sculpt Brushes"
-    bl_order = 12
+    bl_label = A("8 فرش النحت")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 7
 
     def draw(self, context):
         layout = self.layout
@@ -1296,8 +1299,9 @@ class FORGE3D_PT_tools_sculpt(_ToolsPanel):
 
 class FORGE3D_PT_tools_finish(_ToolsPanel):
     bl_idname = "FORGE3D_PT_tools_finish"
-    bl_label = "8 Save Export Performance"
-    bl_order = 13
+    bl_label = A("9 حفظ وتصدير وأداء")
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 8
 
     def draw(self, context):
         layout = self.layout
