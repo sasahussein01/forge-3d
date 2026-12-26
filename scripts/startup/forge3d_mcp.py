@@ -1,4 +1,4 @@
-# Forge 3D v25 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v26 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (25, 0, 0),
+    "version": (26, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -680,7 +680,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (311)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (347)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -732,7 +732,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 1762 أداة",
+    ("search_tools", "بحث عربي في 1950 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -791,7 +791,7 @@ TOOLS = [
          "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
          "radius": {"type": "number"}, "height": {"type": "number"},
          "frames": {"type": "integer"}}}),
-    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (120)",
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (144)",
      {"type": "object", "properties": {
          "key": {"type": "string"}, "object": {"type": "string"}},
       "required": ["key"]}),
@@ -829,6 +829,12 @@ TOOLS = [
     ('get_object', 'تفاصيل جسم واحد', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
     ('add_modifier', 'إضافة معدّل لجسم', {'type': 'object', 'properties': {'name': {'type': 'string'}, 'modifier': {'type': 'string'}}, 'required': ['name', 'modifier']}),
     ('frame_selected', 'تأطير العرض على المحدد', {'type': 'object', 'properties': {}}),
+    ('set_active_object', 'جعل جسم نشطًا ومحددًا', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
+    ('delete_selected', 'حذف كل الأجسام المحددة', {'type': 'object', 'properties': {}}),
+    ('set_render_settings', 'ضبط أبعاد وعينات الرندر', {'type': 'object', 'properties': {'resolution_x': {'type': 'integer'}, 'resolution_y': {'type': 'integer'}, 'samples': {'type': 'integer'}}}),
+    ('list_lights_cameras', 'قائمة الإضاءات والكاميرات', {'type': 'object', 'properties': {}}),
+    ('clear_materials', 'إزالة خامات جسم أو الكل', {'type': 'object', 'properties': {'name': {'type': 'string'}}}),
+    ('center_objects', 'توسيط الأجسام المحددة عند الأصل', {'type': 'object', 'properties': {}}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -838,12 +844,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "25",
+        return {"app": "Forge 3D", "version": "26",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 311, "search_tools": 1762}
+                "scenes": 347, "search_tools": 1950}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -1313,6 +1319,77 @@ def _tool_call(name, args):
             pass
         return {"framed_selected": True,
                 "selected": [o.name for o in bpy.context.selected_objects]}
+
+    if name == "set_active_object":
+        obj = _find_object(args.get("name"))
+        for other in bpy.data.objects:
+            try:
+                other.select_set(other is obj)
+            except Exception:
+                pass
+        bpy.context.view_layer.objects.active = obj
+        return {"active": obj.name, "selected": [obj.name]}
+    if name == "delete_selected":
+        chosen = list(bpy.context.selected_objects)
+        removed = 0
+        for obj in chosen:
+            try:
+                bpy.data.objects.remove(obj, do_unlink=True)
+                removed += 1
+            except Exception:
+                pass
+        return {"removed": removed, "objects": len(bpy.data.objects)}
+    if name == "set_render_settings":
+        scene = bpy.context.scene
+        if args.get("resolution_x"):
+            scene.render.resolution_x = max(64, int(args["resolution_x"]))
+        if args.get("resolution_y"):
+            scene.render.resolution_y = max(64, int(args["resolution_y"]))
+        samples = args.get("samples")
+        eevee = getattr(scene, "eevee", None)
+        if samples and eevee is not None:
+            try:
+                eevee.taa_render_samples = max(1, int(samples))
+            except Exception:
+                pass
+        return {"resolution_x": scene.render.resolution_x,
+                "resolution_y": scene.render.resolution_y,
+                "samples": int(samples) if samples else None}
+    if name == "list_lights_cameras":
+        return {"lights": [o.name for o in bpy.data.objects
+                           if o.type == "LIGHT"],
+                "cameras": [o.name for o in bpy.data.objects
+                            if o.type == "CAMERA"],
+                "active_camera": (bpy.context.scene.camera.name
+                                  if bpy.context.scene.camera else None)}
+    if name == "clear_materials":
+        if args.get("name"):
+            targets = [_find_object(args.get("name"))]
+        else:
+            targets = list(bpy.data.objects)
+        cleared = 0
+        for obj in targets:
+            mats = getattr(getattr(obj, "data", None), "materials", None)
+            if mats is not None and len(mats):
+                try:
+                    mats.clear()
+                    cleared += 1
+                except Exception:
+                    pass
+        return {"cleared_objects": cleared}
+    if name == "center_objects":
+        chosen = list(bpy.context.selected_objects) or list(bpy.data.objects)
+        moved = 0
+        for obj in chosen:
+            try:
+                loc = list(obj.location)
+                loc[0] = 0.0
+                loc[1] = 0.0
+                obj.location = tuple(loc)
+                moved += 1
+            except Exception:
+                pass
+        return {"centered": moved}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -1327,7 +1404,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "25"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "26"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -1390,7 +1467,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "25",
+                {"app": "Forge 3D MCP", "version": "26",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -2025,7 +2102,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v25: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v26: public tunnel server ready (off until tap)")
 
 
 def unregister():
