@@ -7,6 +7,7 @@
  */
 
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 
@@ -1284,9 +1285,31 @@ static int screen_global_header_size()
   return int(ceilf(ED_area_headersize() / UI_SCALE_FAC));
 }
 
+/* Forge 3D (phone): hide the global topbar (File/Edit/Render/Window/Help
+ * menus, workspace tabs and Scene/ViewLayer selectors) so the phone UI does
+ * not look like desktop Blender. Hidden by default on Android;
+ * FORGE3D_HIDE_TOPBAR=0 restores it, =1 forces hiding on other platforms.
+ * The area is kept but flagged GLOBAL_AREA_IS_HIDDEN with zero height, the
+ * same mechanism SCREENFULL uses, so layout, drawing and event handling
+ * skip it entirely. Returning from a maximized area does not need the
+ * topbar: the Forge toolbar toggle calls screen_full_area() again. */
+static bool forge3d_hide_topbar()
+{
+  const char *env = std::getenv("FORGE3D_HIDE_TOPBAR");
+  if (env && env[0]) {
+    return env[0] != '0';
+  }
+#ifdef __ANDROID__
+  return true;
+#else
+  return false;
+#endif
+}
+
 static void screen_global_topbar_area_refresh(wmWindow *win, bScreen *screen)
 {
   rcti rect, safe_area;
+  const bool hide_topbar = forge3d_hide_topbar();
 
   /* Use content rect to account for CSD, converted to inclusive bounds for area geometry. */
   WM_window_rect_calc(win, &rect);
@@ -1294,7 +1317,10 @@ static void screen_global_topbar_area_refresh(wmWindow *win, bScreen *screen)
 
   /* Apply safe-area padding above the topbar. */
   const int safe_area_top = max_ii(0, rect.ymax - safe_area.ymax);
-  const short size = screen_global_header_size() + int(ceilf(safe_area_top / UI_SCALE_FAC));
+  const short size = hide_topbar ?
+                         0 :
+                         screen_global_header_size() +
+                             int(ceilf(safe_area_top / UI_SCALE_FAC));
 
   rect.xmax -= 1;
   rect.ymin = (rect.ymax - 1) - size;
@@ -1302,6 +1328,31 @@ static void screen_global_topbar_area_refresh(wmWindow *win, bScreen *screen)
 
   screen_global_area_refresh(
       win, screen, SPACE_TOPBAR, GLOBAL_AREA_ALIGN_TOP, &rect, size, size, size);
+
+  if (screen->state == SCREENFULL) {
+    /* Full-screen handling owns the hidden flag while active; it is
+     * re-applied here on the first refresh after leaving full-screen. */
+    return;
+  }
+  for (ScrArea &area : win->global_areas.areabase) {
+    if (area.spacetype != SPACE_TOPBAR || area.global == nullptr) {
+      continue;
+    }
+    /* screen_global_area_refresh() only sets min/max size on creation. */
+    area.global->size_min = size;
+    area.global->size_max = size;
+    const bool was_hidden = (area.global->flag & GLOBAL_AREA_IS_HIDDEN) != 0;
+    if (hide_topbar) {
+      area.global->flag |= GLOBAL_AREA_IS_HIDDEN;
+    }
+    else {
+      area.global->flag &= ~GLOBAL_AREA_IS_HIDDEN;
+    }
+    if (was_hidden != hide_topbar) {
+      screen->do_refresh = true;
+    }
+    break;
+  }
 }
 
 static void screen_global_statusbar_area_refresh(wmWindow *win, bScreen *screen)
