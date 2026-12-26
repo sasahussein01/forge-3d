@@ -208,6 +208,18 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
   if (features_timeline_semaphore.timelineSemaphore == VK_FALSE) {
     missing_capabilities.append("timeline semaphores");
   }
+#ifdef __ANDROID__
+  /* Test hook: pretend the driver lacks timeline semaphores, like the stock
+   * Adreno 618 driver, so the unsupported-device fallback path (DummyBackend)
+   * can be exercised on an emulator. Set with:
+   *   setprop debug.forge3d.force_no_timeline 1 */
+  {
+    char prop[PROP_VALUE_MAX] = {};
+    if (__system_property_get("debug.forge3d.force_no_timeline", prop) > 0 && atoi(prop) != 0) {
+      missing_capabilities.append("timeline semaphores (forced)");
+    }
+  }
+#endif
   if (features_buffer_device_address.bufferDeviceAddress == VK_FALSE) {
     missing_capabilities.append("buffer device address");
   }
