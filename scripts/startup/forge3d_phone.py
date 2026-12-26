@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v17 — phone layer (internal engine build).
+"""Forge 3D v18 — phone layer (internal engine build).
 
-One startup module that turns stock Blender into a phone-first app without
-replacing any Blender functionality:
+One startup module that turns the stock engine into a phone-first app without
+replacing any engine functionality:
 
 * Deep calm-dark theme with a single champagne-gold accent (every widget
   colour family, 3D viewport, outliner, node/image editors, properties).
@@ -23,7 +23,7 @@ replacing any Blender functionality:
   re-applies the saved choices, so the phone profile survives updates.
 
 Everything is defensive: each section is isolated, unknown theme attributes
-are skipped, and a failure here never blocks Blender startup.
+are skipped, and a failure here never blocks Forge 3D startup.
 """
 
 import json
@@ -33,7 +33,7 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
-# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+# --- Arabic shaping: the UI font has no bidi/shaping, so pre-shape ---
 _FORMS = {
  "ء":("\ufe80",None,None,None),"آ":("\ufe81","\ufe82",None,None),
  "أ":("\ufe83","\ufe84",None,None),"ؤ":("\ufe85","\ufe86",None,None),
@@ -79,7 +79,7 @@ def _shape_word(word):
     return "".join(reversed(out))
 
 def A(text):
-    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    """Shape+reverse Arabic runs for the non-bidi UI font."""
     if not any("\u0600" <= c <= "\u06ff" for c in text):
         return text
     parts = []
@@ -106,16 +106,16 @@ SURFACE_3 = (0.20, 0.20, 0.23, 1.0)
 BACKDROP = (0.08, 0.08, 0.10, 1.0)
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "17"
-TOUCH_SCALE_Y = 2.2       # huge touch targets everywhere in Studio panels
-TOUCH_SCALE_Y_SOFT = 2.0
+APP_VERSION = "18"
+TOUCH_SCALE_Y = 2.45       # huge touch targets everywhere in Studio panels
+TOUCH_SCALE_Y_SOFT = 2.25
 PRESET_LABELS_AR = {"LITE": "خفيف", "BALANCED": "متوازن",
                     "QUALITY": "جودة عالية", "AUTO": "تلقائي"}
 
 bl_info = {
-    "name": "Forge 3D — " + A("طبقة الهاتف") + " v17",
+    "name": "Forge 3D — " + A("طبقة الهاتف") + " v18",
     "author": "Forge 3D",
-    "version": (17, 0, 0),
+    "version": (18, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("ثيم داكن ذهبي وأزرار لمس ضخمة وأداء وحفظ تلقائي "
@@ -254,7 +254,7 @@ def resolved_preset():
 
 
 # --------------------------------------------------------------------------
-# Defensive setters (theme attribute names differ across Blender versions)
+# Defensive setters (theme attribute names differ across engine versions)
 # --------------------------------------------------------------------------
 
 def _set(obj, attr, value):
@@ -928,7 +928,7 @@ TUTORIAL_STEPS = (
       "زر المشاركة ينسخ مسار الملف لأي تطبيق",
       "وضع توفير البطارية يطيل وقت العمل")),
     ("جديد في هذا الإصدار",
-     ("62 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("74 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "خامات وإضاءة وحركات جاهزة أكثر من قبل",
       "ابحث بالعربي عن أي أداة واضغط الزر الكبير",
       "كل الأزرار كبيرة ومصممة للمس على الهاتف")),
@@ -937,6 +937,26 @@ TUTORIAL_STEPS = (
       "الرندر الفائق لأعلى جودة ممكنة",
       "اختر كاميرا جاهزة قبل التصوير النهائي",
       "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
+    ("مشاهد v18 الجديدة",
+     ("74 مشهدًا وموديلًا: أهرامات ومسجد وبيت شجرة",
+      "منطاد ومروحية وغواصة ودراجة وجيتار وبيانو",
+      "ديناصور وقطة لطيفة وحوض سمك متحرك",
+      "كل مشهد بخامات وإضاءة وكاميرا جاهزة")),
+    ("نمذجة ونحت أقوى",
+     ("أدوات جديدة: تضاريس وموج محيط وتفكيك",
+      "فرش نحت جديدة: كشط متعدد وحدود مرنة",
+      "ارفع وأنزل ومدّد وسطّح المجسّم بنقرة",
+      "ابحث بالعربي عن أي أداة جديدة")),
+    ("رسم وحركات جديدة",
+     ("تلوين متدرج ومربعات وعكس ألوان",
+      "ألوان جديدة: مرجاني وليموني وتركوازي",
+      "حركات: صعود حلزوني ونبض قلب وركوب موجة",
+      "كاميرات وإضاءة وخامات أكثر من قبل")),
+    ("صيغ ورندر جديد",
+     ("تصدير PLY وglTF منفصل وUSD",
+      "رندر مسودة سريعة للمعاينة",
+      "رندر ملصق كبير بأعلى دقة",
+      "أزرار لمس أضخم في كل اللوحات")),
 )
 
 
@@ -1094,7 +1114,7 @@ class FORGE3D_OT_studio_open_recent(bpy.types.Operator):
 class FORGE3D_OT_studio_export(bpy.types.Operator):
     bl_idname = "forge3d.studio_export"
     bl_label = A("تصدير المشروع")
-    bl_description = A("صدّر مشروعك بصيغة GLB أو OBJ أو STL أو FBX")
+    bl_description = A("صدّر مشروعك بصيغة GLB أو OBJ أو STL أو FBX أو PLY أو glTF أو USD")
     bl_options = {"REGISTER"}
 
     kind: bpy.props.EnumProperty(
@@ -1103,6 +1123,9 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
                ("OBJ", "OBJ", A("صيغة عامة")),
                ("STL", "STL", A("للطباعة ثلاثية الأبعاد")),
                ("FBX", "FBX", A("لمحركات الألعاب")),
+               ("PLY", "PLY", A("للمسح والطباعة")),
+               ("GLTF", "glTF", A("ملفات منفصلة للويب")),
+               ("USD", "USD", A("للواقع المعزز")),
                ("BLEND", A("نسخة المشروع"), A("ملف قابل للتحرير"))],
         default="GLB")
 
@@ -1124,6 +1147,16 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
             elif self.kind == "FBX":
                 path = os.path.join(folder, base + ".fbx")
                 bpy.ops.export_scene.fbx(filepath=path)
+            elif self.kind == "PLY":
+                path = os.path.join(folder, base + ".ply")
+                bpy.ops.wm.ply_export(filepath=path)
+            elif self.kind == "GLTF":
+                path = os.path.join(folder, base + ".gltf")
+                bpy.ops.export_scene.gltf(filepath=path,
+                                          export_format="GLTF_SEPARATE")
+            elif self.kind == "USD":
+                path = os.path.join(folder, base + ".usdc")
+                bpy.ops.wm.usd_export(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
@@ -1144,14 +1177,17 @@ class FORGE3D_OT_studio_render(bpy.types.Operator):
 
     quality: bpy.props.EnumProperty(
         name=A("جودة التصوير"),
-        items=[("FAST", A("سريع"), ""), ("BALANCED", A("متوازن"), ""),
-               ("HIGH", A("عالية"), ""), ("ULTRA", A("فائقة"), "")],
+        items=[("DRAFT", A("مسودة"), ""), ("FAST", A("سريع"), ""),
+               ("BALANCED", A("متوازن"), ""), ("HIGH", A("عالية"), ""),
+               ("ULTRA", A("فائقة"), ""), ("POSTER", A("ملصق كبير"), "")],
         default="BALANCED")
 
     def execute(self, context):
         scene = context.scene
-        samples = {"FAST": 16, "BALANCED": 32, "HIGH": 64, "ULTRA": 128}[self.quality]
-        percent = {"FAST": 50, "BALANCED": 75, "HIGH": 100, "ULTRA": 100}[self.quality]
+        samples = {"DRAFT": 8, "FAST": 16, "BALANCED": 32, "HIGH": 64,
+                   "ULTRA": 128, "POSTER": 192}[self.quality]
+        percent = {"DRAFT": 35, "FAST": 50, "BALANCED": 75, "HIGH": 100,
+                   "ULTRA": 100, "POSTER": 125}[self.quality]
         if _config.get("battery_saver"):
             samples, percent = 8, 50
         eevee = getattr(scene, "eevee", None)
@@ -1428,6 +1464,9 @@ class VIEW3D_PT_forge_phone(bpy.types.Panel):
         for kind, label in (("GLB", "تصدير GLB"), ("OBJ", "تصدير OBJ"),
                             ("STL", "تصدير STL للطباعة"),
                             ("FBX", "تصدير FBX للألعاب"),
+                            ("PLY", "تصدير PLY"),
+                            ("GLTF", "تصدير glTF منفصل"),
+                            ("USD", "تصدير USD"),
                             ("BLEND", "نسخة المشروع")):
             grid.operator("forge3d.studio_export",
                           text=A(label)).kind = kind
