@@ -2510,7 +2510,8 @@ bool panel_category_is_visible(const ARegion *region)
 {
   /* Check for more than one category, ignoring hidden desktop tabs. */
   int visible_categories = 0;
-  for (const PanelCategoryDyn *pc_dyn = region->runtime->panels_category.first_; pc_dyn;
+  for (const PanelCategoryDyn *pc_dyn = static_cast<const PanelCategoryDyn *>(
+        region->runtime->panels_category.first_); pc_dyn;
        pc_dyn = pc_dyn->next)
   {
     if (!forge3d_is_desktop_category(pc_dyn->idname)) {
