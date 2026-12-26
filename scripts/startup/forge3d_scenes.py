@@ -1,8 +1,8 @@
-# Forge 3D v23 — one-tap scenes, rooms, games, products, logos
+# Forge 3D v24 — one-tap scenes, rooms, games, products, logos
 # SPDX-License-Identifier: GPL-3.0-or-later
 """مكتبة مشاهد وموديلات وقوالب جاهزة موسّعة لتطبيق Forge 3D على الهاتف.
 
-239 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
+275 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
 ملفات خارجية): غرف ومشاهد وألعاب ومنتجات وشعارات وموديلات وطبيعة.
 كل قالب له أرضية وخامات هادئة وإضاءة وكاميرا مضبوطة، وبعض القوالب
 فيها حركة جاهزة (دوران/طفو/نبض)، ويُضاف في مجموعة باسمه العربي دون
@@ -24,7 +24,7 @@ from bpy.types import Operator, Panel
 bl_info = {
     "name": "Forge 3D — مكتبة المشاهد والقوالب v23",
     "author": "Forge 3D",
-    "version": (23, 0, 0),
+    "version": (24, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": "239 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
@@ -42,7 +42,7 @@ WOOD = (0.48, 0.33, 0.20)
 WOOD_DARK = (0.32, 0.21, 0.13)
 
 _COLL = None        # collection the current scene is built into
-_PREFIX = "F23"      # material name prefix of the current scene
+_PREFIX = "F24"      # material name prefix of the current scene
 _CREATED = []       # objects created by the current build
 
 
@@ -11338,6 +11338,302 @@ def _make_v23_builder(recipe, c1, c2, seed):
     return build
 
 
+# v24 scenes: parametric builders (landmarks, games, products, animals)
+def _v24_build(shape, c1, c2, seed):
+    main, accent, dark, white, gold = _v23_mats(c1, c2, glow=shape in ("jellyfish", "starry"))
+    leaf = mat("V24Leaf", (0.32, 0.62, 0.36), roughness=0.9)
+    trunk = mat("V24Trunk", (0.42, 0.30, 0.20), roughness=0.95)
+    if shape == "room":
+        _v23_room(c1, c2, seed)
+        for i in range(5):
+            ball("V24Decor", (-3.2 + i * 1.6, -1.9, 1.15 + (i % 2) * 0.55),
+                 0.34, accent if i % 2 else gold, seg=16, rings=11)
+        return
+    ground_disc(8.5, main if shape in ("lagoon", "beach") else
+                mat("V24Ground", (0.55, 0.62, 0.52), roughness=1.0), "Ground")
+    if shape == "statue":
+        box("Pedestal", (0, 0.6, 1.1), (2.4, 2.4, 2.2), accent, bevel=0.08)
+        cyl("Robe", (0, 0.6, 3.6), 0.95, 3.0, main, r_top=0.55, seg=22)
+        ball("Head", (0, 0.6, 5.55), (0.52, 0.52, 0.62), main, seg=20, rings=14)
+        for i in range(7):
+            cone("CrownSpike", (-0.66 + i * 0.22, 0.6, 6.35), 0.09, 0.75, main, seg=10)
+        limb("ArmUp", (0.55, 0.6, 4.8), (1.55, 0.6, 6.15), 0.20, main)
+        cyl("Torch", (1.65, 0.6, 6.55), 0.22, 0.65, gold, seg=16)
+        ball("Flame", (1.65, 0.6, 7.15), 0.34, gold, seg=16, rings=11)
+        box("Tablet", (-1.05, 0.35, 4.15), (0.75, 0.16, 1.05), accent, bevel=0.04)
+    elif shape == "bridge":
+        box("Water", (0, 0, 0.06), (17, 9, 0.10),
+            mat("V24Water", (0.25, 0.52, 0.72), roughness=0.14))
+        box("Deck", (0, 0, 2.15), (15.5, 2.1, 0.28), dark, bevel=0.05)
+        for x in (-4.6, 4.6):
+            for sy in (-0.95, 0.95):
+                box("Tower", (x, sy, 3.6), (0.55, 0.42, 7.2), main, bevel=0.05)
+            box("TowerBar", (x, 0, 6.15), (0.55, 2.3, 0.42), main)
+            box("TowerBar2", (x, 0, 4.35), (0.55, 2.3, 0.42), main)
+        for i in range(17):
+            x = -7.2 + i * 0.9
+            h = 2.45 + 4.3 * max(0.0, 1 - (x / 7.6) ** 2) if abs(x) < 4.6 else 3.4
+            cyl("Cable", (x, -1.02, (2.3 + h) / 2), 0.035, h - 2.3, main, seg=8)
+            cyl("Cable2", (x, 1.02, (2.3 + h) / 2), 0.035, h - 2.3, main, seg=8)
+        for x in (-2.8, 0.4, 3.2):
+            box("Car", (x, -0.45, 2.55), (1.15, 0.55, 0.42), accent, bevel=0.09)
+    elif shape == "faces":
+        cone("Mountain", (0, 1.6, 3.4), 6.4, 6.8, main, seg=30)
+        for i, x in enumerate((-3.3, -1.1, 1.1, 3.3)):
+            ball("Face", (x, -1.15, 4.35 - abs(i - 1.5) * 0.28),
+                 (0.82, 0.55, 1.05), accent, seg=20, rings=14)
+            ball("Nose", (x, -1.72, 4.15 - abs(i - 1.5) * 0.28), 0.24,
+                 accent, seg=14, rings=10)
+            box("Brow", (x, -1.66, 4.78 - abs(i - 1.5) * 0.28),
+                (0.95, 0.16, 0.22), main)
+        for x in (-5.6, -4.2, 4.4, 5.8):
+            tree(x, -2.6, 1.05, trunk, leaf, pine=True, name="RushPine")
+    elif shape == "stones":
+        import math as _m
+        for i in range(12):
+            a = i * _m.pi / 6
+            x, y = 4.3 * _m.cos(a), 4.3 * _m.sin(a) + 0.4
+            box("Stone", (x, y, 1.35), (0.85, 0.55, 2.7), main, bevel=0.08)
+            if i % 2 == 0:
+                box("Lintel", (x, y, 2.95), (1.55, 0.62, 0.42), accent, bevel=0.06)
+        cyl("Altar", (0, 0.4, 0.35), 1.25, 0.7, accent, seg=24)
+        for x in (-6.2, 6.2):
+            tree(x, 2.8, 1.1, trunk, leaf, name="HengeTree")
+    elif shape == "temple2":
+        box("Steps", (0, 0.4, 0.35), (10.5, 5.6, 0.7), accent, bevel=0.05)
+        box("Steps2", (0, 0.4, 0.85), (9.6, 4.9, 0.45), main, bevel=0.05)
+        for i in range(8):
+            x = -4.2 + i * 1.2
+            cyl("ColumnF", (x, -1.55, 2.75), 0.34, 3.5, main, seg=18)
+            cyl("ColumnB", (x, 2.35, 2.75), 0.34, 3.5, main, seg=18)
+        box("Roof", (0, 0.4, 4.75), (10.2, 5.2, 0.45), accent, bevel=0.05)
+        prism("Pediment", (0, -1.65, 5.55), 9.4, 0.55, 1.25, main)
+        box("Cella", (0, 0.55, 2.65), (6.8, 2.7, 3.3), accent, bevel=0.06)
+    elif shape == "domes":
+        box("Cathedral", (0, 0.7, 1.75), (5.6, 4.2, 3.5), white, bevel=0.08)
+        box("Base", (0, 0.7, 0.25), (6.6, 5.0, 0.5), accent, bevel=0.05)
+        for x, y, h, m in ((0, 0.7, 3.3, main), (-2.2, -0.6, 2.3, accent),
+                           (2.2, -0.6, 2.3, gold), (-2.2, 2.0, 2.1, gold),
+                           (2.2, 2.0, 2.1, main)):
+            cyl("Drum", (x, y, 3.5 + h * 0.22), 0.72, h * 0.45, white, seg=18)
+            cone("OnionDome", (x, y, 3.9 + h * 0.62), 0.95, h * 0.85, m, seg=20)
+            ball("DomeTip", (x, y, 4.35 + h * 1.02), 0.20, gold, seg=14, rings=10)
+        for x in (-1.6, 0, 1.6):
+            box("ArchWindow", (x, -1.46, 1.75), (0.72, 0.08, 1.45), dark, bevel=0.12)
+    elif shape in ("volley", "golf", "darts", "tabletennis"):
+        box("Court", (0, 0.2, 0.10), (11, 6.4, 0.18), main, bevel=0.05)
+        if shape == "volley":
+            box("Net", (0, 0.2, 1.55), (0.08, 6.2, 1.25), white)
+            for sy in (-3.0, 3.4):
+                cyl("Post", (0, sy, 1.55), 0.09, 3.1, dark, seg=12)
+            ball("Ball", (2.4, -1.4, 2.5), 0.42, accent, seg=18, rings=12)
+            for x in (-3.4, 3.4):
+                box("Line", (x, 0.2, 0.22), (0.14, 6.2, 0.04), white)
+            for x, y in ((-2.6, -1.5), (-2.6, 1.8), (2.6, -1.5), (2.6, 1.8)):
+                cyl("Player", (x, y, 0.95), 0.30, 1.55, accent, seg=14)
+                ball("PlayerHead", (x, y, 1.98), 0.30, white, seg=14, rings=10)
+        elif shape == "golf":
+            for i, (x, y) in enumerate(((-3.6, -1.6), (0.2, 1.2), (3.8, -0.8))):
+                cyl("Green", (x, y, 0.24), 1.45, 0.10, leaf, seg=26)
+                cyl("Hole", (x + 0.5, y, 0.31), 0.22, 0.05, dark, seg=16)
+                cyl("FlagPole", (x + 0.5, y, 0.95), 0.035, 1.3, white, seg=8)
+                prism("Flag", (x + 0.82, y, 1.45), 0.62, 0.05, 0.42, accent)
+                ball("GolfBall", (x - 0.8, y - 0.4, 0.42), 0.17, white, seg=14, rings=10)
+            box("Bridge", (0, -2.5, 0.55), (3.4, 0.9, 0.18), trunk, bevel=0.05)
+        elif shape == "darts":
+            box("Wall", (0, 3.15, 2.2), (8.5, 0.25, 4.4), dark)
+            for r, m in ((1.45, white), (1.12, dark), (0.78, accent), (0.42, white), (0.20, accent)):
+                cyl("DartRing", (0, 2.95, 2.55), r, 0.12, m, seg=32)
+            for x, z in ((-0.5, 2.9), (0.35, 2.3), (0.1, 2.75)):
+                limb("Dart", (x, 1.55, z), (x, 2.88, z), 0.045, gold)
+                cone("DartFlight", (x, 1.42, z), 0.20, 0.42, accent, seg=12)
+            box("Counter", (0, -2.3, 0.65), (6.4, 1.1, 1.3), trunk, bevel=0.06)
+        else:
+            box("Table", (0, 0.2, 1.05), (6.8, 3.8, 0.18), main, bevel=0.04)
+            box("Net", (0, 0.2, 1.42), (0.07, 3.8, 0.55), white)
+            for x in (-3.0, 3.0):
+                for sy in (-1.5, 1.9):
+                    cyl("Leg", (x, sy, 0.5), 0.09, 1.0, dark, seg=10)
+            for x, y in ((-2.4, -1.1), (2.5, 1.4)):
+                cyl("Paddle", (x, y, 1.45), 0.52, 0.09, accent, seg=22)
+                box("Handle", (x, y - 0.72, 1.32), (0.20, 0.55, 0.09), trunk)
+            ball("Ball", (0.9, -0.7, 1.55), 0.20, white, seg=16, rings=11)
+    elif shape == "appliance":
+        _podium(2.7)
+        box("Body", (0, 0, 1.55), (2.15, 1.65, 2.15), main, bevel=0.22)
+        cyl("Top", (0, 0, 2.85), 0.78, 0.55, accent, seg=24)
+        cyl("Dial", (0, -0.88, 1.75), 0.38, 0.16, gold, seg=22)
+        box("Panel", (0, -0.86, 2.35), (1.25, 0.08, 0.42), dark, bevel=0.05)
+        for i in range(4):
+            ball("Button", (-0.66 + i * 0.44, -0.90, 1.12), 0.13,
+                 accent if i % 2 else gold, seg=14, rings=10)
+        limb("Handle", (1.15, 0, 2.25), (1.75, 0, 1.55), 0.13, dark)
+        box("Base", (0, 0, 0.42), (2.55, 2.0, 0.32), dark, bevel=0.08)
+        ball("AccentBall", (-1.85, -1.35, 0.55), 0.48, accent, seg=18, rings=12)
+    elif shape.startswith("logo_"):
+        _logo_base("FORGE", accent=c2)
+        if shape == "logo_butterfly":
+            for sx in (-1, 1):
+                ball("WingTop", (sx * 1.05, 0, 2.85), (1.05, 0.28, 0.78), main, seg=20, rings=14)
+                ball("WingLow", (sx * 0.92, 0, 1.78), (0.88, 0.26, 0.62), accent, seg=20, rings=14)
+                limb("Antenna", (sx * 0.12, 0, 3.35), (sx * 0.72, 0, 4.05), 0.045, gold)
+            cyl("Body", (0, 0, 2.45), 0.24, 1.9, dark, seg=16)
+            ball("Head", (0, 0, 3.55), 0.34, dark, seg=16, rings=11)
+        elif shape == "logo_key":
+            torus("KeyRing", (-1.25, 0, 2.75), 0.95, 0.20, main)
+            limb("KeyShaft", (-0.45, 0, 2.75), (2.15, 0, 2.75), 0.20, main)
+            box("KeyTooth", (1.55, 0, 2.18), (0.34, 0.34, 0.85), main, bevel=0.05)
+            box("KeyTooth2", (2.08, 0, 2.32), (0.34, 0.34, 0.58), accent, bevel=0.05)
+            ball("KeyGem", (-1.25, -0.22, 2.75), 0.34, accent, seg=16, rings=11)
+        else:
+            ball("Globe", (0, 0, 2.75), 1.55, main, seg=28, rings=20)
+            for i, (x, z, s) in enumerate(((-0.75, 3.25, 0.55), (0.55, 3.55, 0.45),
+                                           (0.82, 2.35, 0.62), (-0.45, 2.05, 0.48))):
+                ball("Continent", (x, -1.28, z), (s, 0.30, s * 0.78), accent, seg=16, rings=11)
+            torus("Orbit", (0, 0, 2.75), 2.05, 0.07, gold)
+            cyl("Stand", (0, 0, 0.95), 0.16, 1.15, dark, seg=14)
+    elif shape in ("gorilla", "crocodile", "seahorse", "jellyfish"):
+        if shape == "gorilla":
+            ball("Body", (0, 0.2, 1.65), (1.25, 0.95, 1.35), main, seg=24, rings=17)
+            ball("Belly", (0, -0.72, 1.45), (0.88, 0.45, 1.0), accent, seg=20, rings=14)
+            ball("Head", (0, -0.15, 3.25), (0.78, 0.72, 0.82), main, seg=22, rings=16)
+            ball("Face", (0, -0.78, 3.12), (0.55, 0.30, 0.58), accent, seg=18, rings=13)
+            for sx in (-1, 1):
+                limb("Arm", (sx * 1.15, -0.15, 2.45), (sx * 1.75, -0.55, 0.65), 0.34, main)
+                ball("Fist", (sx * 1.78, -0.58, 0.48), 0.42, main, seg=16, rings=11)
+                ball("Foot", (sx * 0.72, -0.85, 0.30), (0.55, 0.78, 0.30), main, seg=16, rings=11)
+                ball("Ear", (sx * 0.78, -0.05, 3.42), 0.24, accent, seg=14, rings=10)
+        elif shape == "crocodile":
+            box("Water", (0, 0, 0.08), (13, 7.5, 0.14),
+                mat("V24Swamp", (0.30, 0.58, 0.52), roughness=0.2))
+            ball("Body", (-0.4, 0, 0.72), (3.1, 0.95, 0.62), main, seg=24, rings=16)
+            box("Snout", (3.15, 0, 0.68), (2.3, 1.05, 0.52), main, bevel=0.16)
+            box("Jaw", (3.05, 0, 0.34), (2.15, 0.92, 0.28), accent, bevel=0.12)
+            for i in range(9):
+                cone("Tooth", (2.25 + i * 0.24, -0.48, 0.48), 0.07, 0.30, white, seg=8)
+                cone("BackSpike", (-2.9 + i * 0.62, 0, 1.32), 0.20, 0.48, accent, seg=10)
+            for sx in (-1.9, 1.35):
+                for sy in (-1.05, 1.05):
+                    limb("Leg", (sx, sy * 0.72, 0.55), (sx + 0.35, sy, 0.22), 0.24, main)
+            cone("Tail", (-4.35, 0, 0.62), 0.62, 2.6, main, seg=16)
+            for sx in (-0.38, 0.38):
+                ball("Eye", (2.15, sx, 1.18), 0.20, gold, seg=14, rings=10)
+        elif shape == "seahorse":
+            cyl("Sea", (0, 0, 0.05), 5.6, 0.12,
+                mat("V24Sea", (0.30, 0.62, 0.82), roughness=0.16), seg=36)
+            ball("Body", (0, 0, 2.35), (0.95, 0.72, 1.55), main, seg=24, rings=17)
+            ball("Belly", (0.62, 0, 2.05), (0.62, 0.58, 1.15), accent, seg=20, rings=14)
+            ball("Head", (0.72, 0, 4.05), (0.72, 0.58, 0.62), main, seg=20, rings=14)
+            cyl("Snout", (1.62, 0, 3.95), 0.20, 1.05, accent, seg=16)
+            for i in range(6):
+                cone("Crown", (-0.15 + i * 0.18, 0, 4.72), 0.11, 0.48, gold, seg=10)
+                cone("BackSpine", (-0.88, 0, 1.55 + i * 0.48), 0.16, 0.52, accent, seg=10)
+            torus("TailCurl", (0.35, 0, 0.78), 0.72, 0.24, main)
+            ball("Fin", (-0.95, 0, 2.85), (0.55, 0.14, 0.72), accent, seg=16, rings=11)
+            for x in (-3.4, 3.2):
+                cone("Coral", (x, -1.8, 0.75), 0.55, 1.5, accent, seg=14)
+        else:
+            cyl("Sea", (0, 0, 0.05), 6.2, 0.12,
+                mat("V24Deep", (0.16, 0.38, 0.68), roughness=0.16), seg=36)
+            ball("Bell", (0, 0, 3.55), (1.75, 1.75, 1.25), main, seg=28, rings=20)
+            ball("BellGlow", (0, 0, 3.15), (1.30, 1.30, 0.78), accent, seg=24, rings=16)
+            import math as _m
+            for i in range(10):
+                a = i * _m.pi / 5
+                x, y = 1.25 * _m.cos(a), 1.25 * _m.sin(a)
+                limb("Tentacle", (x, y, 2.75), (x * 1.18, y * 1.18, 0.75), 0.11, accent)
+                ball("TentacleTip", (x * 1.18, y * 1.18, 0.68), 0.17, gold, seg=12, rings=9)
+            for x, y in ((-3.6, -2.0), (3.7, -1.6), (-2.8, 2.6)):
+                ball("Bubble", (x, y, 1.65), 0.34, white, seg=16, rings=11)
+    elif shape in ("harp", "accordion", "banjo"):
+        _podium(2.7)
+        if shape == "harp":
+            limb("Pillar", (-1.35, 0, 0.65), (-1.35, 0, 4.35), 0.20, main)
+            limb("Neck", (-1.35, 0, 4.35), (1.45, 0, 3.15), 0.20, main)
+            limb("Soundboard", (1.45, 0, 3.15), (0.55, 0, 0.65), 0.26, accent)
+            box("Base", (0, 0, 0.58), (3.3, 0.85, 0.42), trunk, bevel=0.08)
+            for i in range(9):
+                x = -1.05 + i * 0.28
+                top = 4.22 - i * 0.13
+                limb("String", (x, -0.10, 0.85), (x, -0.10, top), 0.022, gold)
+        elif shape == "accordion":
+            box("LeftBox", (-1.45, 0, 2.15), (1.05, 1.25, 2.9), main, bevel=0.12)
+            box("RightBox", (1.45, 0, 2.15), (1.05, 1.25, 2.9), main, bevel=0.12)
+            for i in range(7):
+                box("Bellows", (-0.78 + i * 0.26, 0, 2.15),
+                    (0.17, 1.05 - (i % 2) * 0.14, 2.55), accent, bevel=0.04)
+            for i in range(8):
+                box("Key", (2.02, -0.42, 1.05 + i * 0.30), (0.10, 0.62, 0.20), white)
+                ball("Button", (-2.02, -0.35 + (i % 3) * 0.35, 1.05 + i * 0.30),
+                     0.11, gold, seg=12, rings=9)
+        else:
+            cyl("Body", (0, 0, 1.85), 1.45, 0.42, main, seg=32)
+            cyl("HeadSkin", (0, -0.26, 1.85), 1.18, 0.10, white, seg=32)
+            limb("Neck", (0.95, 0, 2.75), (2.55, 0, 4.55), 0.20, trunk)
+            box("Headstock", (2.72, 0, 4.78), (0.62, 0.30, 0.85), dark, bevel=0.06)
+            for i in range(5):
+                limb("String", (-0.55 + i * 0.27, -0.34, 1.05),
+                     (2.55, -0.20, 4.55), 0.022, gold)
+            cyl("Bridge", (0, -0.36, 1.85), 0.34, 0.12, accent, seg=20)
+    else:  # nature
+        if shape == "lagoon":
+            cyl("Lagoon", (0, 0, 0.10), 6.4, 0.16, main, seg=40)
+            for i, (x, y) in enumerate(((-3.8, -1.8), (-1.4, 2.4), (2.2, -2.6), (4.0, 1.8), (0.4, -0.6))):
+                cone("Coral", (x, y, 0.85), 0.62, 1.7, accent, seg=16)
+                ball("CoralTop", (x, y, 1.78), 0.42, gold, seg=16, rings=11)
+            for x in (-5.4, 5.5):
+                _palm(x, 2.9, 1.05, trunk, leaf, name="LagoonPalm")
+        elif shape == "misty":
+            for x, y, h, r in ((-4.6, 2.6, 6.2, 4.0), (-0.4, 3.6, 7.8, 4.8), (4.2, 2.4, 6.0, 3.8)):
+                cone("MistPeak", (x, y, h / 2), r, h, main, seg=28)
+                cone("MistSnow", (x, y, h - h * 0.16), r * 0.36, h * 0.32, white, seg=28)
+            for i, z in enumerate((1.5, 2.6, 3.7)):
+                box("MistBand", (0, -0.6 - i * 0.5, z), (13.5 - i * 1.6, 1.15, 0.42), accent, bevel=0.20)
+            for x in (-5.8, -3.9, 4.1, 5.9):
+                tree(x, -3.4, 1.0, trunk, leaf, pine=True, name="MistPine")
+        elif shape == "beach":
+            box("Sand", (0, -2.6, 0.08), (15, 5.6, 0.16), main)
+            box("Sea", (0, 3.4, 0.10), (15, 5.4, 0.16),
+                mat("V24SunsetSea", (0.35, 0.55, 0.78), roughness=0.14))
+            ball("Sun", (0, 6.4, 3.3), 1.35, accent, seg=24, rings=17)
+            for x in (-5.2, 5.4):
+                _palm(x, -2.2, 1.2, trunk, leaf, name="BeachPalm")
+            cone("Umbrella", (-2.4, -2.8, 2.15), 1.65, 0.75, accent, seg=24)
+            cyl("UmbrellaPole", (-2.4, -2.8, 1.05), 0.07, 2.1, white, seg=10)
+            box("Towel", (1.8, -3.1, 0.24), (2.5, 1.35, 0.08), gold, bevel=0.03)
+        elif shape == "autumn":
+            for i, (x, y, s) in enumerate(((-5.2, 1.8, 1.25), (-2.7, 2.8, 1.45),
+                                           (0.2, 2.0, 1.3), (3.0, 2.9, 1.5),
+                                           (5.4, 1.6, 1.2), (-3.8, -2.4, 1.0),
+                                           (4.0, -2.5, 1.05))):
+                cyl("Trunk", (x, y, 1.25 * s), 0.20 * s, 2.5 * s, trunk, seg=14)
+                ball("Canopy", (x, y, 3.15 * s), (1.25 * s, 1.25 * s, 1.05 * s),
+                     main if i % 2 else accent, seg=22, rings=16)
+            box("Path", (0, -2.8, 0.06), (1.8, 6.8, 0.10),
+                mat("V24LeafPath", (0.82, 0.66, 0.44), roughness=1.0))
+            for i in range(10):
+                ball("FallenLeaf", (-4.5 + i * 0.95, -4.1 + (i % 3) * 0.8, 0.22),
+                     (0.34, 0.26, 0.10), accent if i % 2 else gold, seg=12, rings=8)
+        else:  # starry
+            box("Desert", (0, 0, 0.04), (16, 10.5, 0.10), accent)
+            for x, y, h, r in ((-4.8, 2.8, 3.4, 4.4), (0.4, 3.8, 4.4, 5.2), (5.2, 2.5, 3.2, 4.0)):
+                cone("Dune", (x, y, h / 2), r, h,
+                     mat("V24Dune", (0.88, 0.72, 0.50), roughness=1.0), seg=28)
+            ball("Moon", (4.6, 6.2, 6.4), 0.95, white, seg=24, rings=17)
+            for i in range(18):
+                ball("Star", (-7.2 + (i * 0.83) % 14.4, 5.6 + (i % 3) * 0.7,
+                              5.2 + (i * 0.37) % 2.6), 0.13, gold, seg=10, rings=7)
+            for x in (-3.6, 3.4):
+                cyl("Cactus", (x, -2.7, 1.05), 0.34, 2.1, leaf, seg=16)
+                ball("CactusTop", (x, -2.7, 2.18), 0.36, leaf, seg=16, rings=11)
+            box("Tent", (0, -2.9, 0.85), (2.6, 2.0, 1.55), main, bevel=0.10)
+            prism("TentRoof", (0, -2.9, 1.95), 3.0, 2.3, 0.85, accent)
+
+
+def _make_v24_builder(shape, c1, c2, seed):
+    return lambda: _v24_build(shape, c1, c2, seed)
+
+
 # ------------------------------------------------------------------- specs
 # kind: (Arabic name, category, icon, builder, camera, target, lens,
 #        key light (kind,pos,energy,color,size), fill energy,
@@ -12406,6 +12702,189 @@ _SCENE_ROWS.extend([
 
 
 
+_SCENE_ROWS.extend([
+    ("FISH_ROOM", "غرفة أحواض سمك", "غرف", "HOME",
+     _make_v24_builder("room", (0.72, 0.84, 0.88), (0.25, 0.55, 0.78), 0),
+     (6.4, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.96, 0.90), 4.5), 300,
+     ((0.62, 0.72, 0.86), 0.62)),
+    ("DANCE_STUDIO", "استوديو رقص", "غرف", "HOME",
+     _make_v24_builder("room", (0.88, 0.82, 0.78), (0.85, 0.45, 0.62), 1),
+     (6.4, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.96, 0.90), 4.5), 300,
+     ((0.62, 0.72, 0.86), 0.62)),
+    ("RECORDING_STUDIO", "استوديو تسجيل", "غرف", "HOME",
+     _make_v24_builder("room", (0.32, 0.34, 0.4), (0.95, 0.62, 0.28), 2),
+     (6.4, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.96, 0.90), 4.5), 300,
+     ((0.62, 0.72, 0.86), 0.62)),
+    ("STORAGE_CELLAR", "قبو تخزين", "غرف", "HOME",
+     _make_v24_builder("room", (0.62, 0.52, 0.42), (0.45, 0.32, 0.22), 3),
+     (6.4, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.96, 0.90), 4.5), 300,
+     ((0.62, 0.72, 0.86), 0.62)),
+    ("ATTIC_ROOM", "غرفة علّية", "غرف", "HOME",
+     _make_v24_builder("room", (0.84, 0.76, 0.66), (0.55, 0.68, 0.52), 4),
+     (6.4, -7.8, 5.0), (0, 0.3, 1.6), 40,
+     ("AREA", (3.6, -3.4, 5.4), 760, (1, 0.96, 0.90), 4.5), 300,
+     ((0.62, 0.72, 0.86), 0.62)),
+    ("STATUE_LIBERTY", "تمثال الحرية", "مشاهد", "HOME",
+     _make_v24_builder("statue", (0.42, 0.72, 0.66), (0.82, 0.74, 0.58), 5),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("GOLDEN_GATE", "جسر البوابة الذهبية", "مشاهد", "HOME",
+     _make_v24_builder("bridge", (0.88, 0.38, 0.24), (0.35, 0.55, 0.75), 6),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("MOUNT_RUSHMORE", "جبل راشمور", "مشاهد", "MESH_CONE",
+     _make_v24_builder("faces", (0.72, 0.68, 0.62), (0.45, 0.55, 0.45), 7),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("STONEHENGE", "ستونهنج", "مشاهد", "HOME",
+     _make_v24_builder("stones", (0.68, 0.66, 0.6), (0.48, 0.68, 0.42), 8),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("PARTHENON", "البارثينون", "مشاهد", "HOME",
+     _make_v24_builder("temple2", (0.9, 0.86, 0.76), (0.62, 0.55, 0.42), 9),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("SAINT_BASIL", "كاتدرائية باسيل", "مشاهد", "HOME",
+     _make_v24_builder("domes", (0.88, 0.52, 0.42), (0.35, 0.65, 0.55), 10),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("VOLLEYBALL_COURT", "ملعب كرة طائرة", "ألعاب", "WORLD",
+     _make_v24_builder("volley", (0.92, 0.82, 0.62), (0.3, 0.55, 0.85), 11),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("MINI_GOLF", "جولف مصغر", "ألعاب", "WORLD",
+     _make_v24_builder("golf", (0.38, 0.72, 0.42), (0.95, 0.85, 0.45), 12),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("DARTS_ROOM", "غرفة سهام", "ألعاب", "MESH_CUBE",
+     _make_v24_builder("darts", (0.42, 0.36, 0.34), (0.88, 0.32, 0.3), 13),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("TABLE_TENNIS", "تنس طاولة", "ألعاب", "MESH_CUBE",
+     _make_v24_builder("tabletennis", (0.22, 0.48, 0.72), (0.95, 0.95, 0.94), 14),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("COFFEE_GRINDER", "مطحنة قهوة", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.35, 0.24, 0.18), (0.85, 0.72, 0.5), 15),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("TOASTER", "محمصة خبز", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.88, 0.88, 0.9), (0.95, 0.62, 0.3), 16),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("BLENDER_JUICER", "خلاط عصير", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.42, 0.72, 0.85), (0.95, 0.55, 0.35), 17),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("SEWING_MACHINE", "ماكينة خياطة", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.92, 0.9, 0.88), (0.85, 0.45, 0.55), 18),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("ELECTRIC_TOOTHBRUSH", "فرشاة أسنان كهربائية", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.45, 0.75, 0.95), (0.95, 0.95, 0.96), 19),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("MASSAGE_GUN", "مسدس تدليك", "منتجات", "HOME",
+     _make_v24_builder("appliance", (0.25, 0.27, 0.32), (0.35, 0.85, 0.75), 20),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("LOGO_BUTTERFLY", "شعار فراشة", "شعارات", "FONT_DATA",
+     _make_v24_builder("logo_butterfly", (0.85, 0.55, 0.85), (0.79, 0.66, 0.42), 21),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("LOGO_KEY", "شعار مفتاح", "شعارات", "FONT_DATA",
+     _make_v24_builder("logo_key", (0.95, 0.75, 0.35), (0.79, 0.66, 0.42), 22),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("LOGO_GLOBE", "شعار كرة أرضية", "شعارات", "FONT_DATA",
+     _make_v24_builder("logo_globe", (0.35, 0.65, 0.9), (0.45, 0.82, 0.55), 23),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("GORILLA", "غوريلا", "موديلات", "MESH_UVSPHERE",
+     _make_v24_builder("gorilla", (0.28, 0.28, 0.32), (0.72, 0.66, 0.6), 24),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("CROCODILE", "تمساح", "موديلات", "MESH_UVSPHERE",
+     _make_v24_builder("crocodile", (0.38, 0.62, 0.42), (0.82, 0.85, 0.66), 25),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("SEAHORSE", "حصان بحر", "موديلات", "MESH_UVSPHERE",
+     _make_v24_builder("seahorse", (0.95, 0.72, 0.35), (0.98, 0.85, 0.55), 26),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("JELLYFISH", "قنديل بحر", "موديلات", "MESH_UVSPHERE",
+     _make_v24_builder("jellyfish", (0.85, 0.62, 0.92), (0.65, 0.85, 1.0), 27),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("HARP", "قيثارة", "موديلات", "MATERIAL",
+     _make_v24_builder("harp", (0.92, 0.75, 0.42), (0.98, 0.9, 0.7), 28),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("ACCORDION", "أكورديون", "موديلات", "MATERIAL",
+     _make_v24_builder("accordion", (0.82, 0.28, 0.3), (0.95, 0.9, 0.82), 29),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("BANJO", "بانجو", "موديلات", "MATERIAL",
+     _make_v24_builder("banjo", (0.72, 0.52, 0.32), (0.95, 0.88, 0.72), 30),
+     (7.2, -9.0, 5.6), (0, 0.2, 2.0), 38,
+     ("AREA", (4.2, -4.0, 6.0), 820, (1, 0.96, 0.90), 4.5), 340,
+     ((0.55, 0.66, 0.86), 0.72)),
+    ("CORAL_LAGOON", "بحيرة مرجانية", "طبيعة", "WORLD",
+     _make_v24_builder("lagoon", (0.3, 0.72, 0.82), (0.98, 0.55, 0.48), 31),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("MISTY_MOUNTAINS", "جبال ضبابية", "طبيعة", "MESH_CONE",
+     _make_v24_builder("misty", (0.48, 0.58, 0.68), (0.88, 0.92, 0.95), 32),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("SUNSET_BEACH", "شاطئ غروب", "طبيعة", "WORLD",
+     _make_v24_builder("beach", (0.95, 0.72, 0.48), (0.98, 0.55, 0.35), 33),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("AUTUMN_FOREST", "غابة خريفية", "طبيعة", "WORLD",
+     _make_v24_builder("autumn", (0.85, 0.55, 0.28), (0.92, 0.72, 0.35), 34),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+    ("STARRY_DESERT", "صحراء نجوم", "طبيعة", "WORLD",
+     _make_v24_builder("starry", (0.16, 0.2, 0.42), (0.92, 0.78, 0.52), 35),
+     (12.0, -15.0, 9.8), (0, 0.2, 2.6), 38,
+     ("SUN", (8, -6, 13), 3.9, (1, 0.95, 0.86), 3), 340,
+     ((0.52, 0.70, 0.94), 0.92)),
+])
+
 SCENES = {}
 for _row in _SCENE_ROWS:
     SCENES[_row[0]] = {
@@ -12510,7 +12989,7 @@ def build_scene(kind, context):
 # ---------------------------------------------------------------- operator
 class FORGE3D_OT_scene(Operator):
     """إضافة مشهد أو موديل جاهز من مكتبة Forge 3D بنقرة واحدة"""
-    bl_description = A("أضف واحدًا من 239 مشهدًا وموديلًا جاهزًا دون مسح عملك")
+    bl_description = A("أضف واحدًا من 275 مشهدًا وموديلًا جاهزًا دون مسح عملك")
     bl_idname = "forge3d.scene"
     bl_label = A("مكتبة المشاهد")
     bl_options = {"REGISTER", "UNDO"}
@@ -12547,7 +13026,7 @@ class FORGE3D_PT_scenes(Panel):
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("239 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
+        layout.label(text=A("275 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
         for category in CATEGORIES:
             layout.label(text=A(category))
             grid = layout.grid_flow(row_major=True, columns=2, align=True)
@@ -12579,7 +13058,7 @@ def register():
             except Exception:
                 print("Forge Scenes: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Scene Library v23: %d scenes loaded" % len(SCENES))
+    print("Forge 3D Scene Library v24: %d scenes loaded" % len(SCENES))
 
 
 def unregister():
