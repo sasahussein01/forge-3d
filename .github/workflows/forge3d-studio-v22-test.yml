@@ -281,6 +281,14 @@ jobs:
           s, r = call("tools/call", {"name": "scene_info"}, rid=10)
           txt = r.get("result", {}).get("content", [{}])[0].get("text", "{}")
           print("scene_info_objects:", json.loads(txt).get("objects"))
+          s, r = call("tools/call", {"name": "screenshot"}, rid=11)
+          content = r.get("result", {}).get("content", [])
+          img = next((c for c in content if c.get("type") == "image"), None)
+          print("screenshot:", s, bool(img))
+          if img:
+              import base64
+              open("out/mcp-city-render.png", "wb").write(
+                  base64.b64decode(img["data"]))
           PYEOF
             rm -f out/mcp-conn.json
             sleep 6; shot shot-mcp-city
