@@ -11720,9 +11720,13 @@ def build_scene(kind, context):
                     region = next((r for r in area.regions
                                    if r.type == "WINDOW"), None)
                     if region is not None:
+                        for space in area.spaces:
+                            if hasattr(space, "region_3d") \
+                                    and space.region_3d:
+                                space.region_3d.view_perspective = "CAMERA"
                         with context.temp_override(area=area,
                                                    region=region):
-                            bpy.ops.view3d.view_selected()
+                            bpy.ops.view3d.view_camera()
                     break
     except Exception as exc:
         print("Forge Scenes: framing skipped:", exc)
