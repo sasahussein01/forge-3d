@@ -163,6 +163,9 @@ def reshape_screen():
             _set(space, "show_region_header", False)    # mode/menu header
             _set(space, "show_region_tool_header", True)  # our big toolbar
             _set(space, "show_region_ui", True)         # Forge panels, big touch
+            for region in area.regions:
+                if region.type == "UI":
+                    _set(region, "active_panel_category", "Forge")
             _set(space, "show_gizmo", True)
             _set(space, "show_gizmo_navigate", True)
             _set(space, "show_gizmo_tool", True)
@@ -354,7 +357,7 @@ def _draw_big_toolbar(self, context):
     layout = self.layout
     row = layout.row(align=True)
     row.scale_y = 1.35
-    row.scale_x = 1.05
+    row.scale_x = 0.92
     row.operator("forge3d.home", text=A("الرئيسية"), icon="HOME")
     row.operator("forge3d.model_action", text=A("إضافة"),
                  icon="ADD").action = "ADD_CUBE"
@@ -561,11 +564,32 @@ def _deferred():
         print("Forge Studio: save_userpref skipped:", exc)
     if not _done["home_shown"] and os.environ.get("FORGE3D_NO_HOME") != "1":
         _done["home_shown"] = True
-        try:
-            print("Forge Studio step: home", flush=True)
+        # v5 test fix: invoking the dialog in the same tick as
+        # screen_full_area() left it invisible on the emulator (timer
+        # context area is the EMPTY placeholder). Show it from a later
+        # timer with an explicit VIEW_3D override.
+        if not bpy.app.timers.is_registered(_show_home):
+            bpy.app.timers.register(_show_home, first_interval=2.5,
+                                    persistent=True)
+    return None
+
+
+def _show_home():
+    try:
+        screen = bpy.context.screen
+        view3d = next((a for a in screen.areas if a.type == "VIEW_3D"),
+                      None)
+        print("Forge Studio step: home (deferred), areas:",
+              [a.type for a in screen.areas], flush=True)
+        if view3d is not None:
+            with bpy.context.temp_override(window=bpy.context.window,
+                                           screen=screen, area=view3d):
+                bpy.ops.forge3d.home("INVOKE_DEFAULT")
+        else:
             bpy.ops.forge3d.home("INVOKE_DEFAULT")
-        except Exception as exc:
-            print("Forge Studio: home skipped:", exc)
+        print("Forge Studio: home dialog invoked", flush=True)
+    except Exception as exc:
+        print("Forge Studio: home skipped:", exc, flush=True)
     return None
 
 
