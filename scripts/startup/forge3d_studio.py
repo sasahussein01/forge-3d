@@ -1,7 +1,7 @@
-# Forge 3D Studio v13 — phone-first workspace, scenes + search integrated
+# Forge 3D Studio v14 — واجهة عربية كاملة، هاتف أولًا، ثيم داكن ذهبي
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
-Forge Studio فيها المشاهد الـ16 مصنفة وبحث الأدوات العربي،
+Forge 3D Studio فيها المشاهد الـ16 مصنفة وبحث الأدوات العربي،
 بلا قوائم سطح مكتب صغيرة وبلا ازدحام (أقسام بتبويبات داخل الحوار).
 
 Defensive: every step is isolated; a failure never blocks startup.
@@ -21,14 +21,12 @@ from bpy.app.handlers import persistent
 from bpy.types import Header, Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D Studio (phone-first UI)",
+    "name": "Forge 3D Studio",
     "author": "Forge 3D",
-    "version": (9, 0, 0),
+    "version": (14, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "Phone-first workspace: huge touch toolbar with "
-                   "scenes + Arabic tool search, home screen with the "
-                   "16 categorized scenes/models, calm dark gold.",
+    "description": "Forge 3D Studio: ﺔﻴﺒﻫﺫ ﺔﺴﻤﻠﺑ ﺉﺩﺎﻫ ﻦﻛﺍﺩ ﻢﻴﺛ ،ﻲﺑﺮﻋ ﺕﺍﻭﺩﺃ ﺚﺤﺑﻭ ﺓﺰﻫﺎﺟ ﺪﻫﺎﺸﻣ ،ﺔﻤﺨﺿ ﺲﻤﻟ ﺭﺍﺭﺯﺃ ،ﻒﺗﺎﻬﻠﻟ ﺔﻠﻣﺎﻛ ﺔﻴﺑﺮﻋ ﺔﻬﺟﺍﻭ.",
 }
 
 GOLD = (0.79, 0.66, 0.42)
@@ -37,7 +35,7 @@ _done = {"reshaped": False, "home_shown": False, "maximized": False,
 
 
 
-# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+# --- Arabic shaping: خط الواجهة بلا تشكيل/اتجاه عربي، فنشكّل مسبقًا ---
 _FORMS = {
  "ء":("\ufe80",None,None,None),"آ":("\ufe81","\ufe82",None,None),
  "أ":("\ufe83","\ufe84",None,None),"ؤ":("\ufe85","\ufe86",None,None),
@@ -83,7 +81,7 @@ def _shape_word(word):
     return "".join(reversed(out))
 
 def A(text):
-    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    """تشكيل وعكس النص العربي لخط واجهة لا يدعم الاتجاه العربي."""
     if not any("\u0600" <= c <= "\u06ff" for c in text):
         return text
     parts = []
@@ -259,25 +257,115 @@ def _draw_shapes(layout, columns=3, scale_y=2.2):
     return drawn
 
 
+# ------------------------------------------------- v14 calm dark gold theme
+_DARK = (0.055, 0.055, 0.065, 1.0)       # خلفية داكنة هادئة
+_PANEL = (0.085, 0.085, 0.10, 1.0)       # أسطح اللوحات
+_BTN = (0.13, 0.13, 0.15, 1.0)           # أزرار لمس
+_BTN_HI = (0.20, 0.185, 0.14, 1.0)       # زر مضغوط/محدد (ذهبي خافت)
+_GOLD_RGBA = (*GOLD, 1.0)
+_TEXT = (0.92, 0.90, 0.86, 1.0)
+_MUTED = (0.62, 0.60, 0.57, 1.0)
+
+
+def _theme_set(obj, attr, value):
+    """Set a theme colour only when the attribute really exists."""
+    if obj is None or not hasattr(obj, attr):
+        return
+    try:
+        setattr(obj, attr, value)
+    except Exception:
+        pass
+
+
+def apply_forge_theme():
+    """Forge 3D Studio identity: calm dark surfaces, one gold accent.
+
+    Every attribute is hasattr-guarded, so a theme layout change in
+    another build can never break startup; missing pieces are skipped.
+    """
+    try:
+        theme = bpy.context.preferences.themes[0]
+    except Exception:
+        return
+    ui = getattr(theme, "user_interface", None)
+    for widget in ("wcol_regular", "wcol_tool", "wcol_toolbar_item",
+                   "wcol_radio", "wcol_num", "wcol_text", "wcol_option",
+                   "wcol_toggle", "wcol_box", "wcol_menu", "wcol_pulldown",
+                   "wcol_menu_back", "wcol_pie_menu", "wcol_state"):
+        wcol = getattr(ui, widget, None) if ui is not None else None
+        if wcol is None:
+            continue
+        _theme_set(wcol, "inner", _BTN)
+        _theme_set(wcol, "inner_sel", _BTN_HI)
+        _theme_set(wcol, "outline", (0.02, 0.02, 0.025, 1.0))
+        _theme_set(wcol, "item", _GOLD_RGBA)
+        _theme_set(wcol, "text", _TEXT)
+        _theme_set(wcol, "text_sel", _GOLD_RGBA)
+        _theme_set(wcol, "show_shaded", False)
+    _theme_set(ui, "panel_header", _PANEL)
+    _theme_set(ui, "panel_back", _DARK)
+    _theme_set(ui, "panel_sub_back", _PANEL)
+    _theme_set(ui, "editor_outline", _GOLD_RGBA)
+    _theme_set(ui, "editor_border", (0.02, 0.02, 0.025, 1.0))
+    _theme_set(ui, "icon_collection", _GOLD_RGBA)
+    _theme_set(ui, "icon_object", _GOLD_RGBA)
+    _theme_set(ui, "icon_object_data", _GOLD_RGBA)
+    # Editor spaces: viewport, top bar and side regions share the look.
+    for space_name in ("view_3d", "topbar", "properties", "outliner",
+                       "dopesheet_editor", "file_browser", "preferences",
+                       "image_editor", "node_editor", "text_editor",
+                       "console", "info", "statusbar"):
+        space = getattr(getattr(theme, space_name, None), "space", None)
+        if space is None:
+            continue
+        _theme_set(space, "back", _DARK)
+        _theme_set(space, "header", _PANEL)
+        _theme_set(space, "header_text", _TEXT)
+        _theme_set(space, "header_text_hi", _GOLD_RGBA)
+        _theme_set(space, "button", _BTN)
+        _theme_set(space, "button_title", _PANEL)
+        _theme_set(space, "button_text", _TEXT)
+        _theme_set(space, "button_text_hi", _GOLD_RGBA)
+        _theme_set(space, "navigation_bar", _PANEL)
+        _theme_set(space, "execution_buts", _PANEL)
+        _theme_set(space, "tab_active", _BTN_HI)
+        _theme_set(space, "tab_inactive", _DARK)
+        _theme_set(space, "tab_back", _DARK)
+        _theme_set(space, "tab_outline", _GOLD_RGBA)
+    view3d = getattr(theme, "view_3d", None)
+    _theme_set(view3d, "grid", (0.16, 0.15, 0.13, 1.0))
+    _theme_set(view3d, "object_selected", _GOLD_RGBA)
+    _theme_set(view3d, "object_active", _GOLD_RGBA)
+    _theme_set(view3d, "vertex_select", _GOLD_RGBA)
+    _theme_set(view3d, "edge_select", _GOLD_RGBA)
+    _theme_set(view3d, "face_select", (*GOLD, 0.45))
+    _theme_set(view3d, "text_grease_pencil", _TEXT)
+    print("Forge 3D Studio v14: dark gold theme applied", flush=True)
+
+
 # ------------------------------------------------------------------ prefs
 def apply_big_ui():
     prefs = bpy.context.preferences
     view = prefs.view
-    _set(view, "ui_scale", 1.45)
+    _set(view, "ui_scale", 1.5)
     _set(view, "ui_line_width", "THICK")
     _set(view, "show_splash", False)
     _set(view, "show_tooltips", True)
     # Bigger fonts everywhere (widget text, labels, titles, tooltips).
     try:
         style = prefs.ui_styles[0]
-        for group, points in (("widget", 15), ("widget_label", 15),
-                              ("panel_title", 17), ("tooltip", 14)):
+        for group, points in (("widget", 16), ("widget_label", 16),
+                              ("panel_title", 18), ("tooltip", 15)):
             item = getattr(style, group, None)
             if item is not None:
                 _set(item, "points", points)
                 _set(item, "shadow", 0)
     except Exception as exc:
-        print("Forge Studio: font scale skipped:", exc)
+        print("Forge 3D Studio: font scale skipped:", exc)
+    try:
+        apply_forge_theme()
+    except Exception as exc:
+        print("Forge 3D Studio: theme skipped:", exc)
 
 
 # ------------------------------------------------------------- workspaces
@@ -285,13 +373,37 @@ _KEEP = ("Layout", "Modeling", "Sculpting", "Shading", "Animation",
          "Rendering")
 
 
+_WORKSPACE_NAMES = (
+    ("Layout", "Forge 3D Studio"),
+    ("Modeling", A("نمذجة")),
+    ("Sculpting", A("نحت")),
+    ("Shading", A("خامات وإضاءة")),
+    ("Animation", A("حركة")),
+    ("Rendering", A("تصوير")),
+    ("UV Editing", A("تحرير الخرائط")),
+    ("Texture Paint", A("تلوين")),
+    ("Geometry Nodes", A("عقد هندسية")),
+    ("Scripting", A("برمجة")),
+    ("Compositing", A("تركيب")),
+)
+
+
 def tidy_workspaces():
+    """Arabic workspace names; the main one carries the studio name."""
     try:
-        layout = bpy.data.workspaces.get("Layout")
-        if layout is not None:
-            layout.name = "Forge Studio"
+        taken = {ws.name for ws in bpy.data.workspaces}
+        for old, new in _WORKSPACE_NAMES:
+            ws = bpy.data.workspaces.get(old)
+            if ws is None or new in taken:
+                continue
+            try:
+                taken.discard(ws.name)
+                ws.name = new
+                taken.add(ws.name)
+            except Exception:
+                pass
     except Exception as exc:
-        print("Forge Studio: workspaces skipped:", exc)
+        print("Forge 3D Studio: workspaces skipped:", exc)
 
 
 # ------------------------------------------------------------ screen shape
@@ -306,13 +418,13 @@ def _close_area(screen, drop_type):
             bpy.ops.screen.area_close()
         return True
     except Exception as exc:
-        print("Forge Studio: area_close %s skipped: %s" % (drop_type, exc))
+        print("Forge 3D Studio: area_close %s skipped: %s" % (drop_type, exc))
         return False
 
 
 
 def _phone_layout():
-    """v13: real bottom bar without fullscreen maximize.
+    """شريط سفلي حقيقي without fullscreen maximize.
 
     area_split poll fails inside a maximized (fullscreen) area, so
     instead: convert the bottom DOPESHEET/TIMELINE area into the
@@ -341,10 +453,10 @@ def _phone_layout():
                     _set(space, "show_gizmo_tool", False)
                     overlay = getattr(space, "overlay", None)
                     _set(overlay, "show_overlays", False)
-                    print("Forge Studio v13: timeline -> bottom strip",
+                    print("Forge 3D Studio v14: timeline -> bottom strip",
                           area.width, area.height, flush=True)
                 except Exception as exc:
-                    print("Forge Studio v13: strip convert skipped:",
+                    print("Forge 3D Studio v14: strip convert skipped:",
                           exc, flush=True)
         # Join desktop columns into the main viewport, one at a time.
         for _ in range(4):
@@ -368,23 +480,23 @@ def _phone_layout():
                                    main.y + main.height // 2),
                         target_xy=(drop.x + drop.width // 2,
                                    drop.y + drop.height // 2))
-                print("Forge Studio v13: joined desktop area, areas:",
+                print("Forge 3D Studio v14: joined desktop area, areas:",
                       [(a.type, a.width, a.height)
                        for a in bpy.context.screen.areas], flush=True)
             except Exception as exc:
-                print("Forge Studio v13: area_join skipped:", exc,
+                print("Forge 3D Studio v14: area_join skipped:", exc,
                       flush=True)
                 break
         areas = bpy.context.screen.areas
         ok = len(areas) <= 2 and all(a.type == "VIEW_3D" for a in areas)
-        print("Forge Studio v13: phone layout ok:", ok,
+        print("Forge 3D Studio v14: phone layout ok:", ok,
               [(a.type, a.width, a.height) for a in areas], flush=True)
         if ok:
             _done["bottom_strip"] = True
             _done["maximized"] = True
         return ok
     except Exception as exc:
-        print("Forge Studio v13: phone layout skipped:", exc, flush=True)
+        print("Forge 3D Studio v14: phone layout skipped:", exc, flush=True)
         return False
 
 
@@ -425,12 +537,12 @@ def reshape_screen():
         elif area.type in ("PROPERTIES", "OUTLINER", "DOPESHEET_EDITOR",
                            "TIMELINE", "INFO"):
             _set(space, "show_region_header", False)
-    # v5: hide the global status bar (Memory/VRAM/version strip).
+    # إخفاء شريط الحالة العام (Memory/VRAM/version strip).
     _set(screen, "show_statusbar", False)
-    print("Forge Studio v13: areas before maximize:",
+    print("Forge 3D Studio v14: areas before maximize:",
           [(a.type, a.width, a.height) for a in screen.areas], flush=True)
-    # v5: maximize the 3D viewport with Blender's own fullscreen-area
-    # operator (Focus/Maximize). This HIDES Outliner/Properties/Timeline
+    # تكبير منفذ العرض ثلاثي الأبعاد بمشغّل ملء المنطقة الداخلي
+    # (Focus/Maximize). This HIDES Outliner/Properties/Timeline
     # without closing or deleting any area (closing crashed in v4).
     # Fully reversible from the big toolbar "قوائم" button.
     if not _done["maximized"] and _phone_layout():
@@ -444,11 +556,11 @@ def reshape_screen():
                                                area=view3d):
                     bpy.ops.screen.screen_full_area(use_hide_panels=False)
                 _done["maximized"] = True
-                print("Forge Studio v13: viewport maximized, areas now:",
+                print("Forge 3D Studio v14: viewport maximized, areas now:",
                       [a.type for a in bpy.context.screen.areas], flush=True)
                 _ensure_bottom_strip()
             except Exception as exc:
-                print("Forge Studio v13: maximize skipped:", exc, flush=True)
+                print("Forge 3D Studio v14: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -504,12 +616,12 @@ def starter_scene():
         bpy.context.view_layer.objects.active = cube
         cube.select_set(True)
     except Exception as exc:
-        print("Forge Studio: starter scene skipped:", exc)
+        print("Forge 3D Studio: starter scene skipped:", exc)
 
 
 # ---------------------------------------------------------------- operators
 class FORGE3D_OT_studio_search(Operator):
-    """بحث أدوات عربي (يفتح forge3d.tool_search إن وُجد)"""
+    """ابحث عن أي أداة بالعربية وافتحها بنقرة واحدة"""
     bl_idname = "forge3d.studio_search"
     bl_label = A("بحث أدوات")
     bl_options = {"REGISTER"}
@@ -565,7 +677,7 @@ class FORGE3D_OT_scenes_home(Operator):
 
 
 class FORGE3D_OT_home(Operator):
-    """شاشة بداية Forge Studio: مشاهد 16 وبحث وأشكال بأزرار ضخمة"""
+    """شاشة بداية Forge 3D Studio: مشاهد 16 وبحث وأشكال بأزرار ضخمة"""
     bl_idname = "forge3d.home"
     bl_label = A("شاشة البداية")
     bl_options = {"REGISTER"}
@@ -595,7 +707,7 @@ class FORGE3D_OT_home(Operator):
         # Heights trimmed after emulator test: at 2.3/2.0/2.1 the
         # nature category + OK fell below the phone screen fold.
         row = layout.row(align=True)
-        row.scale_y = 1.45
+        row.scale_y = 1.6
         _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
         _btn(row, "forge3d.scenes_home", "المشاهد", "SCENE_DATA")
         _btn(row, "wm.open_mainfile", "فتح مشروع", "FILE_FOLDER")
@@ -604,7 +716,7 @@ class FORGE3D_OT_home(Operator):
         # Section tabs (redraws the dialog with the chosen section).
         try:
             tabs = layout.row(align=True)
-            tabs.scale_y = 1.35
+            tabs.scale_y = 1.5
             tabs.prop(self, "section", expand=True)
         except Exception:
             pass
@@ -635,6 +747,8 @@ class FORGE3D_OT_home(Operator):
                 if _draw_classic_templates(layout, columns=3,
                                            scale_y=2.3) == 0:
                     _draw_shapes(layout, columns=3, scale_y=2.3)
+        layout.separator()
+        layout.label(text=A("Forge 3D Studio — واجهة عربية كاملة للهاتف"))
 
     def execute(self, context):
         return {"FINISHED"}
@@ -644,8 +758,8 @@ class FORGE3D_OT_mode(Operator):
     bl_idname = "forge3d.studio_mode"
     bl_label = A("وضع العمل")
     mode: bpy.props.EnumProperty(items=[
-        ("OBJECT", "مجسّم", ""), ("EDIT", "تحرير", ""),
-        ("SCULPT", "نحت", "")])
+        ("OBJECT", A("مجسّم"), ""), ("EDIT", A("تحرير"), ""),
+        ("SCULPT", A("نحت"), "")])
 
     def execute(self, context):
         try:
@@ -662,8 +776,8 @@ class FORGE3D_OT_animate_preset(Operator):
     bl_idname = "forge3d.animate_preset"
     bl_label = A("حركة جاهزة")
     kind: bpy.props.EnumProperty(items=[
-        ("SPIN", "دوران", ""), ("BOUNCE", "نطاط", ""),
-        ("FLOAT", "طفو", "")])
+        ("SPIN", A("دوران"), ""), ("BOUNCE", A("نطاط"), ""),
+        ("FLOAT", A("طفو"), "")])
 
     def execute(self, context):
         obj = context.active_object
@@ -692,7 +806,7 @@ class FORGE3D_OT_animate_preset(Operator):
             obj.location.z = base_z
             obj.rotation_euler.z = base_rot
             scene.frame_set(1)
-            print("Forge Studio v13: animation preset", self.kind,
+            print("Forge 3D Studio v14: animation preset", self.kind,
                   "on", obj.name, flush=True)
         except Exception as exc:
             self.report({"WARNING"}, str(exc))
@@ -701,7 +815,7 @@ class FORGE3D_OT_animate_preset(Operator):
 
 
 class FORGE3D_OT_toggle_desktop(Operator):
-    """إظهار/إخفاء قوائم سطح المكتب (Outliner/Properties/Timeline)"""
+    """إظهار قوائم سطح المكتب أو الرجوع لواجهة الهاتف"""
     bl_idname = "forge3d.toggle_desktop"
     bl_label = A("قوائم / رجوع")
     bl_options = {"REGISTER"}
@@ -736,14 +850,14 @@ class FORGE3D_OT_toggle_desktop(Operator):
 
 # ------------------------------------------------------------- big toolbar
 def _draw_big_toolbar(self, context):
-    # v7: 12 buttons (added «مشاهد» + «بحث», dropped تحرير/نسخ).
+    # الشريط العلوي: 12 زرًا (added «مشاهد» + «بحث», dropped تحرير/نسخ).
     # Short labels (بداية/أضف/حرّك/دوّر/كبّر) at full scale_x = 1.0:
     # emulator-verified readable with «حفظ» complete at the edge.
     # Every button is _btn-guarded; stage-D actions fall back to core
     # operators so the bar still works without the sibling scripts.
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 1.5
+    row.scale_y = 1.7
     row.scale_x = 1.0
     _btn(row, "forge3d.home", "بداية", "HOME")
     _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
@@ -768,7 +882,7 @@ def _draw_big_toolbar(self, context):
         row.operator("ed.undo", text="", icon="LOOP_BACK")
     except Exception:
         _btn(row, "ed.undo", "تراجع", "LOOP_BACK")
-    # v9: clearer way back — when desktop areas are shown the same
+    # زر رجوع أوضح — when desktop areas are shown the same
     # button reads «رجوع» (back to the phone layout), else «قوائم».
     try:
         desktop_shown = len(context.screen.areas) > 2
@@ -796,10 +910,10 @@ def _draw_bottom_bar(self, context):
     bottom strip area created by _ensure_bottom_strip()."""
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 1.25
+    row.scale_y = 1.6
     row.scale_x = 1.0
+    _btn(row, "forge3d.home", "بداية", "HOME")
     _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
-    _btn(row, "forge3d.studio_search", "بحث", "VIEWZOOM")
     props = _btn(row, "forge3d.model_action", "أضف", "ADD")
     if props is not None:
         _set_prop(props, "action", "ADD_CUBE")
@@ -842,8 +956,8 @@ def _draw_phone_bar(self, context):
 
 
 class FORGE3D_HT_phone_bar(Header):
-    """Replaces Blender's English tool header (Options/mode icons)
-    with the Arabic phone bars (top + bottom strip)."""
+    """يستبدل شريط الأدوات الإنجليزي الأصلي بالشريطين العربيين
+    (العلوي والسفلي) بأزرار لمس ضخمة."""
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOL_HEADER"
 
@@ -854,7 +968,7 @@ class FORGE3D_HT_phone_bar(Header):
 def _ensure_bottom_strip():
     """Split a short strip area under the maximized viewport.
 
-    Real Blender mechanism: screen.area_split on the maximized
+    الآلية الداخلية: screen.area_split على منفذ العرض المكبّر
     viewport; the strip is a VIEW_3D area whose only visible region
     is its tool-header, which draws the big bottom touch bar.
     Returns True when the strip exists afterwards.
@@ -868,11 +982,11 @@ def _ensure_bottom_strip():
         if strip is not None and len(screen.areas) == 2:
             return True
         if len(screen.areas) != 1 or not view3d_areas:
-            print("Forge Studio v13: bottom strip skipped, areas:",
+            print("Forge 3D Studio v14: bottom strip skipped, areas:",
                   [(a.type, a.height) for a in screen.areas], flush=True)
             return False
         main = view3d_areas[0]
-        print("Forge Studio v13: regions:",
+        print("Forge 3D Studio v14: regions:",
               [(r.type, r.width, r.height) for r in main.regions],
               flush=True)
         win = bpy.context.window
@@ -882,7 +996,7 @@ def _ensure_bottom_strip():
                                       factor=0.13)
         areas = [a for a in bpy.context.screen.areas
                  if a.type == "VIEW_3D"]
-        print("Forge Studio v13: after split:",
+        print("Forge 3D Studio v14: after split:",
               [(a.type, a.width, a.height, a.y)
                for a in bpy.context.screen.areas], flush=True)
         if len(areas) < 2:
@@ -903,7 +1017,7 @@ def _ensure_bottom_strip():
             space.shading.type = "SOLID"
             space.shading.light = "FLAT"
             space.shading.color_type = "SINGLE"
-            space.shading.single_color = (0.06, 0.06, 0.07)
+            space.shading.single_color = (0.055, 0.05, 0.04)
         except Exception:
             pass
         mspace = main.spaces.active
@@ -913,11 +1027,11 @@ def _ensure_bottom_strip():
             if region.type == "UI":
                 _set(region, "active_panel_category", "Forge")
         _done["bottom_strip"] = True
-        print("Forge Studio v13: bottom strip ready, strip height:",
+        print("Forge 3D Studio v14: bottom strip ready, strip height:",
               strip.height, flush=True)
         return True
     except Exception as exc:
-        print("Forge Studio v13: bottom strip skipped:", exc, flush=True)
+        print("Forge 3D Studio v14: bottom strip skipped:", exc, flush=True)
         return False
 
 
@@ -926,7 +1040,7 @@ _strip_tries = {"n": 0}
 
 
 def _bottom_strip_retry():
-    """v13: reshape runs while areas are still 4 (maximize placeholders),
+    """إعادة التشكيل تعمل while areas are still 4 (maximize placeholders),
     so the strip split is retried until the single maximized VIEW_3D
     settles; then area_split creates the real bottom touch bar."""
     _strip_tries["n"] += 1
@@ -950,79 +1064,181 @@ def _bottom_strip_retry():
                 space.shading.type = "SOLID"
                 space.shading.light = "FLAT"
                 space.shading.color_type = "SINGLE"
-                space.shading.single_color = (0.05, 0.05, 0.06)
-                print("Forge Studio v13: strip reconfigured",
+                space.shading.single_color = (0.055, 0.05, 0.04)
+                print("Forge 3D Studio v14: strip reconfigured",
                       strip.width, strip.height, flush=True)
             except Exception as exc:
-                print("Forge Studio v13: strip reconfig skipped:",
+                print("Forge 3D Studio v14: strip reconfig skipped:",
                       exc, flush=True)
-            print("Forge Studio v13: bottom strip ready on try",
+            print("Forge 3D Studio v14: bottom strip ready on try",
                   _strip_tries["n"], flush=True)
             return None
     except Exception as exc:
-        print("Forge Studio v13: strip retry skipped:", exc, flush=True)
+        print("Forge 3D Studio v14: strip retry skipped:", exc, flush=True)
     if _strip_tries["n"] < 8:
         return 2.0
     return None
 
 
-def _hide_desktop_panels():
-    """Unregister core N-panel categories Item/Tool/View/Animation.
+# ------------------------------------------- v14 desktop-tab guard (Item)
+# Diagnosis: Item/Animation/Tool/View tabs come from add-ons that
+# register AFTER this script (e.g. VIEW3D_PT_active_spline and
+# VIEW3D_PT_context_properties, both category "Item"), so a one-shot
+# unregister at register() time misses them and the Item tab returns.
+# Fix: a repeating timer sweeps again and again until the tabs stay
+# gone, then slows down; it also re-arms on every file load.
+_DESKTOP_CATEGORIES = frozenset(("Item", "Tool", "View", "Animation"))
+# Late-registered panels removed by name even if a build files them
+# under another category.
+_LATE_DESKTOP_PANELS = frozenset((
+    "VIEW3D_PT_active_spline",
+    "VIEW3D_PT_context_properties",
+))
+_hidden_panel_ids = set()   # classes already unregistered by us
+_panel_guard = {"tries": 0, "clean": 0}
 
-    Only VIEW_3D UI-region panels in those English categories are
-    removed (children first); every Forge panel stays. Guarded per
-    class so one failure never blocks startup. Desktop areas can
-    still be shown with «قوائم»; these tabs return on next launch
-    only if this step is removed.
+
+def _is_forge_panel(cls):
+    """True for our own panels: the guard must never remove them."""
+    try:
+        name = cls.__name__
+        module = getattr(cls, "__module__", "") or ""
+        category = getattr(cls, "bl_category", "") or ""
+        idname = getattr(cls, "bl_idname", "") or ""
+        return (name.startswith("FORGE3D_")
+                or "forge" in module.lower()
+                or category == "Forge"
+                or idname.startswith("forge3d."))
+    except Exception:
+        return True   # unknown -> keep it, never break the UI
+
+
+def _is_registered(cls):
+    """True only if the class is really registered right now.
+
+    Unregistered Python subclasses linger in Panel.__subclasses__(),
+    so without this check every sweep would retry dead classes.
     """
-    targets = []
-    seen = set()
-    stack = list(Panel.__subclasses__())
+    try:
+        return getattr(bpy.types, cls.__name__, None) is cls
+    except Exception:
+        return False
+
+
+def _all_panel_classes():
+    seen, stack, out = set(), list(Panel.__subclasses__()), []
     while stack:
         cls = stack.pop()
         if id(cls) in seen:
             continue
         seen.add(id(cls))
-        stack.extend(cls.__subclasses__())
+        out.append(cls)
         try:
-            if (getattr(cls, "bl_space_type", "") == "VIEW_3D"
-                    and getattr(cls, "bl_region_type", "") == "UI"
-                    and getattr(cls, "bl_category", "")
-                    in ("Item", "Tool", "View", "Animation")):
-                targets.append(cls)
+            stack.extend(cls.__subclasses__())
         except Exception:
             pass
-    targets.sort(key=lambda c: 0 if getattr(c, "bl_parent_id", "")
-                 else 1)
+    return out
+
+
+def _hide_desktop_panels():
+    """Unregister desktop N-panel tabs Item/Tool/View/Animation.
+
+    Safe by construction: Forge panels are skipped, only classes
+    that are actually registered are unregistered (children first),
+    each failure is isolated, and already-removed classes are not
+    retried unless an add-on registers them again. Returns how many
+    panels this sweep removed.
+    """
+    targets = []
+    for cls in _all_panel_classes():
+        try:
+            if id(cls) in _hidden_panel_ids and not _is_registered(cls):
+                continue
+            if _is_forge_panel(cls):
+                continue
+            if (getattr(cls, "bl_space_type", "") != "VIEW_3D"
+                    or getattr(cls, "bl_region_type", "") != "UI"):
+                continue
+            if (getattr(cls, "bl_category", "") in _DESKTOP_CATEGORIES
+                    or cls.__name__ in _LATE_DESKTOP_PANELS):
+                if _is_registered(cls):
+                    targets.append(cls)
+        except Exception:
+            continue
+    # Children (with a parent panel) first, so parents unregister clean.
+    targets.sort(key=lambda c: 0 if getattr(c, "bl_parent_id", "") else 1)
     removed = []
     for cls in targets:
         try:
             bpy.utils.unregister_class(cls)
+            _hidden_panel_ids.add(id(cls))
             removed.append(cls.__name__)
         except Exception:
             pass
-    print("Forge Studio v13: desktop N-panel tabs hidden, removed",
-          len(removed), "panels:", removed, flush=True)
+    if removed:
+        print("Forge 3D Studio v14: desktop tabs hidden, removed",
+              len(removed), "panels:", removed, flush=True)
+        _activate_forge_category()
+    return len(removed)
+
+
+def _activate_forge_category():
+    """Point every viewport sidebar at the Forge tab."""
     try:
-        cats = sorted({getattr(c, "bl_category", "?") for c in targets})
-        print("Forge Studio v13: removed categories:", cats, flush=True)
-        remain = {}
-        stack = list(Panel.__subclasses__())
-        seen2 = set()
-        while stack:
-            c = stack.pop()
-            if id(c) in seen2:
+        screen = bpy.context.screen
+        if screen is None:
+            return
+        for area in screen.areas:
+            if area.type != "VIEW_3D":
                 continue
-            seen2.add(id(c)); stack.extend(c.__subclasses__())
-            if (getattr(c, "bl_space_type", "") == "VIEW_3D"
-                    and getattr(c, "bl_region_type", "") == "UI"):
-                remain.setdefault(getattr(c, "bl_category", "?"),
-                                  []).append(c.__name__)
-        print("Forge Studio v13: remaining UI categories:",
-              {k: v[:6] for k, v in sorted(remain.items())}, flush=True)
+            for region in area.regions:
+                if region.type == "UI":
+                    _set(region, "active_panel_category", "Forge")
     except Exception:
         pass
-    return len(removed)
+
+
+def _panel_guard_tick():
+    """Repeating sweep for late-registered desktop panels.
+
+    Fast (every 2s) while add-ons are still registering, then a slow
+    15s watch for a few minutes in case an add-on is enabled later;
+    stops after that so it never costs anything during modelling.
+    Returning a float reschedules the timer; None stops it.
+    """
+    _panel_guard["tries"] += 1
+    try:
+        removed = _hide_desktop_panels()
+    except Exception as exc:
+        print("Forge 3D Studio v14: panel guard skipped:", exc,
+              flush=True)
+        removed = 0
+    if removed:
+        _panel_guard["clean"] = 0
+    else:
+        _panel_guard["clean"] += 1
+    tries = _panel_guard["tries"]
+    if tries < 30:            # first ~60s: catch late registration
+        return 2.0
+    if tries < 50:            # then slow watch (~5 more minutes)
+        return 15.0
+    print("Forge 3D Studio v14: panel guard done after", tries,
+          "sweeps, clean streak", _panel_guard["clean"], flush=True)
+    return None
+
+
+def _arm_panel_guard(reset=True):
+    """Start (or restart) the repeating desktop-tab guard timer."""
+    if reset:
+        _panel_guard["tries"] = 0
+        _panel_guard["clean"] = 0
+    try:
+        if not bpy.app.timers.is_registered(_panel_guard_tick):
+            bpy.app.timers.register(_panel_guard_tick,
+                                    first_interval=0.5, persistent=True)
+    except Exception as exc:
+        print("Forge 3D Studio v14: panel guard arm skipped:", exc,
+              flush=True)
 
 
 # ------------------------------------------------------------------ panels
@@ -1039,19 +1255,19 @@ class FORGE3D_PT_studio_create(_StudioPanel):
     def draw(self, context):
         layout = self.layout
         col = layout.column(align=True)
-        col.scale_y = 2.3
+        col.scale_y = 2.5
         col.operator("forge3d.home", text=A("شاشة البداية والقوالب"),
                      icon="HOME")
         # v7: scenes library + Arabic tool search, one tap from here.
         row = layout.row(align=True)
-        row.scale_y = 2.3
+        row.scale_y = 2.5
         _btn(row, "forge3d.scenes_home", "مشاهد جاهزة", "SCENE_DATA")
         _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
         # Guarded helpers: shapes fall back to core primitives and
         # classic templates simply vanish if stage-D is absent.
-        _draw_shapes(layout, columns=2, scale_y=2.2)
+        _draw_shapes(layout, columns=2, scale_y=2.4)
         layout.label(text=A("قوالب مشاهد"), icon="SCENE_DATA")
-        if _draw_classic_templates(layout, columns=2, scale_y=2.2) == 0:
+        if _draw_classic_templates(layout, columns=2, scale_y=2.4) == 0:
             layout.label(text=A("المشاهد الجاهزة من زر مشاهد بالأعلى"),
                          icon="INFO")
 
@@ -1064,7 +1280,7 @@ class FORGE3D_PT_studio_edit(_StudioPanel):
     def draw(self, context):
         layout = self.layout
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.2
+        grid.scale_y = 2.4
         grid.operator("forge3d.studio_mode", text=A("مجسّم"),
                       icon="OBJECT_DATAMODE").mode = "OBJECT"
         grid.operator("forge3d.studio_mode", text=A("تحرير"),
@@ -1075,7 +1291,7 @@ class FORGE3D_PT_studio_edit(_StudioPanel):
                       icon="FULLSCREEN_ENTER").action = "FRAME_ALL"
         layout.label(text=A("أدوات نحت لمسية"), icon="BRUSH_DATA")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for kind, label in (("DRAW", "رسم"), ("CLAY", "طين"),
                             ("SMOOTH", "تنعيم"), ("GRAB", "سحب"),
                             ("PINCH", "ضغط"), ("CREASE", "تجعيد"),
@@ -1083,7 +1299,7 @@ class FORGE3D_PT_studio_edit(_StudioPanel):
             grid.operator("forge3d.sculpt_tool", text=A(label)).kind = kind
         layout.label(text=A("نمذجة مبسطة"), icon="MODIFIER")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for action, label in (("SUBDIVIDE", "تقسيم"), ("MIRROR", "مرآة"),
                               ("ARRAY", "تكرار"), ("SOLIDIFY", "سماكة"),
                               ("BEVEL", "حواف ناعمة"), ("SMOOTH", "تنعيم")):
@@ -1099,7 +1315,7 @@ class FORGE3D_PT_studio_look(_StudioPanel):
         layout = self.layout
         layout.label(text=A("خامة بنقرة"), icon="MATERIAL")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for kind, label in (("GOLD", "ذهبي"), ("CHROME", "كروم"),
                             ("MARBLE", "رخام"), ("WOOD", "خشب"),
                             ("GLASS", "زجاج"), ("NEON", "نيون"),
@@ -1107,7 +1323,7 @@ class FORGE3D_PT_studio_look(_StudioPanel):
             grid.operator("forge3d.material", text=A(label)).kind = kind
         layout.label(text=A("إضاءة جاهزة"), icon="LIGHT_SUN")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for kind, label in (("THREE_POINT", "استوديو"), ("SUNSET", "غروب"),
                             ("SOFTBOX", "سوفت بوكس"), ("NEON", "نيون ليلي")):
             grid.operator("forge3d.lighting", text=A(label)).kind = kind
@@ -1126,7 +1342,7 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
     def draw(self, context):
         layout = self.layout
         col = layout.column(align=True)
-        col.scale_y = 2.3
+        col.scale_y = 2.5
         col.operator("forge3d.shortcut", text=A("حفظ المشروع"),
                      icon="FILE_TICK").action = "SAVE"
         col.operator("wm.open_mainfile", text=A("فتح مشروع"),
@@ -1135,9 +1351,9 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
                      icon="RENDER_STILL")
         layout.label(text=A("تصدير بنقرة"), icon="EXPORT")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for fmt, label in (("GLB", "GLB"), ("OBJ", "OBJ"),
-                           ("BLEND", ".blend")):
+                           ("BLEND", "مشروع")):
             try:
                 grid.operator("forge3d.export_one_tap",
                               text=A(label)).kind = fmt
@@ -1147,7 +1363,7 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
         col.scale_y = 2.0
         layout.label(text=A("حركات جاهزة"), icon="PLAY")
         grid = layout.grid_flow(row_major=True, columns=3, align=True)
-        grid.scale_y = 2.0
+        grid.scale_y = 2.2
         for kind, label in (("SPIN", "دوران"), ("BOUNCE", "نطاط"),
                             ("FLOAT", "طفو")):
             try:
@@ -1179,20 +1395,20 @@ def _mark_phone_setup_done():
         except Exception:
             pass
         data["first_run_done"] = True
-        data["ui_scale"] = 1.45
+        data["ui_scale"] = 1.5
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2, sort_keys=True)
     except Exception as exc:
-        print("Forge Studio: phone config mark skipped:", exc)
+        print("Forge 3D Studio: phone config mark skipped:", exc)
 
 
 def _deferred():
     _mark_phone_setup_done()
     try:
-        print("Forge Studio step: apply_big_ui()", flush=True)
+        print("Forge 3D Studio step: apply_big_ui()", flush=True)
         apply_big_ui()
     except Exception as exc:
-        print("Forge Studio: big UI skipped:", exc)
+        print("Forge 3D Studio: big UI skipped:", exc)
     # Close splash / Quick Setup if it is up, then save prefs so the
     # desktop quick-setup never returns on this device.
     for op in ("splash_close",):
@@ -1201,23 +1417,24 @@ def _deferred():
         except Exception:
             pass
     try:
-        _hide_desktop_panels()  # v13: catch Item panels registered late
+        _hide_desktop_panels()
+        _arm_panel_guard()  # v14: keep sweeping for late Item panels
     except Exception as exc:
-        print("Forge Studio v13: late panel hide skipped:", exc)
+        print("Forge 3D Studio v14: late panel hide skipped:", exc)
     try:
-        print("Forge Studio step: tidy_workspaces()", flush=True)
+        print("Forge 3D Studio step: tidy_workspaces()", flush=True)
         tidy_workspaces()
-        print("Forge Studio step: reshape_screen()", flush=True)
+        print("Forge 3D Studio step: reshape_screen()", flush=True)
         reshape_screen()
-        print("Forge Studio step: starter_scene()", flush=True)
+        print("Forge 3D Studio step: starter_scene()", flush=True)
         starter_scene()
         _done["reshaped"] = True
     except Exception as exc:
-        print("Forge Studio: reshape skipped:", exc)
+        print("Forge 3D Studio: reshape skipped:", exc)
     try:
         bpy.ops.wm.save_userpref()
     except Exception as exc:
-        print("Forge Studio: save_userpref skipped:", exc)
+        print("Forge 3D Studio: save_userpref skipped:", exc)
     if not bpy.app.timers.is_registered(_bottom_strip_retry):
         bpy.app.timers.register(_bottom_strip_retry, first_interval=1.0,
                                 persistent=True)
@@ -1226,7 +1443,7 @@ def _deferred():
                                 persistent=True)
     if not _done["home_shown"] and os.environ.get("FORGE3D_NO_HOME") != "1":
         _done["home_shown"] = True
-        # v5 test fix: invoking the dialog in the same tick as
+        # إصلاح اختبار: invoking the dialog in the same tick as
         # screen_full_area() left it invisible on the emulator (timer
         # context area is the EMPTY placeholder). Show it from a later
         # timer with an explicit VIEW_3D override.
@@ -1250,15 +1467,16 @@ def _activate_forge_tab():
                 if region.type == "UI":
                     try:
                         region.active_panel_category = "Forge"
-                        print("Forge Studio v13: Forge tab active",
+                        print("Forge 3D Studio v14: Forge tab active",
                               flush=True)
                     except Exception as exc:
-                        print("Forge Studio v13: tab activate skipped:",
+                        print("Forge 3D Studio v14: tab activate skipped:",
                               exc, flush=True)
     except Exception as exc:
-        print("Forge Studio v13: tab timer skipped:", exc, flush=True)
-    # Retry a few times: the region is rebuilt after screen_full_area.
-    if _forge_tab_tries["n"] < 4:
+        print("Forge 3D Studio v14: tab timer skipped:", exc, flush=True)
+    # Retry: the region is rebuilt after screen_full_area and after
+    # late desktop panels are unregistered by the guard.
+    if _forge_tab_tries["n"] < 8:
         return 2.0
     return None
 
@@ -1267,7 +1485,7 @@ def _show_home():
     try:
         screen = bpy.context.screen
         view3d = _main_view3d(screen)
-        print("Forge Studio step: home (deferred), areas:",
+        print("Forge 3D Studio step: home (deferred), areas:",
               [a.type for a in screen.areas], flush=True)
         if view3d is not None:
             with bpy.context.temp_override(window=bpy.context.window,
@@ -1275,9 +1493,9 @@ def _show_home():
                 bpy.ops.forge3d.home("INVOKE_DEFAULT")
         else:
             bpy.ops.forge3d.home("INVOKE_DEFAULT")
-        print("Forge Studio: home dialog invoked", flush=True)
+        print("Forge 3D Studio: home dialog invoked", flush=True)
     except Exception as exc:
-        print("Forge Studio: home skipped:", exc, flush=True)
+        print("Forge 3D Studio: home skipped:", exc, flush=True)
     return None
 
 
@@ -1286,6 +1504,7 @@ def _on_load(_filepath):
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
+    _arm_panel_guard()  # add-ons may re-register Item tabs per file
 
 
 def register():
@@ -1293,26 +1512,27 @@ def register():
         try:
             bpy.utils.register_class(cls)
         except Exception as exc:
-            print("Forge Studio: cannot register %s: %s"
+            print("Forge 3D Studio: cannot register %s: %s"
                   % (cls.__name__, exc))
-    # v9: replace Blender's English tool header (Options + tiny mode
+    # استبدال شريط الأدوات الإنجليزي الأصلي (خيارات + أيقونات وضع صغيرة
     # icons) with our Arabic phone bar; fall back to appending.
     try:
         bpy.utils.unregister_class(bpy.types.VIEW3D_HT_tool_header)
         bpy.utils.register_class(FORGE3D_HT_phone_bar)
-        print("Forge Studio v13: English tool header replaced",
+        print("Forge 3D Studio v14: English tool header replaced",
               flush=True)
     except Exception as exc:
-        print("Forge Studio v13: header replace skipped:", exc,
+        print("Forge 3D Studio v14: header replace skipped:", exc,
               flush=True)
         try:
             bpy.types.VIEW3D_HT_tool_header.append(_draw_phone_bar)
         except Exception as exc2:
-            print("Forge Studio: toolbar skipped:", exc2)
+            print("Forge 3D Studio: toolbar skipped:", exc2)
     try:
         _hide_desktop_panels()
+        _arm_panel_guard()
     except Exception as exc:
-        print("Forge Studio v13: hide desktop panels skipped:", exc,
+        print("Forge 3D Studio v14: hide desktop panels skipped:", exc,
               flush=True)
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
@@ -1320,13 +1540,18 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D Studio v13: Arabic panels, bottom touch bar, "
-          "desktop tabs hidden")
+    print("Forge 3D Studio v14: واجهة عربية كاملة، شريطان لمسيان، "
+          "تبويبات سطح المكتب مخفية بحارس متكرر")
 
 
 def unregister():
     if _on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load)
+    try:
+        if bpy.app.timers.is_registered(_panel_guard_tick):
+            bpy.app.timers.unregister(_panel_guard_tick)
+    except Exception:
+        pass
     try:
         bpy.types.VIEW3D_HT_tool_header.remove(_draw_phone_bar)
     except Exception:
