@@ -61,6 +61,10 @@ jobs:
           export ANDROID_HOME="$HOME/android-sdk"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export ANDROID_NDK_VERSION="30.0.14904198"
+          # Runner image presets ANDROID_NDK_ROOT to its bundled NDK, which the
+          # free-disk step deleted; point env.sh at the NDK installed above.
+          export ANDROID_NDK_ROOT="$HOME/android-sdk/ndk/30.0.14904198"
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
           python3 build_files/android/build.py lite --turnip
           find ../blender_build_android -name "*.apk" -exec ls -lh {} \;
       - name: Verify APK contents (SDLActivity, Turnip, forgeenv) and stage artifact
