@@ -1,5 +1,5 @@
-# Forge 3D v23 — libraries: procedural textures/materials, ready
-# models (239), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
+# Forge 3D v24 — libraries: procedural textures/materials, ready
+# models (275), device import (glTF/GLB/OBJ/FBX/STL/PLY) and Sketchfab
 # search + download with the user's own account token (session-only,
 # never stored in code), respecting licenses and attribution.
 # Part of Forge 3D Studio (GPL; see PROGRESS-AR.md).
@@ -75,7 +75,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — المكتبات",
     "author": "Forge 3D",
-    "version": (23, 0, 0),
+    "version": (24, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("مكتبات خامات ومواد وموديلات جاهزة واستيراد من الجهاز "
@@ -133,7 +133,7 @@ TEXTURES = [
     ("SANDSTONE", "حجر رملي", "noise", (0.86, 0.74, 0.54), (0.72, 0.58, 0.40), 9.0, 0.92, 0.0),
     ("BASALT", "بازلت بركاني", "voronoi", (0.20, 0.20, 0.22), (0.34, 0.33, 0.36), 7.0, 0.85, 0.0),
     ("SLATE", "أردواز طبقي", "wave", (0.32, 0.36, 0.42), (0.48, 0.52, 0.58), 6.0, 0.7, 0.0),
-    ("TRAVERTINE", "ترافرتين", "wave", (0.90, 0.84, 0.72), (0.78, 0.70, 0.56), 8.0, 0.55, 0.0),
+    ("TRAVERTINE", "ترافرتين", "wave", (0.90, 0.84, 0.96), (0.78, 0.70, 0.56), 8.0, 0.55, 0.0),
     ("OAK_WOOD", "خشب بلوط", "wave", (0.72, 0.54, 0.34), (0.52, 0.36, 0.20), 5.0, 0.72, 0.0),
     ("WALNUT", "خشب جوز داكن", "wave", (0.42, 0.30, 0.20), (0.28, 0.19, 0.12), 5.0, 0.65, 0.0),
     ("PINE_WOOD", "خشب صنوبر فاتح", "wave", (0.88, 0.72, 0.48), (0.72, 0.54, 0.32), 6.0, 0.78, 0.0),
@@ -142,7 +142,7 @@ TEXTURES = [
     ("CONCRETE", "خرسانة ناعمة", "noise", (0.68, 0.68, 0.70), (0.54, 0.54, 0.56), 7.0, 0.9, 0.0),
     ("CONCRETE_RAW", "خرسانة خام", "noise", (0.58, 0.57, 0.55), (0.40, 0.39, 0.38), 4.0, 1.0, 0.0),
     ("BRICK_RED", "طوب أحمر", "brick", (0.68, 0.34, 0.26), (0.55, 0.26, 0.20), 4.0, 0.92, 0.0),
-    ("BRICK_WHITE", "طوب أبيض", "brick", (0.92, 0.90, 0.86), (0.80, 0.78, 0.72), 4.0, 0.88, 0.0),
+    ("BRICK_WHITE", "طوب أبيض", "brick", (0.92, 0.90, 0.86), (0.80, 0.78, 0.96), 4.0, 0.88, 0.0),
     ("STONE_WALL", "جدار حجر", "brick", (0.62, 0.58, 0.52), (0.46, 0.42, 0.38), 3.0, 0.95, 0.0),
     ("ZELIGE", "زليج فيروزي", "checker", (0.16, 0.62, 0.66), (0.10, 0.42, 0.52), 8.0, 0.22, 0.0),
     ("MOSAIC_GOLD", "فسيفساء ذهبية", "checker", (0.82, 0.68, 0.40), (0.62, 0.48, 0.24), 12.0, 0.3, 0.7),
@@ -168,7 +168,7 @@ TEXTURES = [
     ("BARK", "لحاء شجر", "wave", (0.40, 0.30, 0.20), (0.26, 0.19, 0.12), 9.0, 1.0, 0.0),
     ("ICE", "جليد أزرق", "voronoi", (0.78, 0.90, 0.98), (0.52, 0.74, 0.92), 6.0, 0.12, 0.0),
     ("LAVA", "حمم بركانية", "voronoi", (0.16, 0.12, 0.12), (1.0, 0.42, 0.12), 5.0, 0.8, 0.0),
-    ("GALAXY", "مجرة نجوم", "noise", (0.08, 0.10, 0.26), (0.42, 0.30, 0.72), 3.0, 0.5, 0.0),
+    ("GALAXY", "مجرة نجوم", "noise", (0.08, 0.10, 0.26), (0.42, 0.30, 0.96), 3.0, 0.5, 0.0),
     ("NEON_GRID", "شبكة نيون", "checker", (0.06, 0.06, 0.14), (0.20, 0.85, 0.95), 10.0, 0.4, 0.0),
     ("PAPER", "ورق قديم", "noise", (0.92, 0.86, 0.70), (0.80, 0.72, 0.54), 6.0, 0.95, 0.0),
     ("PAPYRUS", "بردي مصري", "wave", (0.88, 0.78, 0.54), (0.74, 0.62, 0.38), 12.0, 0.92, 0.0),
@@ -185,12 +185,12 @@ TEXTURES = [
     ("BOUCLE", "بوكليه كريمي", "noise", (0.95, 0.91, 0.83), (0.84, 0.79, 0.7), 28.0, 0.99, 0.0),
     ("VELVET_NAVY", "مخمل كحلي", "noise", (0.14, 0.2, 0.45), (0.08, 0.13, 0.32), 20.0, 0.98, 0.0),
     ("SATIN_ROSE", "ساتان وردي", "wave", (0.97, 0.74, 0.8), (0.86, 0.58, 0.66), 7.0, 0.36, 0.1),
-    ("AQUA_GEM_TEX", "جوهرة مائية", "voronoi", (0.3, 0.85, 0.88), (0.12, 0.55, 0.72), 8.0, 0.16, 0.1),
-    ("FLUORITE_TEX", "فلوريت", "voronoi", (0.55, 0.85, 0.72), (0.55, 0.45, 0.88), 7.0, 0.2, 0.05),
+    ("AQUA_GEM_TEX", "جوهرة مائية", "voronoi", (0.3, 0.85, 0.88), (0.12, 0.55, 0.96), 8.0, 0.16, 0.1),
+    ("FLUORITE_TEX", "فلوريت", "voronoi", (0.55, 0.85, 0.96), (0.55, 0.45, 0.88), 7.0, 0.2, 0.05),
     ("SODALITE_TEX", "سوداليت", "noise", (0.18, 0.3, 0.68), (0.1, 0.18, 0.45), 9.0, 0.28, 0.0),
     ("CERAMIC_SAGE", "سيراميك أخضر هادئ", "checker", (0.66, 0.78, 0.66), (0.9, 0.93, 0.88), 7.0, 0.22, 0.0),
     ("CERAMIC_TERRA", "سيراميك طيني", "brick", (0.84, 0.54, 0.4), (0.68, 0.42, 0.3), 5.0, 0.34, 0.0),
-    ("STEEL_BLUE", "فولاذ أزرق", "wave", (0.42, 0.54, 0.72), (0.28, 0.4, 0.58), 26.0, 0.34, 1.0),
+    ("STEEL_BLUE", "فولاذ أزرق", "wave", (0.42, 0.54, 0.96), (0.28, 0.4, 0.58), 26.0, 0.34, 1.0),
     ("IRON_BLACK", "حديد أسود", "noise", (0.14, 0.14, 0.16), (0.24, 0.24, 0.27), 14.0, 0.46, 0.85),
     ("PEARL_GOLD_TEX", "لؤلؤ ذهبي", "wave", (0.97, 0.91, 0.76), (0.9, 0.78, 0.52), 4.0, 0.18, 0.35),
     ("MOTHER_PEARL", "صدف لؤلؤي", "wave", (0.95, 0.93, 0.91), (0.84, 0.88, 0.94), 5.0, 0.16, 0.3),
@@ -200,6 +200,31 @@ TEXTURES = [
     ("SNOW_TEX", "ثلج ناعم", "noise", (0.97, 0.98, 1.0), (0.82, 0.88, 0.96), 10.0, 0.65, 0.0),
     ("OCEAN_TEX", "موج محيط", "wave", (0.12, 0.45, 0.78), (0.45, 0.85, 0.92), 4.0, 0.18, 0.0),
     ("DESERT_TEX", "كثبان ذهبية", "wave", (0.93, 0.79, 0.55), (0.8, 0.64, 0.42), 5.0, 0.96, 0.0),
+    # v24 procedural textures (+24 = 96)
+    ("AMBER_TEX", "كهرمان ذهبي", "voronoi", (0.97, 0.72, 0.32), (0.82, 0.48, 0.16), 7.0, 0.2, 0.1),
+    ("JADE_TEX", "يشم أخضر", "wave", (0.2, 0.66, 0.48), (0.1, 0.42, 0.32), 5.0, 0.24, 0.05),
+    ("QUARTZ_ROSE_TEX", "كوارتز وردي", "voronoi", (0.98, 0.84, 0.86), (0.9, 0.66, 0.96), 8.0, 0.18, 0.05),
+    ("ONYX_TEX", "عقيق أسود", "wave", (0.12, 0.12, 0.16), (0.3, 0.3, 0.38), 4.0, 0.16, 0.2),
+    ("TURQUOISE_TEX", "فيروز حجري", "voronoi", (0.36, 0.88, 0.82), (0.16, 0.62, 0.66), 9.0, 0.3, 0.0),
+    ("MARBLE_BLUE_TEX", "رخام أزرق", "wave", (0.62, 0.76, 0.95), (0.38, 0.52, 0.82), 4.0, 0.22, 0.0),
+    ("WALNUT_TEX", "جوز داكن", "wave", (0.46, 0.3, 0.19), (0.3, 0.18, 0.11), 5.0, 0.6, 0.0),
+    ("VELVET_EMERALD_TEX", "مخمل زمردي", "noise", (0.16, 0.52, 0.39), (0.08, 0.34, 0.26), 20.0, 0.98, 0.0),
+    ("SATIN_SKY_TEX", "ساتان سماوي", "wave", (0.7, 0.88, 0.99), (0.48, 0.72, 0.94), 7.0, 0.36, 0.1),
+    ("DENIM_LIGHT_TEX", "جينز فاتح", "checker", (0.52, 0.68, 0.92), (0.36, 0.52, 0.82), 24.0, 0.96, 0.0),
+    ("BRONZE_ROSE_TEX", "برونز وردي", "noise", (0.9, 0.63, 0.49), (0.72, 0.46, 0.36), 14.0, 0.3, 1.0),
+    ("MINT_METAL_TEX", "معدن نعناعي", "wave", (0.6, 0.95, 0.8), (0.38, 0.78, 0.62), 18.0, 0.28, 1.0),
+    ("GLASS_LILAC_TEX", "زجاج ليلكي", "voronoi", (0.86, 0.76, 0.99), (0.66, 0.54, 0.92), 8.0, 0.1, 0.05),
+    ("NEON_LILAC_TEX", "نيون ليلكي", "checker", (0.86, 0.66, 1.0), (0.3, 0.18, 0.62), 10.0, 0.42, 0.0),
+    ("NEON_AMBER_TEX", "نيون كهرماني", "checker", (1.0, 0.76, 0.34), (0.62, 0.34, 0.08), 10.0, 0.42, 0.0),
+    ("CERAMIC_SKY_TEX", "سيراميك سماوي", "checker", (0.7, 0.88, 0.99), (0.94, 0.97, 1.0), 7.0, 0.22, 0.0),
+    ("LAGOON_TEX", "بحيرة مرجانية", "wave", (0.36, 0.84, 0.9), (0.98, 0.6, 0.52), 5.0, 0.2, 0.0),
+    ("AUTUMN_TEX", "غابة خريفية", "noise", (0.9, 0.6, 0.3), (0.96, 0.78, 0.4), 18.0, 0.92, 0.0),
+    ("STARRY_TEX", "صحراء نجوم", "noise", (0.14, 0.18, 0.42), (0.95, 0.82, 0.55), 16.0, 0.7, 0.0),
+    ("CORAL_TEX", "شعاب مرجانية", "voronoi", (0.99, 0.62, 0.54), (0.92, 0.4, 0.42), 11.0, 0.55, 0.0),
+    ("MIST_TEX", "ضباب جبلي", "wave", (0.78, 0.85, 0.93), (0.52, 0.62, 0.76), 3.0, 0.85, 0.0),
+    ("SUNSET_TEX", "غروب شاطئ", "wave", (0.99, 0.68, 0.44), (0.92, 0.42, 0.42), 4.0, 0.55, 0.0),
+    ("BUTTERFLY_TEX", "أجنحة فراشة", "voronoi", (0.9, 0.62, 0.95), (0.55, 0.45, 0.95), 9.0, 0.45, 0.15),
+    ("GLOBE_TEX", "كرة أرضية", "noise", (0.38, 0.68, 0.95), (0.45, 0.85, 0.55), 6.0, 0.4, 0.0),
 ]
 
 
@@ -244,7 +269,8 @@ def _texture_material(entry):
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
-    if key in ("LAVA", "NEON_GRID", "GALAXY", "AURORA_TEX", "VOLCANO_TEX"):
+    if key in ("LAVA", "NEON_GRID", "GALAXY", "AURORA_TEX", "VOLCANO_TEX",
+               "NEON_LILAC_TEX", "NEON_AMBER_TEX", "STARRY_TEX"):
         ekey = ("Emission Color" if "Emission Color" in bsdf.inputs
                 else "Emission")
         if ekey in bsdf.inputs:
@@ -275,7 +301,7 @@ def apply_texture(key):
 
 
 # ------------------------------------------------------------- models
-# Ready-model catalog mirrors forge3d_scenes (239). The full Arabic
+# Ready-model catalog mirrors forge3d_scenes (275). The full Arabic
 # names live in the scenes script; here keys + a compact Arabic index
 # for the newest models, the rest display by key.
 _MODEL_AR = {
@@ -337,6 +363,42 @@ _MODEL_AR = {
     "FJORD": "مضيق فيورد",
     "FLOWER_MEADOW": "مرج زهور",
     "REDWOOD_FOREST": "غابة سيكويا",
+    "FISH_ROOM": "غرفة أحواض سمك",
+    "DANCE_STUDIO": "استوديو رقص",
+    "RECORDING_STUDIO": "استوديو تسجيل",
+    "STORAGE_CELLAR": "قبو تخزين",
+    "ATTIC_ROOM": "غرفة علّية",
+    "STATUE_LIBERTY": "تمثال الحرية",
+    "GOLDEN_GATE": "جسر البوابة الذهبية",
+    "MOUNT_RUSHMORE": "جبل راشمور",
+    "STONEHENGE": "ستونهنج",
+    "PARTHENON": "البارثينون",
+    "SAINT_BASIL": "كاتدرائية باسيل",
+    "VOLLEYBALL_COURT": "ملعب كرة طائرة",
+    "MINI_GOLF": "جولف مصغر",
+    "DARTS_ROOM": "غرفة سهام",
+    "TABLE_TENNIS": "تنس طاولة",
+    "COFFEE_GRINDER": "مطحنة قهوة",
+    "TOASTER": "محمصة خبز",
+    "BLENDER_JUICER": "خلاط عصير",
+    "SEWING_MACHINE": "ماكينة خياطة",
+    "ELECTRIC_TOOTHBRUSH": "فرشاة أسنان كهربائية",
+    "MASSAGE_GUN": "مسدس تدليك",
+    "LOGO_BUTTERFLY": "شعار فراشة",
+    "LOGO_KEY": "شعار مفتاح",
+    "LOGO_GLOBE": "شعار كرة أرضية",
+    "GORILLA": "غوريلا",
+    "CROCODILE": "تمساح",
+    "SEAHORSE": "حصان بحر",
+    "JELLYFISH": "قنديل بحر",
+    "HARP": "قيثارة",
+    "ACCORDION": "أكورديون",
+    "BANJO": "بانجو",
+    "CORAL_LAGOON": "بحيرة مرجانية",
+    "MISTY_MOUNTAINS": "جبال ضبابية",
+    "SUNSET_BEACH": "شاطئ غروب",
+    "AUTUMN_FOREST": "غابة خريفية",
+    "STARRY_DESERT": "صحراء نجوم",
     "SNOW_PEAKS": "قمم ثلجية",
 }
 
@@ -827,7 +889,7 @@ def register():
             except Exception:
                 print("Forge Library: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Library v23: %d textures, models, import, Sketchfab"
+    print("Forge 3D Library v24: %d textures, models, import, Sketchfab"
           % len(TEXTURES))
 
 
