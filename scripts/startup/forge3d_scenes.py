@@ -1,8 +1,8 @@
-# Forge 3D v17 — one-tap scenes, rooms, games, products, logos
+# Forge 3D v18 — one-tap scenes, rooms, games, products, logos
 # SPDX-License-Identifier: GPL-3.0-or-later
 """مكتبة مشاهد وموديلات وقوالب جاهزة موسّعة لتطبيق Forge 3D على الهاتف.
 
-62 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
+74 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
 ملفات خارجية): غرف ومشاهد وألعاب ومنتجات وشعارات وموديلات وطبيعة.
 كل قالب له أرضية وخامات هادئة وإضاءة وكاميرا مضبوطة، وبعض القوالب
 فيها حركة جاهزة (دوران/طفو/نبض)، ويُضاف في مجموعة باسمه العربي دون
@@ -22,12 +22,12 @@ from bpy.props import EnumProperty
 from bpy.types import Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D — مكتبة المشاهد والقوالب v17",
+    "name": "Forge 3D — مكتبة المشاهد والقوالب v18",
     "author": "Forge 3D",
-    "version": (17, 0, 0),
+    "version": (18, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "62 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
+    "description": "74 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
                    "وشعارات وموديلات وطبيعة، بخامات وإضاءة وكاميرا "
                    "وحركة جاهزة وتسميات عربية كاملة.",
 }
@@ -42,7 +42,7 @@ WOOD = (0.48, 0.33, 0.20)
 WOOD_DARK = (0.32, 0.21, 0.13)
 
 _COLL = None        # collection the current scene is built into
-_PREFIX = "F17"      # material name prefix of the current scene
+_PREFIX = "F18"      # material name prefix of the current scene
 _CREATED = []       # objects created by the current build
 
 
@@ -3172,7 +3172,7 @@ def _build_camp_tent():
         mat("MugRed", (0.85, 0.35, 0.35), roughness=0.5), bevel=0.05)
 
 
-# ------------------------------------------------------------ v17 scenes
+# ------------------------------------------------------------ v18 scenes
 def _build_home_library():
     floor = mat("FloorWood", (0.50, 0.37, 0.25), roughness=0.75)
     wall = mat("WallWarm", (0.84, 0.80, 0.72), roughness=0.95)
@@ -3645,6 +3645,653 @@ def _build_palm_oasis():
     _cloud(-2.8, 5.6, 8.4, 1.0, cloud)
 
 
+
+# ======================================================= v18 new scenes
+def _pyramid(name, x, y, size, height, material):
+    h = size / 2
+    verts = [(-h, -h, 0), (h, -h, 0), (h, h, 0), (-h, h, 0), (0, 0, height)]
+    faces = [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]
+    return _mesh_obj(name, verts, faces, (x, y, 0), (0, 0, 0), material)
+
+
+def _build_pyramids_giza():
+    sand = mat("GizaSand", (0.90, 0.76, 0.52), roughness=1.0)
+    stone = mat("PyramidStone", (0.82, 0.68, 0.46), roughness=0.95)
+    stone2 = mat("PyramidStone2", (0.76, 0.62, 0.42), roughness=0.95)
+    ground_disc(9.5, sand, "GroundDesert")
+    _pyramid("GreatPyramid", -2.6, 1.4, 5.2, 3.6, stone)
+    _pyramid("SecondPyramid", 2.2, 2.4, 4.0, 2.9, stone2)
+    _pyramid("ThirdPyramid", 4.9, 0.6, 2.6, 1.9, stone)
+    for x, y in ((-5.6, -0.6), (-4.9, -1.3), (5.9, 2.6)):
+        _pyramid("QueenPyramid", x, y, 1.1, 0.8, stone2)
+    # Sphinx: lion body, paws, head with nemes stripes.
+    body_m = mat("SphinxStone", (0.80, 0.66, 0.45), roughness=0.95)
+    box("SphinxBody", (0.2, -2.7, 0.62), (3.4, 1.15, 1.05), body_m,
+        bevel=0.22, subdiv=1)
+    for sy in (-3.12, -2.28):
+        box("SphinxPaw", (2.35, sy, 0.30), (1.5, 0.42, 0.55), body_m,
+            bevel=0.14, subdiv=1)
+    ball("SphinxHead", (1.95, -2.7, 1.85), (0.52, 0.46, 0.62), body_m,
+         seg=20, rings=13)
+    for i in range(4):
+        box("NemesStripe", (1.62 - i * 0.16, -2.7, 2.18 - i * 0.20),
+            (0.16, 1.05, 0.30),
+            mat("NemesBlue", (0.20, 0.36, 0.66) if i % 2 else GOLD,
+                roughness=0.6), rot=(0, 0.35, 0), bevel=0.03)
+    for sx, sy in ((-6.4, 3.4), (6.6, -2.2), (-1.5, -4.6)):
+        ball("Dune", (sx, sy, 0.18), (1.7, 1.0, 0.42), sand,
+             seg=16, rings=9)
+    trunk = mat("PalmTrunk", (0.55, 0.42, 0.28), roughness=0.95)
+    leaf = mat("PalmLeaf", (0.26, 0.58, 0.34), roughness=0.9)
+    _palm(-6.2, -3.4, 1.15, trunk, leaf, name="GizaPalm")
+    _palm(6.4, 3.8, 1.0, trunk, leaf, name="GizaPalm2")
+    sun = ball("DesertSun", (-6.8, 5.4, 7.0), 0.9,
+               mat("SunGlow", (1.0, 0.82, 0.48), emission=(1.0, 0.78, 0.42),
+                   emission_strength=1.9), seg=22, rings=14)
+    _anim_pulse(sun, 0.04)
+    _cloud(4.8, 5.2, 7.8, 1.2, mat("CloudWhite", (0.98, 0.98, 0.99),
+                                    roughness=1.0))
+
+
+def _build_mosque():
+    ground_disc(8.6, mat("Courtyard", (0.78, 0.72, 0.62), roughness=0.9),
+                "GroundCourtyard")
+    wall = mat("MosqueWall", (0.93, 0.88, 0.78), roughness=0.9)
+    teal = mat("DomeTeal", (0.16, 0.52, 0.55), metallic=0.25, roughness=0.35)
+    gold = mat("CrescentGold", GOLD, metallic=0.9, roughness=0.28)
+    box("PrayerHall", (0, 0.7, 1.35), (6.4, 4.2, 2.7), wall, bevel=0.06)
+    box("HallRoof", (0, 0.7, 2.82), (6.8, 4.6, 0.28),
+        mat("RoofStone", (0.72, 0.64, 0.52), roughness=0.85), bevel=0.04)
+    dome = ball("MainDome", (0, 0.7, 3.55), (1.95, 1.95, 1.55), teal,
+                seg=30, rings=16)
+    cyl("DomeDrum", (0, 0.7, 3.05), 1.95, 0.45, wall, seg=30)
+    limb("CrescentStem", (0, 0.7, 4.95), (0, 0.7, 5.75), 0.045, gold)
+    torus("Crescent", (0, 0.7, 6.05), 0.34, 0.075, gold,
+          rot=(0, 0, 0), arc=300, start=120, major=30, minor=9)
+    for sx in (-2.55, 2.55):
+        ball("SideDome", (sx, 0.7, 3.30), (1.0, 1.0, 0.82), teal,
+             seg=24, rings=13)
+        limb("SideFinial", (sx, 0.7, 4.05), (sx, 0.7, 4.55), 0.035, gold)
+        ball("FinialBall", (sx, 0.7, 4.62), 0.11, gold, seg=14, rings=9)
+    # Minarets.
+    for sx in (-4.35, 4.35):
+        cyl("MinaretBase", (sx, 0.7, 0.75), 0.62, 1.5, wall, seg=8)
+        cyl("MinaretShaft", (sx, 0.7, 3.55), 0.40, 4.2, wall,
+            r_top=0.34, seg=16)
+        cyl("MinaretBalcony", (sx, 0.7, 5.15), 0.66, 0.28, teal, seg=18)
+        cyl("MinaretTop", (sx, 0.7, 5.85), 0.34, 1.15, wall, seg=14)
+        cone("MinaretCap", (sx, 0.7, 6.95), 0.55, 1.15, teal, seg=18)
+        ball("MinaretBall", (sx, 0.7, 7.68), 0.13, gold, seg=14, rings=9)
+        for z in (2.2, 3.6, 4.7):
+            box("MinaretWindow", (sx, 0.7 - 0.40, z), (0.26, 0.08, 0.55),
+                mat("WindowGlow", (1.0, 0.85, 0.55), roughness=0.3,
+                    emission=(1.0, 0.80, 0.45), emission_strength=1.0),
+                bevel=0.05)
+    # Arched windows + door on the front face.
+    glow = mat("WindowGlow", (1.0, 0.85, 0.55), roughness=0.3,
+               emission=(1.0, 0.80, 0.45), emission_strength=1.0)
+    for x in (-2.5, -1.5, 1.5, 2.5):
+        box("ArchWindow", (x, -1.44, 1.55), (0.62, 0.08, 1.35), glow,
+            bevel=0.10)
+        cyl("ArchTop", (x, -1.44, 2.22), 0.31, 0.08, glow,
+            rot=(math.pi / 2, 0, 0), seg=18)
+    box("MainDoor", (0, -1.44, 1.05), (1.05, 0.10, 2.1),
+        mat("DoorWood", WOOD_DARK, roughness=0.7), bevel=0.08)
+    cyl("DoorArch", (0, -1.44, 2.10), 0.52, 0.10, gold,
+        rot=(math.pi / 2, 0, 0), seg=22)
+    # Courtyard fountain + palms + lanterns.
+    cyl("FountainBasin", (0, -3.6, 0.32), 1.25, 0.55,
+        mat("FountainStone", (0.80, 0.76, 0.68), roughness=0.7), seg=26)
+    water = cyl("FountainWater", (0, -3.6, 0.58), 1.05, 0.08,
+                mat("FountainBlue", (0.25, 0.62, 0.82), roughness=0.12,
+                    alpha=0.92), seg=26)
+    _anim_pulse(water, 0.02)
+    cyl("FountainStem", (0, -3.6, 0.95), 0.14, 0.8, wall, seg=14)
+    ball("FountainTop", (0, -3.6, 1.45), 0.30, teal, seg=18, rings=11)
+    trunk = mat("PalmTrunk", (0.55, 0.42, 0.28), roughness=0.95)
+    leaf = mat("PalmLeaf", (0.26, 0.58, 0.34), roughness=0.9)
+    _palm(-5.6, -3.2, 1.05, trunk, leaf, name="MosquePalm")
+    _palm(5.6, -3.2, 1.05, trunk, leaf, name="MosquePalm2")
+    for sx in (-2.2, 2.2):
+        limb("LanternPost", (sx, -3.5, 0), (sx, -3.5, 1.9), 0.04,
+             mat("LanternMetal", CHARCOAL, roughness=0.5))
+        ball("LanternGlow", (sx, -3.5, 2.05), 0.20,
+             mat("LanternWarm", (1.0, 0.86, 0.58), emission=(1.0, 0.82, 0.5),
+                 emission_strength=1.8), seg=16, rings=10)
+
+
+def _build_treehouse():
+    ground_disc(8.2, mat("Grass", (0.36, 0.56, 0.34), roughness=1.0),
+                "GroundGrass")
+    trunk = mat("Trunk", WOOD_DARK, roughness=1.0)
+    leaf = mat("Leaf", (0.30, 0.56, 0.32), roughness=0.95)
+    cyl("BigTrunk", (0, 0.6, 2.1), 0.55, 4.2, trunk, r_top=0.38, seg=16)
+    for a in (0.6, 2.2, 3.8, 5.4):
+        limb("Branch", (0, 0.6, 3.9),
+             (2.1 * math.cos(a), 0.6 + 2.1 * math.sin(a), 5.0), 0.16,
+             trunk, r2=0.07)
+    for x, y, z, r in ((0, 0.6, 5.9, 2.15), (-1.9, 0.2, 5.2, 1.35),
+                       (1.9, 0.9, 5.3, 1.4), (0.4, 2.0, 5.1, 1.2)):
+        ball("Canopy", (x, y, z), (r, r * 0.9, r * 0.78), leaf,
+             seg=20, rings=12)
+    wood = mat("HouseWood", (0.62, 0.44, 0.28), roughness=0.85)
+    box("Deck", (0, -0.5, 2.55), (4.4, 3.4, 0.18), wood, bevel=0.04)
+    box("TreeHouse", (-0.5, 0.15, 3.75), (2.9, 2.5, 2.2), wood, bevel=0.08)
+    prism("HouseRoof", (-0.5, 0.15, 5.30), 3.5, 3.1, 1.15,
+          mat("RoofRed", TERRACOTTA, roughness=0.8))
+    box("HouseDoor", (-1.15, -1.13, 3.55), (0.75, 0.08, 1.55),
+        mat("DoorTeal", (0.20, 0.52, 0.55), roughness=0.6), bevel=0.05)
+    glow = mat("WindowGlow", (1.0, 0.86, 0.58), roughness=0.3,
+               emission=(1.0, 0.82, 0.5), emission_strength=1.2)
+    box("HouseWindow", (0.35, -1.13, 4.05), (0.85, 0.08, 0.85), glow,
+        bevel=0.06)
+    # Rope ladder + swing + railing.
+    rope = mat("Rope", (0.72, 0.62, 0.45), roughness=1.0)
+    for sx in (-1.55, -0.95):
+        limb("LadderRope", (sx, -2.05, 2.55), (sx, -2.05, 0.05), 0.035, rope)
+    for i in range(6):
+        limb("LadderRung", (-1.55, -2.05, 0.35 + i * 0.40),
+             (-0.95, -2.05, 0.35 + i * 0.40), 0.045, wood)
+    swing = box("SwingSeat", (2.6, -1.6, 1.05), (1.05, 0.42, 0.10), wood,
+                bevel=0.03)
+    for sx in (2.2, 3.0):
+        limb("SwingRope", (sx, -1.6, 1.10), (2.6, -0.9, 3.9), 0.03, rope)
+    _anim_bob(swing, 0.10)
+    for x in (-2.05, -1.0, 0.05, 1.1, 2.05):
+        cyl("RailPost", (x, -2.12, 3.05), 0.05, 0.85, wood, seg=10)
+    limb("RailTop", (-2.15, -2.12, 3.48), (2.15, -2.12, 3.48), 0.05, wood)
+    for x, y, s in ((-4.6, 2.6, 1.25), (4.8, 2.2, 1.1), (-5.2, -2.4, 0.95),
+                    (5.4, -2.8, 1.0)):
+        tree(x, y, s, trunk, leaf, name="SideTree")
+    for i in range(10):
+        a = i * 0.9
+        ball("Flower", (3.4 * math.cos(a), -3.4 + 0.8 * math.sin(a), 0.16),
+             0.13, mat("Flower%d" % (i % 3),
+                       (TERRACOTTA, GOLD, (0.90, 0.55, 0.70))[i % 3],
+                       roughness=0.8), seg=12, rings=8)
+
+
+def _build_hot_air_balloon():
+    ground_disc(7.6, mat("Meadow", (0.40, 0.60, 0.36), roughness=1.0),
+                "GroundMeadow")
+    cols = ((0.85, 0.30, 0.28), (0.96, 0.78, 0.32), (0.24, 0.50, 0.80),
+            (0.45, 0.72, 0.42))
+    envelope = ball("BalloonEnvelope", (0, 0, 4.55), (1.85, 1.85, 2.15),
+                    mat("BalloonRed", cols[0], roughness=0.55),
+                    seg=28, rings=18)
+    _anim_bob(envelope, 0.22)
+    for i in range(8):
+        a = i * math.pi / 4
+        stripe = ball("BalloonStripe",
+                      (1.72 * math.cos(a), 1.72 * math.sin(a), 4.55),
+                      (0.42, 0.42, 1.95),
+                      mat("Stripe%d" % (i % 4), cols[i % 4], roughness=0.55),
+                      seg=14, rings=12)
+        stripe.rotation_euler = (0, 0, a)
+    cyl("BalloonMouth", (0, 0, 2.55), 0.62, 0.55,
+        mat("MouthDark", CHARCOAL, roughness=0.6), r_top=0.95, seg=22)
+    basket_m = mat("BasketWicker", (0.62, 0.45, 0.27), roughness=0.95)
+    box("Basket", (0, 0, 1.35), (1.35, 1.35, 1.05), basket_m, bevel=0.10)
+    for z in (1.05, 1.35, 1.65):
+        box("BasketBand", (0, 0, z), (1.42, 1.42, 0.10),
+            mat("BasketBand", WOOD_DARK, roughness=0.9), bevel=0.03)
+    rope = mat("Rope", (0.35, 0.28, 0.20), roughness=1.0)
+    for sx in (-0.55, 0.55):
+        for sy in (-0.55, 0.55):
+            limb("Rigging", (sx, sy, 1.88), (sx * 0.8, sy * 0.8, 2.45),
+                 0.028, rope)
+    cyl("Burner", (0, 0, 2.08), 0.20, 0.34,
+        mat("BurnerMetal", (0.55, 0.56, 0.60), metallic=0.9, roughness=0.3),
+        seg=16)
+    flame = cone("BurnerFlame", (0, 0, 2.48), 0.22, 0.55,
+                 mat("FlameGlow", (1.0, 0.62, 0.25),
+                     emission=(1.0, 0.55, 0.20), emission_strength=2.4),
+                 seg=16)
+    _anim_pulse(flame, 0.18)
+    for sx in (-0.35, 0.35):
+        ball("PassengerHead", (sx, 0, 2.12), 0.24,
+             mat("SkinTone", (0.87, 0.65, 0.50), roughness=0.7),
+             seg=16, rings=11)
+        cyl("PassengerHat", (sx, 0, 2.34), 0.30, 0.10,
+            mat("HatGold", GOLD, roughness=0.8), seg=18)
+    for x, y, s in ((-4.8, 3.2, 1.2), (5.0, 2.6, 1.05), (-5.4, -2.6, 0.9)):
+        tree(x, y, s, mat("Trunk", WOOD_DARK, roughness=1.0),
+             mat("Leaf", (0.32, 0.56, 0.34), roughness=0.95), name="FieldTree")
+    cloud = mat("CloudWhite", (0.98, 0.98, 0.99), roughness=1.0)
+    _cloud(-4.6, 4.2, 6.4, 1.15, cloud)
+    _cloud(4.8, 4.6, 7.2, 1.35, cloud)
+    _cloud(0.5, 5.4, 8.2, 1.0, cloud)
+
+
+def _build_helicopter():
+    ground_disc(6.4, mat("Helipad", (0.22, 0.23, 0.26), roughness=0.85),
+                "GroundHelipad")
+    torus("PadRing", (0, 0, 0.03), 3.4, 0.09,
+          mat("PadPaint", (0.96, 0.80, 0.30), roughness=0.7),
+          major=44, minor=8)
+    _pad_h = _text3d("H", (0, 0, 0.06), 1.6,
+                     mat("PadPaint", (0.96, 0.80, 0.30), roughness=0.7))
+    try:
+        _pad_h.rotation_euler = (0, 0, 0)   # lie flat on the pad
+    except Exception:
+        pass
+    paint = mat("HeliPaint", (0.16, 0.46, 0.66), metallic=0.45, roughness=0.3)
+    dark = mat("HeliDark", CHARCOAL, roughness=0.5)
+    glass = mat("CockpitGlass", (0.35, 0.62, 0.85), roughness=0.08, alpha=0.75)
+    ball("Fuselage", (0.35, 0, 1.75), (1.95, 0.92, 0.92), paint,
+         seg=26, rings=16)
+    ball("Cockpit", (1.55, 0, 1.95), (0.95, 0.80, 0.78), glass,
+         seg=24, rings=15)
+    box("CabinStripe", (0.15, 0, 1.45), (3.1, 1.88, 0.30),
+        mat("StripeGold", GOLD, metallic=0.6, roughness=0.35), bevel=0.08)
+    limb("TailBoom", (-1.2, 0, 1.95), (-4.1, 0, 2.25), 0.34, paint, r2=0.16)
+    box("TailFin", (-4.25, 0, 2.75), (0.55, 0.10, 1.25), paint, bevel=0.06)
+    rotor_tail = box("TailRotor", (-4.25, -0.16, 2.75), (0.10, 0.06, 1.55),
+                     dark, bevel=0.02)
+    _anim_spin(rotor_tail, axis="Y")
+    box("TailWing", (-3.9, 0, 2.15), (0.65, 1.7, 0.09), paint, bevel=0.03)
+    cyl("RotorMast", (0.35, 0, 2.85), 0.14, 0.55, dark, seg=14)
+    rotor = box("MainRotor", (0.35, 0, 3.18), (6.6, 0.34, 0.07), dark,
+                bevel=0.03)
+    box("MainRotorCross", (0.35, 0, 3.20), (0.34, 6.6, 0.07), dark,
+        bevel=0.03)
+    _anim_spin(rotor)
+    for sy in (-0.95, 0.95):
+        limb("Skid", (-1.35, sy, 0.28), (1.95, sy, 0.28), 0.07, dark)
+        limb("SkidUp", (1.95, sy, 0.28), (2.35, sy, 0.62), 0.07, dark)
+        for x in (-0.8, 1.1):
+            limb("SkidLeg", (x, sy, 0.30), (x, sy * 0.62, 1.05), 0.055, dark)
+    ball("SearchLight", (2.15, 0, 1.15), 0.22,
+         mat("SearchGlow", (1.0, 0.94, 0.78), emission=(1.0, 0.90, 0.65),
+             emission_strength=1.8), seg=16, rings=10)
+    for sy in (-0.94, 0.94):
+        box("SideWindow", (0.55, sy, 2.05), (1.15, 0.06, 0.62), glass,
+            bevel=0.08)
+    cyl("Winch", (-0.55, -1.05, 2.15), 0.20, 0.30, dark,
+        rot=(math.pi / 2, 0, 0), seg=16)
+
+
+def _build_submarine():
+    water = mat("SeaWater", (0.10, 0.42, 0.62), roughness=0.15, alpha=0.94)
+    ground_disc(8.4, mat("SeaFloor", (0.55, 0.58, 0.48), roughness=1.0),
+                "GroundSeaFloor")
+    cyl("SeaSurface", (0, 0, 5.6), 8.2, 0.10, water, seg=40)
+    hull = mat("SubHull", (0.96, 0.72, 0.22), metallic=0.35, roughness=0.35)
+    dark = mat("SubDark", CHARCOAL, roughness=0.5)
+    ball("Hull", (0, 0, 2.35), (3.15, 1.02, 1.02), hull, seg=30, rings=18)
+    cyl("ConningTower", (0.75, 0, 3.55), 0.62, 1.05, hull, seg=22)
+    ball("TowerTop", (0.75, 0, 4.08), (0.62, 0.62, 0.34), hull,
+         seg=22, rings=12)
+    limb("Periscope", (0.75, 0, 4.25), (0.75, 0, 5.05), 0.09, dark)
+    limb("PeriscopeHead", (0.75, 0, 5.05), (1.25, 0, 5.05), 0.11, dark)
+    glass = mat("PortholeGlass", (0.45, 0.78, 0.95), roughness=0.08,
+                emission=(0.30, 0.62, 0.90), emission_strength=0.7)
+    for x in (-1.9, -0.9, 0.1, 1.55, 2.35):
+        cyl("Porthole", (x, -0.98, 2.55), 0.27, 0.10, glass,
+            rot=(math.pi / 2, 0, 0), seg=20)
+        torus("PortholeRing", (x, -1.02, 2.55), 0.30, 0.045, dark,
+              major=24, minor=8)
+    box("TailFinV", (-3.25, 0, 2.85), (0.85, 0.10, 1.55), hull, bevel=0.06)
+    box("TailFinH", (-3.25, 0, 2.35), (0.85, 1.85, 0.10), hull, bevel=0.06)
+    prop = box("Propeller", (-3.85, 0, 2.35), (0.08, 0.30, 1.85),
+               mat("PropMetal", (0.82, 0.83, 0.86), metallic=0.95,
+                   roughness=0.22), bevel=0.03)
+    _anim_spin(prop, axis="X")
+    for sy in (-1.25, 1.25):
+        box("DivePlane", (1.65, sy, 2.15), (1.05, 0.85, 0.09), hull,
+            bevel=0.04)
+    ball("HeadLamp", (3.05, 0, 2.35), 0.30,
+         mat("LampGlow", (1.0, 0.94, 0.78), emission=(1.0, 0.90, 0.65),
+             emission_strength=2.0), seg=18, rings=12)
+    bubble = mat("Bubble", (0.80, 0.93, 1.0), roughness=0.05, alpha=0.45)
+    for i in range(14):
+        x = -3.4 + i * 0.55
+        b = ball("Bubble", (x, -1.6 + (i % 3) * 0.5, 3.4 + (i % 4) * 0.45),
+                 0.11 + (i % 3) * 0.05, bubble, seg=12, rings=8)
+        _anim_bob(b, 0.35)
+    coral = mat("Coral", (0.92, 0.48, 0.45), roughness=0.9)
+    for x, y in ((-4.8, -2.6), (4.6, -3.0), (-3.6, 3.4), (5.2, 2.4)):
+        for j in range(4):
+            limb("CoralBranch", (x, y, 0),
+                 (x + 0.45 * math.cos(j * 1.7), y + 0.45 * math.sin(j * 1.7),
+                  0.85), 0.11, coral, r2=0.05)
+        ball("SeaRock", (x + 0.8, y + 0.4, 0.28), (0.65, 0.55, 0.40),
+             mat("SeaRock", (0.45, 0.52, 0.52), roughness=1.0),
+             seg=13, rings=9)
+    fish_m = mat("FishOrange", (0.96, 0.58, 0.24), roughness=0.6)
+    for x, y, z in ((-2.2, -3.2, 3.6), (2.8, -3.6, 4.1), (0.4, 3.8, 3.9)):
+        fish = ball("Fish", (x, y, z), (0.42, 0.16, 0.22), fish_m,
+                    seg=16, rings=10)
+        cone("FishTail", (x - 0.52, y, z), 0.24, 0.42, fish_m,
+             rot=(0, -math.pi / 2, 0), seg=12)
+        _anim_bob(fish, 0.16)
+
+
+def _build_bicycle():
+    ground_disc(5.2, mat("PathStone", (0.62, 0.60, 0.56), roughness=0.9),
+                "GroundPath")
+    frame = mat("BikeFrame", (0.78, 0.28, 0.30), metallic=0.5, roughness=0.3)
+    dark = mat("BikeDark", CHARCOAL, roughness=0.55)
+    chrome = mat("BikeChrome", (0.90, 0.91, 0.93), metallic=1.0, roughness=0.16)
+    tyre = mat("Tyre", (0.06, 0.06, 0.07), roughness=0.95)
+    for x in (-1.85, 1.85):
+        torus("Wheel", (x, 0, 0.95), 0.88, 0.075, tyre,
+              rot=(0, math.pi / 2, 0), major=40, minor=10)
+        cyl("Hub", (x, 0, 0.95), 0.10, 0.14, chrome,
+            rot=(math.pi / 2, 0, 0), seg=14)
+        for i in range(8):
+            a = i * math.pi / 4
+            limb("Spoke", (x, 0, 0.95),
+                 (x + 0.84 * math.cos(a), 0, 0.95 + 0.84 * math.sin(a)),
+                 0.018, chrome)
+    rear, front = (-1.85, 0, 0.95), (1.85, 0, 0.95)
+    seat_top, head_top, crank = (-0.55, 0, 2.05), (1.35, 0, 1.95), (0.05, 0, 0.85)
+    for p1, p2 in ((rear, seat_top), (seat_top, head_top), (head_top, crank),
+                   (crank, seat_top), (crank, rear), (head_top, front)):
+        limb("FrameTube", p1, p2, 0.055, frame)
+    box("Saddle", (-0.62, 0, 2.18), (0.72, 0.34, 0.14),
+        mat("SaddleLeather", (0.42, 0.28, 0.18), roughness=0.75), bevel=0.06)
+    limb("HandleStem", head_top, (1.45, 0, 2.25), 0.045, chrome)
+    limb("HandleBar", (1.45, -0.62, 2.28), (1.45, 0.62, 2.28), 0.04, chrome)
+    for sy in (-0.62, 0.62):
+        cyl("Grip", (1.45, sy, 2.28), 0.065, 0.30, dark,
+            rot=(math.pi / 2, 0, 0), seg=12)
+    cyl("ChainRing", crank, 0.34, 0.06, dark, rot=(math.pi / 2, 0, 0), seg=24)
+    for a in (0.7, 0.7 + math.pi):
+        end = (crank[0] + 0.52 * math.cos(a), 0.16 if a < 2 else -0.16,
+               crank[2] + 0.52 * math.sin(a))
+        limb("CrankArm", crank, end, 0.04, chrome)
+        box("Pedal", end, (0.42, 0.26, 0.07), dark, bevel=0.02)
+    box("Basket", (2.05, 0, 1.72), (0.55, 0.95, 0.62),
+        mat("BasketWicker", (0.68, 0.50, 0.30), roughness=0.95), bevel=0.07)
+    for i, col in enumerate((TERRACOTTA, GOLD, (0.90, 0.55, 0.70))):
+        ball("BasketFlower", (2.05, -0.28 + i * 0.28, 2.12), 0.16,
+             mat("Flower%d" % i, col, roughness=0.8), seg=13, rings=9)
+    ball("Bell", (1.42, -0.30, 2.38), 0.11,
+         mat("BellGold", GOLD, metallic=0.9, roughness=0.25), seg=14, rings=9)
+    limb("Kickstand", (-1.15, -0.10, 0.85), (-1.55, -0.62, 0.03), 0.04, dark)
+    trunk = mat("Trunk", WOOD_DARK, roughness=1.0)
+    leaf = mat("Leaf", (0.32, 0.56, 0.34), roughness=0.95)
+    tree(-3.9, 2.8, 1.15, trunk, leaf, name="PathTree")
+    tree(4.1, 2.5, 1.0, trunk, leaf, name="PathTree2")
+
+
+def _build_guitar():
+    _podium(2.9)
+    body_m = mat("GuitarWood", (0.72, 0.42, 0.22), roughness=0.42)
+    dark = mat("GuitarDark", (0.24, 0.15, 0.10), roughness=0.55)
+    lower = ball("GuitarBodyLow", (0, 0, 1.35), (1.25, 0.34, 1.05), body_m,
+                 seg=28, rings=16)
+    ball("GuitarBodyUp", (0, 0, 2.25), (0.95, 0.33, 0.82), body_m,
+         seg=26, rings=15)
+    cyl("SoundHole", (0, -0.34, 2.18), 0.34, 0.06, dark,
+        rot=(math.pi / 2, 0, 0), seg=26)
+    torus("Rosette", (0, -0.38, 2.18), 0.42, 0.045,
+          mat("RosetteGold", GOLD, metallic=0.6, roughness=0.4),
+          major=30, minor=8)
+    box("Bridge", (0, -0.36, 1.28), (0.95, 0.08, 0.20), dark, bevel=0.03)
+    neck = box("Neck", (0, 0, 3.85), (0.46, 0.20, 2.15), dark, bevel=0.04)
+    neck.rotation_euler = (0, 0.10, 0)
+    head = box("Headstock", (0.24, 0, 5.12), (0.58, 0.18, 0.72), body_m,
+               bevel=0.06)
+    head.rotation_euler = (0, 0.10, 0)
+    for i in range(7):
+        box("Fret", (0.02 + i * 0.02, -0.12, 3.05 + i * 0.27),
+            (0.48, 0.03, 0.035),
+            mat("FretMetal", (0.85, 0.86, 0.88), metallic=1.0, roughness=0.25))
+    string_m = mat("StringMetal", (0.92, 0.92, 0.94), metallic=1.0,
+                   roughness=0.2)
+    for i in range(6):
+        x = -0.17 + i * 0.068
+        limb("GuitarString", (x, -0.42, 1.28), (x + 0.20, -0.16, 5.05),
+             0.012, string_m)
+    for sx in (-0.36, 0.36):
+        for z in (4.88, 5.12, 5.36):
+            cyl("TuningPeg", (0.24 + sx, 0, z), 0.07, 0.16, string_m,
+                rot=(0, math.pi / 2, 0), seg=12)
+    stand = mat("StandDark", CHARCOAL, roughness=0.5)
+    for a in (0.5, 2.6, 4.7):
+        limb("StandLeg", (0, 0.25, 0.85),
+             (1.0 * math.cos(a), 0.25 + 1.0 * math.sin(a), 0.34), 0.045, stand)
+    limb("StandPost", (0, 0.25, 0.85), (0, 0.30, 1.65), 0.05, stand)
+    pick = prism("Pick", (1.65, -1.15, 0.48), 0.55, 0.62, 0.10,
+                 mat("PickGold", GOLD, metallic=0.5, roughness=0.35),
+                 rot=(math.pi / 2, 0, 0.5))
+    _anim_spin(pick)
+    _anim_bob(lower, 0.03)
+
+
+def _build_piano():
+    ground_disc(5.6, mat("StageFloor", (0.30, 0.22, 0.16), roughness=0.55),
+                "GroundStage")
+    black = mat("PianoBlack", (0.05, 0.05, 0.07), metallic=0.25, roughness=0.16)
+    gold = mat("PianoGold", GOLD, metallic=0.9, roughness=0.28)
+    box("PianoBody", (0, 0.55, 1.55), (3.6, 2.5, 0.62), black, bevel=0.16)
+    ball("PianoCurve", (1.55, 1.35, 1.55), (1.15, 1.05, 0.31), black,
+         seg=24, rings=12)
+    lid = box("PianoLid", (-0.15, 1.15, 2.55), (3.5, 2.3, 0.12), black,
+              bevel=0.08)
+    lid.rotation_euler = (-0.62, 0, 0)
+    limb("LidStick", (1.35, 0.35, 1.85), (1.35, 1.55, 3.05), 0.045, gold)
+    box("KeyBed", (0, -0.95, 1.42), (3.35, 0.85, 0.34), black, bevel=0.06)
+    white = mat("KeyWhite", (0.97, 0.96, 0.93), roughness=0.3)
+    for i in range(18):
+        box("WhiteKey", (-1.53 + i * 0.18, -1.28, 1.62), (0.155, 0.62, 0.07),
+            white, bevel=0.012)
+    for i in range(13):
+        if i % 7 in (2, 6):
+            continue
+        box("BlackKey", (-1.44 + i * 0.24, -1.12, 1.70), (0.10, 0.38, 0.09),
+            black, bevel=0.012)
+    for x, y in ((-1.55, -0.55), (1.55, -0.55), (1.35, 1.55)):
+        cyl("PianoLeg", (x, y, 0.62), 0.13, 1.24, black, r_top=0.17, seg=16)
+        ball("Caster", (x, y, 0.10), 0.12, gold, seg=14, rings=9)
+    box("PedalBox", (0, -0.35, 0.42), (0.75, 0.30, 0.75), black, bevel=0.05)
+    for x in (-0.22, 0, 0.22):
+        box("Pedal", (x, -0.62, 0.14), (0.12, 0.34, 0.06), gold, bevel=0.02)
+    box("MusicStand", (0, -0.35, 2.35), (1.35, 0.06, 0.95), black,
+        rot=(-0.35, 0, 0), bevel=0.03)
+    sheet = box("SheetMusic", (0, -0.42, 2.38), (1.15, 0.03, 0.80),
+                mat("SheetPaper", WARM_WHITE, roughness=0.9),
+                rot=(-0.35, 0, 0))
+    for i in range(5):
+        box("StaffLine", (0, -0.45, 2.16 + i * 0.12), (0.95, 0.015, 0.025),
+            mat("InkDark", CHARCOAL, roughness=0.8), rot=(-0.35, 0, 0))
+    box("BenchSeat", (0, -2.45, 0.92), (1.85, 0.62, 0.20),
+        mat("BenchVelvet", (0.45, 0.16, 0.24), roughness=0.95),
+        bevel=0.07, subdiv=1)
+    for sx in (-0.78, 0.78):
+        for sy in (-2.65, -2.25):
+            cyl("BenchLeg", (sx, sy, 0.42), 0.06, 0.82, black, seg=12)
+    for sx in (-2.55, 2.55):
+        limb("Candelabra", (sx, 1.9, 0), (sx, 1.9, 2.5), 0.05, gold)
+        flame = ball("CandleFlame", (sx, 1.9, 2.78), (0.13, 0.13, 0.24),
+                     mat("FlameGlow", (1.0, 0.78, 0.42),
+                         emission=(1.0, 0.72, 0.35), emission_strength=2.2),
+                     seg=14, rings=10)
+        _anim_pulse(flame, 0.15)
+
+
+def _build_dinosaur():
+    ground_disc(8.0, mat("JurassicGround", (0.42, 0.52, 0.32), roughness=1.0),
+                "GroundJurassic")
+    skin = mat("DinoSkin", (0.38, 0.58, 0.38), roughness=0.85)
+    belly = mat("DinoBelly", (0.82, 0.78, 0.58), roughness=0.9)
+    ball("DinoBody", (-0.2, 0, 2.15), (2.05, 0.95, 1.05), skin,
+         seg=28, rings=17)
+    ball("DinoBelly", (-0.1, 0, 1.75), (1.75, 0.88, 0.80), belly,
+         seg=24, rings=14)
+    limb("DinoNeck", (1.55, 0, 2.55), (2.55, 0, 3.35), 0.52, skin, r2=0.42)
+    head = ball("DinoHead", (3.15, 0, 3.55), (0.85, 0.55, 0.58), skin,
+                seg=24, rings=15)
+    _anim_bob(head, 0.10)
+    box("DinoJaw", (3.45, 0, 3.12), (1.05, 0.62, 0.28), belly, bevel=0.10)
+    tooth = mat("ToothWhite", WARM_WHITE, roughness=0.4)
+    for i in range(6):
+        cone("Tooth", (3.05 + i * 0.17, -0.24, 3.30), 0.055, 0.22, tooth,
+             rot=(math.pi, 0, 0), seg=8)
+        cone("ToothUp", (3.05 + i * 0.17, 0.24, 3.30), 0.055, 0.22, tooth,
+             rot=(math.pi, 0, 0), seg=8)
+    for sy in (-0.50, 0.50):
+        ball("DinoEye", (3.35, sy, 3.82), 0.13,
+             mat("EyeDark", (0.05, 0.05, 0.06), roughness=0.2),
+             seg=14, rings=10)
+        ball("EyeGlint", (3.42, sy * 1.04, 3.90), 0.045,
+             mat("GlintWhite", (1, 1, 1), emission=(1, 1, 1),
+                 emission_strength=1.6), seg=10, rings=7)
+    limb("DinoTail", (-1.95, 0, 2.35), (-4.55, 0, 1.55), 0.62, skin, r2=0.10)
+    for i in range(7):
+        x = -2.3 + i * 0.62
+        cone("BackSpike", (x, 0, 3.28 - abs(i - 3) * 0.10), 0.20, 0.62,
+             mat("SpikeGold", (0.88, 0.66, 0.30), roughness=0.7), seg=10)
+    for x, sy in ((1.05, -0.62), (1.05, 0.62), (-1.35, -0.68), (-1.35, 0.68)):
+        limb("DinoLeg", (x, sy, 1.65), (x, sy, 0.35), 0.34, skin, r2=0.27)
+        ball("DinoFoot", (x + 0.22, sy, 0.20), (0.48, 0.34, 0.22), skin,
+             seg=16, rings=10)
+        for dy in (-0.18, 0, 0.18):
+            cone("Claw", (x + 0.72, sy + dy, 0.16), 0.07, 0.30, tooth,
+                 rot=(0, math.pi / 2, 0), seg=8)
+    for sy in (-0.72, 0.72):
+        limb("DinoArm", (1.55, sy, 2.05), (2.05, sy * 1.12, 1.55), 0.16,
+             skin, r2=0.11)
+    trunk = mat("Trunk", WOOD_DARK, roughness=1.0)
+    leaf = mat("FernLeaf", (0.24, 0.52, 0.30), roughness=0.95)
+    for x, y, s in ((-5.4, 3.0, 1.5), (5.2, 3.4, 1.35), (-6.0, -2.8, 1.2),
+                    (5.8, -3.0, 1.15)):
+        tree(x, y, s, trunk, leaf, pine=True, name="JurassicPine")
+    for i in range(9):
+        a = i * 0.8
+        cone("Fern", (4.6 * math.cos(a), -3.9 + 0.7 * math.sin(a), 0.38),
+             0.30, 0.78, leaf, seg=9)
+    egg = ball("DinoEgg", (-3.4, -3.1, 0.55), (0.48, 0.48, 0.62),
+               mat("EggShell", (0.92, 0.86, 0.72), roughness=0.8),
+               seg=20, rings=13)
+    _anim_pulse(egg, 0.03)
+
+
+def _build_cat():
+    _podium(2.7, color=(0.16, 0.15, 0.17))
+    fur = mat("CatFur", (0.92, 0.58, 0.30), roughness=0.95)
+    cream = mat("CatCream", (0.97, 0.90, 0.78), roughness=0.95)
+    ball("CatBody", (0, 0.25, 1.05), (0.95, 0.78, 0.78), fur,
+         seg=26, rings=16)
+    ball("CatChest", (0, -0.45, 1.15), (0.62, 0.42, 0.66), cream,
+         seg=22, rings=14)
+    head = ball("CatHead", (0, -0.15, 2.25), (0.78, 0.70, 0.70), fur,
+                seg=28, rings=17)
+    _anim_bob(head, 0.05)
+    for sx in (-0.48, 0.48):
+        cone("CatEar", (sx, -0.10, 2.95), 0.30, 0.62, fur, seg=14)
+        cone("CatEarInner", (sx, -0.30, 2.90), 0.17, 0.42,
+             mat("EarPink", (0.95, 0.62, 0.66), roughness=0.9), seg=12)
+    for sx in (-0.32, 0.32):
+        ball("CatEye", (sx, -0.80, 2.38), 0.13,
+             mat("EyeGreen", (0.16, 0.55, 0.32), roughness=0.15,
+                 emission=(0.10, 0.45, 0.25), emission_strength=0.5),
+             seg=16, rings=11)
+        ball("EyeGlint", (sx + 0.04, -0.90, 2.46), 0.045,
+             mat("GlintWhite", (1, 1, 1), emission=(1, 1, 1),
+                 emission_strength=1.8), seg=10, rings=7)
+    cone("CatNose", (0, -0.86, 2.12), 0.11, 0.14,
+         mat("NosePink", (0.92, 0.45, 0.52), roughness=0.7),
+         rot=(-math.pi / 2, 0, 0), seg=12)
+    whisker = mat("Whisker", WARM_WHITE, roughness=0.6)
+    for sx in (-1, 1):
+        for dz in (-0.08, 0.02, 0.12):
+            limb("Whisker", (sx * 0.18, -0.82, 2.10 + dz),
+                 (sx * 1.05, -1.05, 2.02 + dz * 1.6), 0.014, whisker)
+    for sx in (-0.48, 0.48):
+        limb("FrontLeg", (sx, -0.55, 0.95), (sx, -0.62, 0.42), 0.20, fur,
+             r2=0.17)
+        ball("FrontPaw", (sx, -0.78, 0.42), (0.26, 0.34, 0.16), cream,
+             seg=16, rings=10)
+        ball("HindPaw", (sx * 1.65, -0.35, 0.48), (0.34, 0.52, 0.24), fur,
+             seg=18, rings=11)
+    tail = torus("CatTail", (1.05, 0.55, 0.75), 0.85, 0.16, fur,
+                 rot=(0, 0.5, 0), arc=230, start=-40, major=30, minor=10)
+    _anim_bob(tail, 0.08)
+    torus("CatCollar", (0, -0.12, 1.72), 0.58, 0.07,
+          mat("CollarTeal", (0.16, 0.55, 0.58), roughness=0.5),
+          rot=(math.pi / 2.25, 0, 0), major=30, minor=9)
+    bell = ball("CollarBell", (0, -0.72, 1.52), 0.15,
+                mat("BellGold", GOLD, metallic=0.9, roughness=0.25),
+                seg=16, rings=11)
+    _anim_pulse(bell, 0.08)
+    yarn = ball("YarnBall", (1.85, -1.35, 0.62), 0.42,
+                mat("YarnTeal", (0.22, 0.65, 0.68), roughness=0.95),
+                seg=22, rings=14)
+    for a in (0, 1.05, 2.09):
+        torus("YarnWrap", (1.85, -1.35, 0.62), 0.42, 0.035,
+              mat("YarnLight", (0.45, 0.82, 0.84), roughness=0.95),
+              rot=(a, a * 0.7, 0), major=28, minor=7)
+    _anim_spin(yarn)
+    cyl("MilkBowl", (-1.85, -1.25, 0.45), 0.48, 0.26,
+        mat("BowlBlue", DUSTY_BLUE, roughness=0.4), r_top=0.58, seg=24)
+    cyl("Milk", (-1.85, -1.25, 0.57), 0.48, 0.05, cream, seg=24)
+
+
+def _build_aquarium():
+    ground_disc(5.4, mat("RoomFloorDark", (0.18, 0.17, 0.19), roughness=0.5),
+                "GroundRoom")
+    stand = mat("StandWood", WOOD_DARK, roughness=0.75)
+    box("TankStand", (0, 0, 0.75), (4.5, 1.9, 1.5), stand, bevel=0.06)
+    for sx in (-1.05, 1.05):
+        box("StandDoor", (sx, -0.97, 0.78), (1.75, 0.06, 1.15),
+            mat("StandDoorWood", WOOD, roughness=0.8), bevel=0.04)
+        ball("DoorKnob", (sx * 0.35, -1.04, 0.78), 0.07,
+             mat("KnobGold", GOLD, metallic=0.85, roughness=0.3),
+             seg=12, rings=8)
+    glass = mat("TankGlass", (0.72, 0.90, 0.97), roughness=0.05, alpha=0.22)
+    box("TankGlass", (0, 0, 2.85), (4.6, 2.0, 2.55), glass, bevel=0.03)
+    water = box("TankWater", (0, 0, 2.78), (4.35, 1.78, 2.32),
+                mat("TankBlue", (0.16, 0.52, 0.76), roughness=0.12,
+                    alpha=0.55), bevel=0.02)
+    _anim_pulse(water, 0.006)
+    box("TankRimTop", (0, 0, 4.18), (4.75, 2.15, 0.16), stand, bevel=0.04)
+    box("TankRimBase", (0, 0, 1.55), (4.75, 2.15, 0.16), stand, bevel=0.04)
+    box("TankLight", (0, 0, 4.38), (3.2, 0.7, 0.18),
+        mat("TankLightGlow", (0.85, 0.95, 1.0), emission=(0.65, 0.88, 1.0),
+            emission_strength=1.8), bevel=0.05)
+    box("Gravel", (0, 0, 1.72), (4.3, 1.72, 0.22),
+        mat("GravelSand", (0.82, 0.74, 0.58), roughness=1.0), bevel=0.03)
+    coral = mat("Coral", (0.92, 0.48, 0.45), roughness=0.9)
+    for x in (-1.75, 1.8):
+        for j in range(4):
+            limb("CoralBranch", (x, 0.35, 1.82),
+                 (x + 0.4 * math.cos(j * 1.7), 0.35 + 0.3 * math.sin(j * 1.7),
+                  2.55), 0.09, coral, r2=0.04)
+    leaf = mat("PlantLeaf", (0.24, 0.62, 0.36), roughness=0.9)
+    for x in (-1.15, -0.55, 0.95, 1.45):
+        for j in range(3):
+            limb("WaterPlant", (x, 0.55, 1.82),
+                 (x + 0.28 * math.sin(j * 2.1), 0.55, 3.15 + j * 0.22),
+                 0.055, leaf, r2=0.02)
+    box("TreasureChestMini", (0.15, -0.35, 1.98), (0.85, 0.58, 0.42),
+        mat("ChestWood", WOOD, roughness=0.8), bevel=0.05)
+    ball("ChestGold", (0.15, -0.35, 2.24), (0.34, 0.24, 0.16),
+         mat("ChestGoldMat", GOLD, metallic=0.85, roughness=0.3),
+         seg=16, rings=10)
+    fish_cols = ((0.96, 0.58, 0.24), (0.30, 0.65, 0.95),
+                 (0.95, 0.80, 0.30), (0.90, 0.45, 0.70),
+                 (0.45, 0.85, 0.55))
+    for i, (x, y, z) in enumerate(((-1.35, -0.35, 3.25), (-0.25, -0.55, 2.75),
+                                   (0.95, -0.30, 3.45), (1.65, -0.60, 2.85),
+                                   (-0.85, -0.15, 3.70))):
+        fm = mat("Fish%d" % i, fish_cols[i], roughness=0.55)
+        fish = ball("TankFish", (x, y, z), (0.36, 0.14, 0.20), fm,
+                    seg=18, rings=11)
+        cone("TankFishTail", (x - 0.46, y, z), 0.21, 0.36, fm,
+             rot=(0, -math.pi / 2, 0), seg=12)
+        ball("TankFishEye", (x + 0.24, y - 0.13, z + 0.06), 0.045,
+             mat("EyeDark", CHARCOAL, roughness=0.25), seg=10, rings=7)
+        _anim_bob(fish, 0.13)
+    bubble = mat("Bubble", (0.85, 0.95, 1.0), roughness=0.05, alpha=0.5)
+    for i in range(12):
+        b = ball("TankBubble", (-1.9 + (i % 4) * 1.25, -0.65,
+                                2.1 + (i // 4) * 0.62),
+                 0.06 + (i % 3) * 0.03, bubble, seg=11, rings=8)
+        _anim_bob(b, 0.28)
+
 # ------------------------------------------------------------------- specs
 # kind: (Arabic name, category, icon, builder, camera, target, lens,
 #        key light (kind,pos,energy,color,size), fill energy,
@@ -3879,7 +4526,7 @@ _SCENE_ROWS = [
      (9.2, -11.5, 6.8), (0, 0.2, 1.4), 38,
      ("AREA", (5.0, -5.0, 7.0), 650, (1, 0.82, 0.62), 5), 260,
      ((0.04, 0.06, 0.14), 0.85)),
-    # --- v17 new scenes & models ---
+    # --- v18 new scenes & models ---
     ("HOME_LIBRARY", "مكتبة منزلية", "غرف", "HOME", _build_home_library,
      (5.8, -6.8, 4.1), (0, 0.7, 1.15), 40,
      ("AREA", (3.5, -3.2, 4.8), 680, (1, 0.93, 0.82), 4), 240,
@@ -3914,6 +4561,57 @@ _SCENE_ROWS = [
      (10.0, -12.5, 7.4), (0, 0.3, 1.5), 38,
      ("SUN", (8, -6, 12), 3.8, (1, 0.93, 0.78), 3), 330,
      ((0.50, 0.69, 0.95), 0.92)),
+    # --- v18 new scenes & models ---
+    ("PYRAMIDS_GIZA", "أهرامات الجيزة", "مشاهد", "MESH_CONE",
+     _build_pyramids_giza,
+     (10.5, -12.5, 7.4), (0, 0.2, 1.8), 38,
+     ("SUN", (8, -6, 12), 3.8, (1, 0.93, 0.78), 3), 330,
+     ((0.50, 0.69, 0.95), 0.92)),
+    ("MOSQUE", "مسجد بقباب ومآذن", "مشاهد", "HOME", _build_mosque,
+     (9.6, -11.5, 6.8), (0, 0.2, 2.6), 39,
+     ("SUN", (8, -6, 12), 3.6, (1, 0.95, 0.84), 3), 320,
+     ((0.50, 0.68, 0.94), 0.9)),
+    ("TREEHOUSE", "بيت شجرة", "مشاهد", "HOME", _build_treehouse,
+     (9.2, -11.0, 6.6), (0, 0.2, 2.7), 39,
+     ("SUN", (8, -6, 12), 3.6, (1, 0.96, 0.86), 3), 320,
+     ((0.50, 0.69, 0.95), 0.92)),
+    ("HOT_AIR_BALLOON", "منطاد هوائي", "موديلات", "MESH_UVSPHERE",
+     _build_hot_air_balloon,
+     (8.4, -10.5, 6.2), (0, 0, 3.1), 40,
+     ("SUN", (8, -6, 12), 3.7, (1, 0.96, 0.88), 3), 330,
+     ((0.48, 0.69, 0.96), 0.92)),
+    ("HELICOPTER", "مروحية", "موديلات", "RENDER_STILL", _build_helicopter,
+     (8.8, -10.5, 5.8), (-0.5, 0, 1.9), 40,
+     ("SUN", (8, -6, 12), 3.6, (1, 0.96, 0.88), 3), 320,
+     ((0.48, 0.68, 0.95), 0.9)),
+    ("SUBMARINE", "غواصة صفراء", "موديلات", "WORLD", _build_submarine,
+     (9.6, -11.5, 6.4), (0, 0, 2.6), 39,
+     ("AREA", (5.0, -5.0, 8.0), 760, (0.75, 0.92, 1.0), 5), 320,
+     ((0.06, 0.30, 0.52), 0.85)),
+    ("BICYCLE", "دراجة هوائية", "موديلات", "AUTO", _build_bicycle,
+     (6.4, -7.4, 4.0), (0, 0, 1.35), 42,
+     ("SUN", (7, -5, 11), 3.6, (1, 0.96, 0.88), 3), 300,
+     ((0.50, 0.69, 0.95), 0.9)),
+    ("GUITAR", "جيتار خشبي", "منتجات", "MATERIAL", _build_guitar,
+     (4.8, -6.8, 4.2), (0, 0, 2.7), 43,
+     ("AREA", (3.8, -3.8, 5.6), 740, (1, 0.95, 0.86), 4), 280,
+     ((0.07, 0.07, 0.10), 0.7)),
+    ("PIANO", "بيانو كبير", "منتجات", "MATERIAL", _build_piano,
+     (7.2, -8.6, 5.2), (0, 0.2, 1.6), 41,
+     ("AREA", (4.5, -4.5, 6.5), 820, (1, 0.96, 0.90), 5), 300,
+     ((0.08, 0.08, 0.12), 0.7)),
+    ("DINOSAUR", "ديناصور", "موديلات", "MESH_CONE", _build_dinosaur,
+     (10.0, -12.0, 7.0), (-0.3, 0, 2.2), 38,
+     ("SUN", (8, -6, 12), 3.6, (1, 0.95, 0.84), 3), 320,
+     ((0.48, 0.68, 0.94), 0.9)),
+    ("CAT", "قطة لطيفة", "موديلات", "MESH_UVSPHERE", _build_cat,
+     (4.6, -6.4, 3.8), (0, -0.2, 1.6), 44,
+     ("AREA", (3.6, -3.6, 5.2), 720, (1, 0.96, 0.90), 4), 270,
+     ((0.10, 0.10, 0.14), 0.7)),
+    ("AQUARIUM", "حوض سمك", "منتجات", "WORLD", _build_aquarium,
+     (6.8, -8.2, 4.8), (0, 0, 2.4), 42,
+     ("AREA", (4.0, -4.0, 6.0), 760, (0.88, 0.96, 1.0), 4.5), 300,
+     ((0.07, 0.10, 0.16), 0.75)),
 ]
 
 SCENES = {}
@@ -3932,7 +4630,7 @@ def build_scene(kind, context):
     """Build one library scene additively; returns created object count."""
     global _COLL, _PREFIX, _CREATED
     spec = SCENES[kind]
-    _PREFIX = "F17 %s" % kind.title()
+    _PREFIX = "F18 %s" % kind.title()
     _CREATED = []
     # Own collection named in Arabic; re-runs reuse it, never delete work.
     coll_name = A(spec["arabic"])
@@ -4016,7 +4714,7 @@ def build_scene(kind, context):
 # ---------------------------------------------------------------- operator
 class FORGE3D_OT_scene(Operator):
     """إضافة مشهد أو موديل جاهز من مكتبة Forge 3D بنقرة واحدة"""
-    bl_description = A("أضف واحدًا من 62 مشهدًا وموديلًا جاهزًا دون مسح عملك")
+    bl_description = A("أضف واحدًا من 74 مشهدًا وموديلًا جاهزًا دون مسح عملك")
     bl_idname = "forge3d.scene"
     bl_label = A("مكتبة المشاهد")
     bl_options = {"REGISTER", "UNDO"}
@@ -4053,11 +4751,11 @@ class FORGE3D_PT_scenes(Panel):
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("62 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
+        layout.label(text=A("74 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
         for category in CATEGORIES:
             layout.label(text=A(category))
             grid = layout.grid_flow(row_major=True, columns=2, align=True)
-            grid.scale_y = 2.2
+            grid.scale_y = 2.45
             for kind, spec in SCENES.items():
                 if spec["category"] != category:
                     continue
@@ -4085,7 +4783,7 @@ def register():
             except Exception:
                 print("Forge Scenes: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Scene Library v17: %d scenes loaded" % len(SCENES))
+    print("Forge 3D Scene Library v18: %d scenes loaded" % len(SCENES))
 
 
 def unregister():
