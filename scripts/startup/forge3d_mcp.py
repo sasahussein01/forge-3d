@@ -1,4 +1,4 @@
-# Forge 3D v23 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v24 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (23, 0, 0),
+    "version": (24, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -667,7 +667,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (239)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (275)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -719,7 +719,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 1386 أداة",
+    ("search_tools", "بحث عربي في 1574 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -778,7 +778,7 @@ TOOLS = [
          "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
          "radius": {"type": "number"}, "height": {"type": "number"},
          "frames": {"type": "integer"}}}),
-    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (72)",
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (96)",
      {"type": "object", "properties": {
          "key": {"type": "string"}, "object": {"type": "string"}},
       "required": ["key"]}),
@@ -788,6 +788,28 @@ TOOLS = [
          "license": {"type": "string"},
          "downloadable_only": {"type": "boolean"}},
       "required": ["query"]}),
+    ("frame_view", "تأطير الكاميرا على المشهد كاملًا",
+     {"type": "object", "properties": {}}),
+    ("set_world_color", "لون وقوة خلفية العالم",
+     {"type": "object", "properties": {
+         "color": {"type": "array", "items": {"type": "number"}},
+         "strength": {"type": "number"}}}),
+    ("add_light", "إضافة إضاءة (شمس/منطقة/نقطة)",
+     {"type": "object", "properties": {
+         "kind": {"type": "string", "enum": ["SUN", "AREA", "POINT", "SPOT"]},
+         "location": {"type": "array", "items": {"type": "number"}},
+         "energy": {"type": "number"},
+         "color": {"type": "array", "items": {"type": "number"}}}}),
+    ("add_camera", "إضافة كاميرا موجهة لهدف",
+     {"type": "object", "properties": {
+         "location": {"type": "array", "items": {"type": "number"}},
+         "target": {"type": "array", "items": {"type": "number"}},
+         "lens": {"type": "number"}}}),
+    ("list_materials", "قائمة خامات المشهد ومستخدميها",
+     {"type": "object", "properties": {}}),
+    ("clear_scene", "مسح كل أجسام المشهد (اختياري إبقاء كاميرا وإضاءة)",
+     {"type": "object", "properties": {
+         "keep_camera_light": {"type": "boolean"}}}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -797,12 +819,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "23",
+        return {"app": "Forge 3D", "version": "24",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 239, "search_tools": 1386}
+                "scenes": 275, "search_tools": 1574}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -1163,6 +1185,54 @@ def _tool_call(name, args):
             raise RuntimeError("sketchfab search failed")
         return {"query": args.get("query"),
                 "hint": "results shown in library dialog"}
+    if name == "frame_view":
+        _frame_camera_view()
+        cam = bpy.context.scene.camera
+        return {"framed": True,
+                "camera": cam.name if cam is not None else None,
+                "objects": len(bpy.data.objects)}
+    if name == "set_world_color":
+        color = tuple(args.get("color") or (0.35, 0.48, 0.72))[:3]
+        strength = float(args.get("strength") or 0.85)
+        _world(color, strength)
+        return {"world_color": list(color), "strength": strength}
+    if name == "add_light":
+        kind = str(args.get("kind") or "AREA").upper()
+        if kind not in ("SUN", "AREA", "POINT", "SPOT"):
+            kind = "AREA"
+        loc = tuple(args.get("location") or (4.0, -4.0, 6.0))[:3]
+        energy = float(args.get("energy") or (3.8 if kind == "SUN" else 650))
+        color = tuple(args.get("color") or (1.0, 0.95, 0.88))[:3]
+        obj = _light("ForgeAgentLight", kind, loc, (0, 0, 1.2), energy,
+                     color=color)
+        return {"light": obj.name, "kind": kind, "energy": energy,
+                "location": list(loc)}
+    if name == "add_camera":
+        loc = tuple(args.get("location") or (8.0, -9.0, 5.5))[:3]
+        target = tuple(args.get("target") or (0, 0, 1.4))[:3]
+        lens = float(args.get("lens") or 38)
+        cam = _camera(loc, target, lens=lens)
+        cam.name = "ForgeAgentCamera"
+        bpy.context.scene.camera = cam
+        return {"camera": cam.name, "location": list(loc),
+                "target": list(target), "lens": lens}
+    if name == "list_materials":
+        mats = [{"name": m.name, "users": int(getattr(m, "users", 0) or 0)}
+                for m in bpy.data.materials]
+        return {"count": len(mats), "materials": mats}
+    if name == "clear_scene":
+        keep = bool(args.get("keep_camera_light", True))
+        removed = 0
+        for obj in list(bpy.data.objects):
+            if keep and obj.type in ("CAMERA", "LIGHT"):
+                continue
+            try:
+                bpy.data.objects.remove(obj, do_unlink=True)
+                removed += 1
+            except Exception:
+                pass
+        return {"removed": removed, "objects": len(bpy.data.objects),
+                "keep_camera_light": keep}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -1177,7 +1247,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "23"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "24"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -1240,7 +1310,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "23",
+                {"app": "Forge 3D MCP", "version": "24",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -1859,7 +1929,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v23: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v24: public tunnel server ready (off until tap)")
 
 
 def unregister():
