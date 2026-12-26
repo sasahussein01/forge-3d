@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v18 — phone layer (internal engine build).
+"""Forge 3D v19 — phone layer (internal engine build).
 
 One startup module that turns the stock engine into a phone-first app without
 replacing any engine functionality:
@@ -7,7 +7,7 @@ replacing any engine functionality:
 * Deep calm-dark theme with a single champagne-gold accent (every widget
   colour family, 3D viewport, outliner, node/image editors, properties).
 * Touch-first interface: UI scale derived from the real display (published
-  by BlenderActivity as FORGE3D_UI_SCALE), thick lines, big header buttons,
+  by ForgeActivity as FORGE3D_UI_SCALE), thick lines, big header buttons,
   a "Forge" sidebar tab with large one-tap actions, a simplified Forge menu
   in the top bar and a pie menu (Alt+Q) with the actions a phone user needs.
 * Trackpad/gesture keymap entries (rotate / pan / zoom) so GHOST touch
@@ -15,7 +15,7 @@ replacing any engine functionality:
 * Performance presets (Lite / Balanced / Quality) sized from device RAM
   (FORGE3D_RAM_MB): memory cache, texture clamp, anisotropy, GPU
   subdivision, undo depth, Eevee samples and simplify limits.
-* Autosave of a session copy plus crash recovery: BlenderActivity sets
+* Autosave of a session copy plus crash recovery: ForgeActivity sets
   FORGE3D_PREVIOUS_CRASH when the previous process died without onDestroy,
   and the last session copy is then restored automatically.
 * First-run setup dialog (scale, preset, autosave interval) persisted to
@@ -106,16 +106,16 @@ SURFACE_3 = (0.20, 0.20, 0.23, 1.0)
 BACKDROP = (0.08, 0.08, 0.10, 1.0)
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "18"
-TOUCH_SCALE_Y = 2.45       # huge touch targets everywhere in Studio panels
-TOUCH_SCALE_Y_SOFT = 2.25
+APP_VERSION = "19"
+TOUCH_SCALE_Y = 2.6       # huge touch targets everywhere in Studio panels
+TOUCH_SCALE_Y_SOFT = 2.4
 PRESET_LABELS_AR = {"LITE": "خفيف", "BALANCED": "متوازن",
                     "QUALITY": "جودة عالية", "AUTO": "تلقائي"}
 
 bl_info = {
-    "name": "Forge 3D — " + A("طبقة الهاتف") + " v18",
+    "name": "Forge 3D — " + A("طبقة الهاتف") + " v19",
     "author": "Forge 3D",
-    "version": (18, 0, 0),
+    "version": (19, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("ثيم داكن ذهبي وأزرار لمس ضخمة وأداء وحفظ تلقائي "
@@ -695,6 +695,23 @@ def maybe_restore_session():
 # Operators
 # --------------------------------------------------------------------------
 
+
+def _invoke_dialog(context, operator, width):
+    """Props dialog with Arabic confirm/cancel when the build allows.
+
+    Newer cores accept confirm_text/cancel_text; older ones raise
+    TypeError, so fall back step by step to the plain dialog and
+    never break the tap that opened it.
+    """
+    wm = context.window_manager
+    for kwargs in ({"confirm_text": A("تأكيد"), "cancel_text": A("إلغاء")},
+                   {"confirm_text": A("تأكيد")}, {}):
+        try:
+            return wm.invoke_props_dialog(operator, width=width, **kwargs)
+        except TypeError:
+            continue
+    return wm.invoke_props_dialog(operator, width=width)
+
 class FORGE3D_OT_apply_preset(bpy.types.Operator):
     bl_idname = "forge3d.apply_preset"
     bl_label = A("وضع أداء الهاتف")
@@ -749,7 +766,7 @@ class FORGE3D_OT_first_run(bpy.types.Operator):
         mode = str(_config.get("restore_mode") or "CRASH").upper()
         self.restore_mode = mode if mode in ("CRASH", "ALWAYS", "NEVER") \
             else "CRASH"
-        return context.window_manager.invoke_props_dialog(self, width=540)
+        return _invoke_dialog(context, self, 540)
 
     def draw(self, context):
         layout = self.layout
@@ -832,7 +849,11 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
                ("ICO", A("كرة شبكية"), ""), ("MONKEY", A("قرد تجريبي"), ""),
                ("CIRCLE", A("دائرة"), ""), ("GRID", A("شبكة أرضية"), ""),
                ("CURVE", A("منحنى"), ""), ("ARMATURE", A("هيكل عظمي"), ""),
-               ("SUN", A("شمس"), ""), ("SPOT", A("كشاف"), "")],
+               ("SUN", A("شمس"), ""), ("SPOT", A("كشاف"), ""),
+               ("AREA_LIGHT", A("إضاءة مسطحة"), ""),
+               ("POINT_LIGHT", A("إضاءة نقطة"), ""),
+               ("SPEAKER", A("مكبر صوت"), ""),
+               ("FORCE_FIELD", A("مجال قوة"), "")],
         default="CUBE")
 
     def execute(self, context):
@@ -862,6 +883,11 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
             "ARMATURE": lambda: bpy.ops.object.armature_add(),
             "SUN": lambda: bpy.ops.object.light_add(type="SUN"),
             "SPOT": lambda: bpy.ops.object.light_add(type="SPOT"),
+            "AREA_LIGHT": lambda: bpy.ops.object.light_add(type="AREA"),
+            "POINT_LIGHT": lambda: bpy.ops.object.light_add(type="POINT"),
+            "SPEAKER": lambda: bpy.ops.object.speaker_add(),
+            "FORCE_FIELD": lambda: bpy.ops.object.effector_add(
+                type="FORCE"),
         }
         try:
             actions[self.kind]()
@@ -928,7 +954,7 @@ TUTORIAL_STEPS = (
       "زر المشاركة ينسخ مسار الملف لأي تطبيق",
       "وضع توفير البطارية يطيل وقت العمل")),
     ("جديد في هذا الإصدار",
-     ("74 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("90 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "خامات وإضاءة وحركات جاهزة أكثر من قبل",
       "ابحث بالعربي عن أي أداة واضغط الزر الكبير",
       "كل الأزرار كبيرة ومصممة للمس على الهاتف")),
@@ -937,8 +963,8 @@ TUTORIAL_STEPS = (
       "الرندر الفائق لأعلى جودة ممكنة",
       "اختر كاميرا جاهزة قبل التصوير النهائي",
       "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
-    ("مشاهد v18 الجديدة",
-     ("74 مشهدًا وموديلًا: أهرامات ومسجد وبيت شجرة",
+    ("مشاهد جديدة سابقة",
+     ("90 مشهدًا وموديلًا: أهرامات ومسجد وبيت شجرة",
       "منطاد ومروحية وغواصة ودراجة وجيتار وبيانو",
       "ديناصور وقطة لطيفة وحوض سمك متحرك",
       "كل مشهد بخامات وإضاءة وكاميرا جاهزة")),
@@ -957,6 +983,46 @@ TUTORIAL_STEPS = (
       "رندر مسودة سريعة للمعاينة",
       "رندر ملصق كبير بأعلى دقة",
       "أزرار لمس أضخم في كل اللوحات")),
+    ("مشاهد v19 الجديدة",
+     ("90 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+      "معبد مصري وفلوكة النيل ومخبز وورشة",
+      "تنين وفيل وكلب وبطريق وطقم طبول",
+      "ابحث بالعربي عن المشهد واضغط الزر الكبير")),
+    ("خامات v19",
+     ("بلاتين وذهبي أسود وجمشت وفيروز",
+      "بلوط وجوز وكتان وحرير وردي",
+      "زجاج أحمر وبنفسجي ونيون أزرق وأحمر",
+      "حمم بركانية وتوهج جليدي بنقرة واحدة")),
+    ("إضاءة وكاميرات v19",
+     ("شمس مصرية وغسق النيل وشفق قطبي",
+      "إضاءة مخبز وورشة وفضاء أزرق ونار تنين",
+      "كاميرات بطولية وعمودية للقصص وأيزومترية",
+      "جرّب إضاءة ثم كاميرا قبل الرندر")),
+    ("حركات v19",
+     ("تدحرج أمامي وجانبي وقفز ودوران",
+      "مسار ثمانية ومتعرج وسقوط وارتداد",
+      "إعصار دوار وطفو مع دوران ونبض ودوران",
+      "مسح الكاميرا وصعودها لتصوير سينمائي")),
+    ("نمذجة v19",
+     ("مرآة مزدوجة وشبكة مكررة بصفوف وأعمدة",
+      "قماش واقعي وجسم لين وهيكل جلدي",
+      "ظهور تدريجي وقناع إخفاء وتفاصيل متعددة",
+      "نقل سريع لليمين واليسار والأمام والخلف")),
+    ("نحت v19",
+     ("تماثل يمين وشمال أثناء النحت",
+      "تفاصيل ديناميكية وإعادة شبكة فوكسل",
+      "مسح القناع وعكسه ومجموعات الوجوه",
+      "غمر التفاصيل وإعادة ضبط الفرشاة")),
+    ("رسم v19",
+     ("تلوين مخطط وشرائط ومنقط ودائري",
+      "تلوين لونين وتلوين عشوائي مرح",
+      "ألوان رملي وسماوي وعشبي وشوكولاتة",
+      "لوّن بنقرة ثم أكمل بفرشاة الرسم")),
+    ("تصدير ورندر v19",
+     ("تصدير ABC لحركة السينما وX3D للويب",
+      "رندر سينمائي وطباعة كبيرة وسوشيال",
+      "رندر قصة عمودية لهاتفك بنقرة",
+      "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
 )
 
 
@@ -973,7 +1039,7 @@ class FORGE3D_OT_studio_tutorial(bpy.types.Operator):
         default="0")
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=560)
+        return _invoke_dialog(context, self, 560)
 
     def draw(self, context):
         layout = self.layout
@@ -1114,7 +1180,7 @@ class FORGE3D_OT_studio_open_recent(bpy.types.Operator):
 class FORGE3D_OT_studio_export(bpy.types.Operator):
     bl_idname = "forge3d.studio_export"
     bl_label = A("تصدير المشروع")
-    bl_description = A("صدّر مشروعك بصيغة GLB أو OBJ أو STL أو FBX أو PLY أو glTF أو USD")
+    bl_description = A("صدّر مشروعك بتسع صيغ منها ABC وX3D")
     bl_options = {"REGISTER"}
 
     kind: bpy.props.EnumProperty(
@@ -1126,6 +1192,8 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
                ("PLY", "PLY", A("للمسح والطباعة")),
                ("GLTF", "glTF", A("ملفات منفصلة للويب")),
                ("USD", "USD", A("للواقع المعزز")),
+               ("ABC", "ABC", A("حركة للسينما")),
+               ("X3D", "X3D", A("صيغة ويب ثلاثية")),
                ("BLEND", A("نسخة المشروع"), A("ملف قابل للتحرير"))],
         default="GLB")
 
@@ -1157,6 +1225,15 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
             elif self.kind == "USD":
                 path = os.path.join(folder, base + ".usdc")
                 bpy.ops.wm.usd_export(filepath=path)
+            elif self.kind == "ABC":
+                path = os.path.join(folder, base + ".abc")
+                bpy.ops.wm.alembic_export(filepath=path)
+            elif self.kind == "X3D":
+                path = os.path.join(folder, base + ".x3d")
+                try:
+                    bpy.ops.export_scene.x3d(filepath=path)
+                except Exception:
+                    bpy.ops.wm.x3d_export(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
@@ -1179,15 +1256,20 @@ class FORGE3D_OT_studio_render(bpy.types.Operator):
         name=A("جودة التصوير"),
         items=[("DRAFT", A("مسودة"), ""), ("FAST", A("سريع"), ""),
                ("BALANCED", A("متوازن"), ""), ("HIGH", A("عالية"), ""),
-               ("ULTRA", A("فائقة"), ""), ("POSTER", A("ملصق كبير"), "")],
+               ("ULTRA", A("فائقة"), ""), ("POSTER", A("ملصق كبير"), ""),
+               ("CINEMA", A("سينمائي"), ""), ("PRINT", A("طباعة كبيرة"), ""),
+               ("SOCIAL", A("سوشيال سريع"), ""),
+               ("STORY", A("قصة عمودية"), "")],
         default="BALANCED")
 
     def execute(self, context):
         scene = context.scene
         samples = {"DRAFT": 8, "FAST": 16, "BALANCED": 32, "HIGH": 64,
-                   "ULTRA": 128, "POSTER": 192}[self.quality]
+                   "ULTRA": 128, "POSTER": 192, "CINEMA": 96,
+                   "PRINT": 160, "SOCIAL": 40, "STORY": 48}[self.quality]
         percent = {"DRAFT": 35, "FAST": 50, "BALANCED": 75, "HIGH": 100,
-                   "ULTRA": 100, "POSTER": 125}[self.quality]
+                   "ULTRA": 100, "POSTER": 125, "CINEMA": 100,
+                   "PRINT": 150, "SOCIAL": 85, "STORY": 75}[self.quality]
         if _config.get("battery_saver"):
             samples, percent = 8, 50
         eevee = getattr(scene, "eevee", None)
