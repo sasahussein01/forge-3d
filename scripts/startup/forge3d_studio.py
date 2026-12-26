@@ -1,4 +1,4 @@
-# Forge 3D Studio v4 — phone-first workspace redesign
+# Forge 3D Studio v5 — phone-first workspace, desktop areas hidden
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
 Forge Studio، قوالب وموديلات بنقرة، بلا قوائم سطح مكتب صغيرة.
@@ -18,7 +18,7 @@ from bpy.types import Operator, Panel
 bl_info = {
     "name": "Forge 3D Studio (phone-first UI)",
     "author": "Forge 3D",
-    "version": (4, 0, 0),
+    "version": (5, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": "Phone-first workspace: huge touch toolbar, home "
@@ -26,7 +26,7 @@ bl_info = {
 }
 
 GOLD = (0.79, 0.66, 0.42)
-_done = {"reshaped": False, "home_shown": False}
+_done = {"reshaped": False, "home_shown": False, "maximized": False}
 
 
 
@@ -162,7 +162,7 @@ def reshape_screen():
             _set(space, "show_region_toolbar", False)   # tiny desktop tools
             _set(space, "show_region_header", False)    # mode/menu header
             _set(space, "show_region_tool_header", True)  # our big toolbar
-            _set(space, "show_region_ui", False)        # Forge panels on demand
+            _set(space, "show_region_ui", True)         # Forge panels, big touch
             _set(space, "show_gizmo", True)
             _set(space, "show_gizmo_navigate", True)
             _set(space, "show_gizmo_tool", True)
@@ -179,8 +179,30 @@ def reshape_screen():
             _set(overlay, "show_axis_x", True)
             _set(overlay, "show_axis_y", True)
             _set(overlay, "show_cursor", False)
-        elif area.type == "PROPERTIES":
-            _set(space, "show_region_header", True)
+        elif area.type in ("PROPERTIES", "OUTLINER", "DOPESHEET_EDITOR",
+                           "TIMELINE", "INFO"):
+            _set(space, "show_region_header", False)
+    # v5: hide the global status bar (Memory/VRAM/version strip).
+    _set(screen, "show_statusbar", False)
+    print("Forge Studio v5: areas before maximize:",
+          [(a.type, a.width, a.height) for a in screen.areas], flush=True)
+    # v5: maximize the 3D viewport with Blender's own fullscreen-area
+    # operator (Focus/Maximize). This HIDES Outliner/Properties/Timeline
+    # without closing or deleting any area (closing crashed in v4).
+    # Fully reversible from the big toolbar "قوائم" button.
+    if not _done["maximized"] and len(screen.areas) > 1:
+        view3d = next((a for a in screen.areas if a.type == "VIEW_3D"), None)
+        if view3d is not None:
+            try:
+                win = bpy.context.window
+                with bpy.context.temp_override(window=win, screen=screen,
+                                               area=view3d):
+                    bpy.ops.screen.screen_full_area(use_hide_panels=False)
+                _done["maximized"] = True
+                print("Forge Studio v5: viewport maximized, areas now:",
+                      [a.type for a in bpy.context.screen.areas], flush=True)
+            except Exception as exc:
+                print("Forge Studio v5: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -308,6 +330,25 @@ class FORGE3D_OT_mode(Operator):
         return {"FINISHED"}
 
 
+class FORGE3D_OT_toggle_desktop(Operator):
+    """إظهار/إخفاء قوائم سطح المكتب (Outliner/Properties/Timeline)"""
+    bl_idname = "forge3d.toggle_desktop"
+    bl_label = "Toggle Desktop Areas"
+    bl_options = {"REGISTER"}
+
+    def execute(self, context):
+        try:
+            bpy.ops.screen.screen_full_area(use_hide_panels=False)
+            screen = context.screen
+            if screen is not None and hasattr(screen, "show_statusbar"):
+                screen.show_statusbar = len(screen.areas) > 1
+            _done["maximized"] = len(context.screen.areas) <= 1
+        except Exception as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
 # ------------------------------------------------------------- big toolbar
 def _draw_big_toolbar(self, context):
     layout = self.layout
@@ -329,7 +370,8 @@ def _draw_big_toolbar(self, context):
     row.operator("forge3d.shortcut", text=A("حذف"),
                  icon="TRASH").action = "DELETE"
     row.operator("ed.undo", text="", icon="LOOP_BACK")
-    row.operator("ed.redo", text="", icon="LOOP_FORWARDS")
+    row.operator("forge3d.toggle_desktop", text=A("قوائم"),
+                 icon="FULLSCREEN_EXIT")
     row.operator("forge3d.shortcut", text=A("حفظ"),
                  icon="FILE_TICK").action = "SAVE"
 
@@ -463,7 +505,7 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
         col.operator("forge3d.help_ar", text=A("تعليمات عربية"), icon="HELP")
 
 
-_CLASSES = (FORGE3D_OT_home, FORGE3D_OT_mode, FORGE3D_PT_studio_create,
+_CLASSES = (FORGE3D_OT_home, FORGE3D_OT_mode, FORGE3D_OT_toggle_desktop, FORGE3D_PT_studio_create,
             FORGE3D_PT_studio_edit, FORGE3D_PT_studio_look,
             FORGE3D_PT_studio_finish)
 
@@ -551,7 +593,7 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D Studio v4: phone-first UI loaded")
+    print("Forge 3D Studio v5: phone-first UI loaded, desktop areas hidden")
 
 
 def unregister():
