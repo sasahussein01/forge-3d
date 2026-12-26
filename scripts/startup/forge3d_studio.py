@@ -508,8 +508,10 @@ class FORGE3D_OT_home(Operator):
             layout.label(text=A("Forge 3D Studio — صمّم من هاتفك"))
         layout.label(text=A("اختر مشهدًا جاهزًا أو ابحث عن أداة وابدأ فورًا"))
         # Quick actions: search + scenes + open + help, all guarded.
+        # Heights trimmed after emulator test: at 2.3/2.0/2.1 the
+        # nature category + OK fell below the phone screen fold.
         row = layout.row(align=True)
-        row.scale_y = 2.3
+        row.scale_y = 1.9
         _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
         _btn(row, "forge3d.scenes_home", "المشاهد", "SCENE_DATA")
         _btn(row, "wm.open_mainfile", "فتح مشروع", "FILE_FOLDER")
@@ -518,7 +520,7 @@ class FORGE3D_OT_home(Operator):
         # Section tabs (redraws the dialog with the chosen section).
         try:
             tabs = layout.row(align=True)
-            tabs.scale_y = 2.0
+            tabs.scale_y = 1.7
             tabs.prop(self, "section", expand=True)
         except Exception:
             pass
@@ -540,7 +542,7 @@ class FORGE3D_OT_home(Operator):
         else:
             layout.label(text=A("مشاهد وموديلات جاهزة"),
                          icon="SCENE_DATA")
-            if _draw_scenes(layout, columns=4, scale_y=2.1) == 0:
+            if _draw_scenes(layout, columns=4, scale_y=1.5) == 0:
                 # No scenes script: classic templates take its place
                 # so the first screen is never empty or broken.
                 layout.label(
@@ -591,9 +593,9 @@ class FORGE3D_OT_toggle_desktop(Operator):
 
 # ------------------------------------------------------------- big toolbar
 def _draw_big_toolbar(self, context):
-    # v7: 14 buttons (added «مشاهد» + «بحث»). scale_x narrowed
-    # 0.80 -> 0.62 and labels shortened (بداية/أضف/حرّك/دوّر/كبّر)
-    # so the last button «حفظ» is never clipped off a phone screen.
+    # v7: 12 buttons (added «مشاهد» + «بحث», dropped تحرير/نسخ).
+    # Short labels (بداية/أضف/حرّك/دوّر/كبّر) at full scale_x = 1.0:
+    # emulator-verified readable with «حفظ» complete at the edge.
     # Every button is _btn-guarded; stage-D actions fall back to core
     # operators so the bar still works without the sibling scripts.
     layout = self.layout
