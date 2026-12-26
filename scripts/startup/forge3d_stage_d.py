@@ -15,6 +15,64 @@ import bpy
 from bpy.props import EnumProperty, StringProperty
 from bpy.types import Operator, Panel
 
+# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+_FORMS = {
+ "ء":("\ufe80",None,None,None),"آ":("\ufe81","\ufe82",None,None),
+ "أ":("\ufe83","\ufe84",None,None),"ؤ":("\ufe85","\ufe86",None,None),
+ "إ":("\ufe87","\ufe88",None,None),"ئ":("\ufe89","\ufe8a","\ufe8b","\ufe8c"),
+ "ا":("\ufe8d","\ufe8e",None,None),"ب":("\ufe8f","\ufe90","\ufe91","\ufe92"),
+ "ة":("\ufe93","\ufe94",None,None),"ت":("\ufe95","\ufe96","\ufe97","\ufe98"),
+ "ث":("\ufe99","\ufe9a","\ufe9b","\ufe9c"),"ج":("\ufe9d","\ufe9e","\ufe9f","\ufea0"),
+ "ح":("\ufea1","\ufea2","\ufea3","\ufea4"),"خ":("\ufea5","\ufea6","\ufea7","\ufea8"),
+ "د":("\ufea9","\ufeaa",None,None),"ذ":("\ufeab","\ufeac",None,None),
+ "ر":("\ufead","\ufeae",None,None),"ز":("\ufeaf","\ufeb0",None,None),
+ "س":("\ufeb1","\ufeb2","\ufeb3","\ufeb4"),"ش":("\ufeb5","\ufeb6","\ufeb7","\ufeb8"),
+ "ص":("\ufeb9","\ufeba","\ufebb","\ufebc"),"ض":("\ufebd","\ufebe","\ufebf","\ufec0"),
+ "ط":("\ufec1","\ufec2","\ufec3","\ufec4"),"ظ":("\ufec5","\ufec6","\ufec7","\ufec8"),
+ "ع":("\ufec9","\ufeca","\ufecb","\ufecc"),"غ":("\ufecd","\ufece","\ufecf","\ufed0"),
+ "ف":("\ufed1","\ufed2","\ufed3","\ufed4"),"ق":("\ufed5","\ufed6","\ufed7","\ufed8"),
+ "ك":("\ufed9","\ufeda","\ufedb","\ufedc"),"ل":("\ufedd","\ufede","\ufedf","\ufee0"),
+ "م":("\ufee1","\ufee2","\ufee3","\ufee4"),"ن":("\ufee5","\ufee6","\ufee7","\ufee8"),
+ "ه":("\ufee9","\ufeea","\ufeeb","\ufeec"),"و":("\ufeed","\ufeee",None,None),
+ "ى":("\ufeef","\ufef0",None,None),"ي":("\ufef1","\ufef2","\ufef3","\ufef4"),
+}
+_RIGHT_JOIN = set("اأإآدذرزوؤةى")
+
+def _shape_word(word):
+    out = []
+    n = len(word)
+    for i, ch in enumerate(word):
+        forms = _FORMS.get(ch)
+        if forms is None:
+            out.append(ch)
+            continue
+        prev = word[i - 1] if i > 0 else ""
+        nxt = word[i + 1] if i + 1 < n else ""
+        join_prev = prev in _FORMS and prev not in _RIGHT_JOIN
+        join_next = nxt in _FORMS and forms[2] is not None
+        if join_prev and join_next:
+            out.append(forms[3] or forms[1] or forms[0])
+        elif join_prev:
+            out.append(forms[1] or forms[0])
+        elif join_next:
+            out.append(forms[2] or forms[0])
+        else:
+            out.append(forms[0])
+    return "".join(reversed(out))
+
+def A(text):
+    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    if not any("\u0600" <= c <= "\u06ff" for c in text):
+        return text
+    parts = []
+    for token in text.split(" "):
+        if any("\u0600" <= c <= "\u06ff" for c in token):
+            parts.append(_shape_word(token))
+        else:
+            parts.append(token)
+    return " ".join(reversed(parts))
+
+
 bl_info = {
     "name": "Forge 3D Phone Pack (Stage D)",
     "author": "Forge 3D",
@@ -316,7 +374,7 @@ LIGHTING = {
 
 class FORGE3D_OT_template(Operator):
     bl_idname = "forge3d.template"
-    bl_label = "قالب مشهد"
+    bl_label = A("قالب مشهد")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, v[0], "") for k, v in TEMPLATES.items()])
 
@@ -334,7 +392,7 @@ class FORGE3D_OT_template(Operator):
 
 class FORGE3D_OT_material(Operator):
     bl_idname = "forge3d.material"
-    bl_label = "خامة سريعة"
+    bl_label = A("خامة سريعة")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, v[0], "") for k, v in MATERIALS.items()])
 
@@ -353,7 +411,7 @@ class FORGE3D_OT_material(Operator):
 
 class FORGE3D_OT_lighting(Operator):
     bl_idname = "forge3d.lighting"
-    bl_label = "إضاءة سريعة"
+    bl_label = A("إضاءة سريعة")
     bl_options = {'REGISTER', 'UNDO'}
     kind: EnumProperty(items=[(k, v[0], "") for k, v in LIGHTING.items()])
 
@@ -382,7 +440,7 @@ SCULPT_TOOLS = {
 
 class FORGE3D_OT_sculpt(Operator):
     bl_idname = "forge3d.sculpt_tool"
-    bl_label = "أداة نحت"
+    bl_label = A("أداة نحت")
     kind: EnumProperty(items=[(k, v[0], "") for k, v in SCULPT_TOOLS.items()])
 
     def execute(self, context):
@@ -401,7 +459,7 @@ class FORGE3D_OT_sculpt(Operator):
 
 class FORGE3D_OT_model(Operator):
     bl_idname = "forge3d.model_action"
-    bl_label = "نمذجة لمسية"
+    bl_label = A("نمذجة لمسية")
     bl_options = {'REGISTER', 'UNDO'}
     action: EnumProperty(items=[
         ('ADD_CUBE', "مكعب Cube", ""), ('ADD_SPHERE', "كرة Sphere", ""),
@@ -475,7 +533,7 @@ class FORGE3D_OT_model(Operator):
 class FORGE3D_OT_shortcut(Operator):
     """On-screen replacement for keyboard shortcuts (phones have none)."""
     bl_idname = "forge3d.shortcut"
-    bl_label = "اختصار شاشة"
+    bl_label = A("اختصار شاشة")
     action: EnumProperty(items=[
         ('UNDO', "تراجع Undo", ""), ('REDO', "إعادة Redo", ""),
         ('DUPLICATE', "نسخ Duplicate", ""), ('DELETE', "حذف Delete", ""),
@@ -558,7 +616,7 @@ class FORGE3D_OT_shortcut(Operator):
 class FORGE3D_OT_battery(Operator):
     """Battery saver: cuts Eevee samples/shadows/subdiv, restores on toggle."""
     bl_idname = "forge3d.battery_saver"
-    bl_label = "توفير البطارية"
+    bl_label = A("توفير البطارية")
     bl_options = {'REGISTER'}
 
     def execute(self, context):
@@ -609,7 +667,7 @@ def _export_dir():
 
 class FORGE3D_OT_export(Operator):
     bl_idname = "forge3d.export_one_tap"
-    bl_label = "تصدير بزر واحد"
+    bl_label = A("تصدير بزر واحد")
     kind: EnumProperty(items=[('GLB', "glTF / GLB", ""),
                               ('OBJ', "OBJ", ""),
                               ('BLEND', "نسخة .blend", "")])
@@ -686,7 +744,7 @@ def _on_save(_dummy):
 
 class FORGE3D_OT_open_recent(Operator):
     bl_idname = "forge3d.open_recent"
-    bl_label = "فتح مشروع"
+    bl_label = A("فتح مشروع")
     filepath: StringProperty(subtype='FILE_PATH')
 
     def execute(self, context):
@@ -699,7 +757,7 @@ class FORGE3D_OT_open_recent(Operator):
 
 class FORGE3D_OT_help(Operator):
     bl_idname = "forge3d.help_ar"
-    bl_label = "تعليمات عربية"
+    bl_label = A("تعليمات عربية")
     bl_options = {'REGISTER'}
 
     def invoke(self, context, event):
@@ -735,18 +793,22 @@ class _ForgePanel(Panel):
 
 
 class FORGE3D_PT_templates(_ForgePanel):
-    bl_label = "قوالب مشاهد Templates"
+    bl_label = A("12 قوالب مشاهد")
+    bl_order = 30
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_templates"
 
     def draw(self, context):
         layout = self.layout
         layout.scale_y = 1.6
         for key, (label, _fn) in TEMPLATES.items():
-            layout.operator("forge3d.template", text=label).kind = key
+            layout.operator("forge3d.template", text=A(label)).kind = key
 
 
 class FORGE3D_PT_materials(_ForgePanel):
-    bl_label = "خامات وإضاءة Materials"
+    bl_label = A("13 خامات وإضاءة")
+    bl_order = 31
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_materials"
 
     def draw(self, context):
@@ -754,16 +816,18 @@ class FORGE3D_PT_materials(_ForgePanel):
         layout.scale_y = 1.5
         grid = layout.grid_flow(columns=2, align=True)
         for key, (label, _fn) in MATERIALS.items():
-            grid.operator("forge3d.material", text=label).kind = key
+            grid.operator("forge3d.material", text=A(label)).kind = key
         layout.separator()
-        layout.label(text="إضاءة جاهزة Lighting")
+        layout.label(text=A("إضاءة جاهزة"))
         grid = layout.grid_flow(columns=2, align=True)
         for key, (label, _fn) in LIGHTING.items():
-            grid.operator("forge3d.lighting", text=label).kind = key
+            grid.operator("forge3d.lighting", text=A(label)).kind = key
 
 
 class FORGE3D_PT_sculpt(_ForgePanel):
-    bl_label = "نحت ونمذجة Sculpt"
+    bl_label = A("14 نحت ونمذجة")
+    bl_order = 32
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_sculpt"
 
     def draw(self, context):
@@ -771,9 +835,9 @@ class FORGE3D_PT_sculpt(_ForgePanel):
         layout.scale_y = 1.5
         grid = layout.grid_flow(columns=2, align=True)
         for key, (label, _tool) in SCULPT_TOOLS.items():
-            grid.operator("forge3d.sculpt_tool", text=label).kind = key
+            grid.operator("forge3d.sculpt_tool", text=A(label)).kind = key
         layout.separator()
-        layout.label(text="إضافة ونمذجة Model")
+        layout.label(text=A("إضافة ونمذجة"))
         grid = layout.grid_flow(columns=3, align=True)
         for action, label in (
                 ('ADD_CUBE', "مكعب"), ('ADD_SPHERE', "كرة"),
@@ -784,11 +848,13 @@ class FORGE3D_PT_sculpt(_ForgePanel):
                 ('BEVEL', "حواف"), ('SMOOTH', "تنعيم"),
                 ('APPLY', "تطبيق"), ('ORIGIN', "الأصل"),
                 ('EDIT', "تحرير"), ('OBJECT', "مجسم")):
-            grid.operator("forge3d.model_action", text=label).action = action
+            grid.operator("forge3d.model_action", text=A(label)).action = action
 
 
 class FORGE3D_PT_shortcuts(_ForgePanel):
-    bl_label = "اختصارات الشاشة Shortcuts"
+    bl_label = A("15 اختصارات الشاشة")
+    bl_order = 33
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_shortcuts"
 
     def draw(self, context):
@@ -805,33 +871,37 @@ class FORGE3D_PT_shortcuts(_ForgePanel):
                 ('RIGHT', "جانبي"), ('SOLID', "مصمت"),
                 ('MATERIAL', "خامات"), ('RENDERED', "معاينة"),
                 ('WIREFRAME', "سلكي"), ('XRAY', "X-Ray")):
-            grid.operator("forge3d.shortcut", text=label).action = action
+            grid.operator("forge3d.shortcut", text=A(label)).action = action
 
 
 class FORGE3D_PT_export(_ForgePanel):
-    bl_label = "تصدير وبطارية Export"
+    bl_label = A("16 تصدير وبطارية")
+    bl_order = 34
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_export"
 
     def draw(self, context):
         layout = self.layout
         layout.scale_y = 1.7
         layout.operator("forge3d.export_one_tap",
-                        text="تصدير GLB بزر واحد").kind = 'GLB'
+                        text=A("تصدير GLB بزر واحد")).kind = 'GLB'
         layout.operator("forge3d.export_one_tap",
-                        text="تصدير OBJ بزر واحد").kind = 'OBJ'
+                        text=A("تصدير OBJ بزر واحد")).kind = 'OBJ'
         layout.operator("forge3d.export_one_tap",
-                        text="حفظ نسخة .blend").kind = 'BLEND'
+                        text=A("حفظ نسخة") + " .blend").kind = 'BLEND'
         layout.separator()
         on = bool(context.scene.get("forge_battery_saver"))
         layout.operator(
             "forge3d.battery_saver",
-            text="إيقاف توفير البطارية" if on else "تشغيل توفير البطارية",
+            text=A("إيقاف توفير البطارية") if on else A("تشغيل توفير البطارية"),
             depress=on)
-        layout.operator("forge3d.help_ar", text="تعليمات عربية Help")
+        layout.operator("forge3d.help_ar", text=A("تعليمات عربية"))
 
 
 class FORGE3D_PT_recents(_ForgePanel):
-    bl_label = "مشاريع حديثة Recent"
+    bl_label = A("17 مشاريع حديثة")
+    bl_order = 35
+    bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_recents"
 
     def draw(self, context):
@@ -839,7 +909,7 @@ class FORGE3D_PT_recents(_ForgePanel):
         layout.scale_y = 1.5
         recents = _scan_recents()
         if not recents:
-            layout.label(text="لا مشاريع بعد — احفظ مشروعك وسيظهر هنا")
+            layout.label(text=A("لا مشاريع بعد احفظ مشروعك وسيظهر هنا"))
             return
         for path in recents:
             op = layout.operator(
