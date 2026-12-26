@@ -644,9 +644,10 @@ def _screenshot_base64():
             ok = False
         if ok and os.path.exists(path):
             stats = _image_stats(path)
-            if stats.get("white_fraction", 0) < 0.92:
+            if (stats.get("white_fraction", 0) < 0.92
+                    and stats.get("mean_luminance", 0) > 0.01):
                 break
-            print("Forge MCP: screenshot near-white, retrying", stats)
+            print("Forge MCP: screenshot blank, retrying", stats)
     if not ok or not os.path.exists(path):
         raise RuntimeError("screenshot failed in this build")
     with open(path, "rb") as fh:
