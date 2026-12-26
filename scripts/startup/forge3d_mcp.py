@@ -327,9 +327,18 @@ def _frame_camera_view():
             return
         for area in screen.areas:
             if area.type == "VIEW_3D":
-                space = area.spaces.active
-                if space is not None and hasattr(space, "region_3d"):
-                    space.region_3d.view_perspective = "CAMERA"
+                for space in area.spaces:
+                    if hasattr(space, "region_3d") and space.region_3d:
+                        space.region_3d.view_perspective = "CAMERA"
+                region = next((r for r in area.regions
+                               if r.type == "WINDOW"), None)
+                if region is not None:
+                    try:
+                        with bpy.context.temp_override(area=area,
+                                                       region=region):
+                            bpy.ops.view3d.view_camera()
+                    except Exception:
+                        pass
     except Exception as exc:
         print("Forge MCP: camera view skipped:", exc)
 
