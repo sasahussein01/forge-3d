@@ -1,4 +1,4 @@
-# Forge 3D v24 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v25 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (24, 0, 0),
+    "version": (25, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -500,7 +500,7 @@ def build_city(description="", seed=7, style="modern", blocks=5):
                                          roughness=0.85),
                                     rot=(math.pi / 2, 0, 0), seg=16))
     span = blocks * step
-    _camera((span * 0.85, -span * 1.05, span * 0.72), (0, 0, 2.2), lens=36)
+    _camera((span * 1.05, -span * 1.3, span * 0.88), (0, 0, 2.2), lens=33)
     if night:
         _light("CityMoon", "SUN", (14, -10, 22), (0, 0, 0), 1.1,
                color=(0.72, 0.84, 1.0))
@@ -538,6 +538,9 @@ def _scene_info():
 
 def _find_object(name):
     obj = bpy.data.objects.get(str(name or ""))
+    if obj is None:
+        obj = next((o for o in bpy.data.objects
+                    if o.name == str(name or "")), None)
     if obj is None:
         raise ValueError("object not found: %s" % name)
     return obj
@@ -582,19 +585,28 @@ def _screenshot_base64():
     scene = bpy.context.scene
     stats = {}
     ok = False
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             _frame_camera_view()
             try:
                 bpy.context.view_layer.update()
             except Exception:
                 pass
-            for engine in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+            engines = (("BLENDER_WORKBENCH",) if attempt == 0
+                       else ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"))
+            for engine in engines:
                 try:
                     scene.render.engine = engine
                     break
                 except Exception:
                     continue
+            if attempt == 0:
+                try:
+                    shading = scene.display.shading
+                    shading.light = "STUDIO"
+                    shading.color_type = "MATERIAL"
+                except Exception:
+                    pass
             scene.render.filepath = path
             scene.render.image_settings.file_format = "PNG"
             scene.render.resolution_x = 960
@@ -612,7 +624,7 @@ def _screenshot_base64():
                         setattr(eevee, attr, val)
                     except Exception:
                         pass
-            if attempt == 1:
+            if attempt == 2:
                 # Near-white retry: darken world, add exposure balance.
                 try:
                     if scene.world is not None:
@@ -667,7 +679,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (275)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (311)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -719,7 +731,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 1574 أداة",
+    ("search_tools", "بحث عربي في 1762 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -778,7 +790,7 @@ TOOLS = [
          "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
          "radius": {"type": "number"}, "height": {"type": "number"},
          "frames": {"type": "integer"}}}),
-    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (96)",
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (120)",
      {"type": "object", "properties": {
          "key": {"type": "string"}, "object": {"type": "string"}},
       "required": ["key"]}),
@@ -810,6 +822,12 @@ TOOLS = [
     ("clear_scene", "مسح كل أجسام المشهد (اختياري إبقاء كاميرا وإضاءة)",
      {"type": "object", "properties": {
          "keep_camera_light": {"type": "boolean"}}}),
+    ('rename_object', 'إعادة تسمية جسم', {'type': 'object', 'properties': {'name': {'type': 'string'}, 'new_name': {'type': 'string'}}, 'required': ['name', 'new_name']}),
+    ('set_visibility', 'إظهار أو إخفاء جسم', {'type': 'object', 'properties': {'name': {'type': 'string'}, 'visible': {'type': 'boolean'}}, 'required': ['name']}),
+    ('set_frame', 'الانتقال لإطار حركة', {'type': 'object', 'properties': {'frame': {'type': 'integer'}}, 'required': ['frame']}),
+    ('get_object', 'تفاصيل جسم واحد', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
+    ('add_modifier', 'إضافة معدّل لجسم', {'type': 'object', 'properties': {'name': {'type': 'string'}, 'modifier': {'type': 'string'}}, 'required': ['name', 'modifier']}),
+    ('frame_selected', 'تأطير العرض على المحدد', {'type': 'object', 'properties': {}}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -819,12 +837,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "24",
+        return {"app": "Forge 3D", "version": "25",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 275, "search_tools": 1574}
+                "scenes": 311, "search_tools": 1762}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -1233,6 +1251,67 @@ def _tool_call(name, args):
                 pass
         return {"removed": removed, "objects": len(bpy.data.objects),
                 "keep_camera_light": keep}
+
+    if name == "rename_object":
+        obj = _find_object(args.get("name"))
+        old = obj.name
+        obj.name = str(args.get("new_name") or old)
+        return {"renamed_from": old, "name": obj.name}
+    if name == "set_visibility":
+        obj = _find_object(args.get("name"))
+        visible = bool(args.get("visible", True))
+        try:
+            obj.hide_viewport = not visible
+        except Exception:
+            pass
+        try:
+            obj.hide_render = not visible
+        except Exception:
+            pass
+        return {"name": obj.name, "visible": visible}
+    if name == "set_frame":
+        frame = max(1, int(args.get("frame") or 1))
+        scene = bpy.context.scene
+        scene.frame_start = min(scene.frame_start, frame)
+        scene.frame_end = max(scene.frame_end, frame)
+        try:
+            scene.frame_set(frame)
+        except Exception:
+            scene.frame_current = frame
+        return {"frame": scene.frame_current}
+    if name == "get_object":
+        obj = _find_object(args.get("name"))
+        return {"name": obj.name, "type": obj.type,
+                "location": list(obj.location),
+                "rotation": list(obj.rotation_euler),
+                "scale": list(obj.scale),
+                "dimensions": list(getattr(obj, "dimensions", (0, 0, 0))),
+                "materials": [m.name for m in
+                              getattr(obj.data, "materials", []) if m],
+                "modifiers": [m.name for m in
+                              getattr(obj, "modifiers", [])]}
+    if name == "add_modifier":
+        obj = _find_object(args.get("name"))
+        mod_type = str(args.get("modifier") or "BEVEL").upper()
+        mod = obj.modifiers.new("ForgeAgent" + mod_type.title(), mod_type)
+        return {"name": obj.name, "modifier": mod.name, "type": mod_type}
+    if name == "frame_selected":
+        try:
+            screen = bpy.context.screen
+            if screen is not None:
+                for area in screen.areas:
+                    if area.type == "VIEW_3D":
+                        region = next((r for r in area.regions
+                                       if r.type == "WINDOW"), None)
+                        if region is not None:
+                            with bpy.context.temp_override(area=area,
+                                                           region=region):
+                                bpy.ops.view3d.view_selected()
+                        break
+        except Exception:
+            pass
+        return {"framed_selected": True,
+                "selected": [o.name for o in bpy.context.selected_objects]}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -1247,7 +1326,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "24"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "25"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -1310,7 +1389,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "24",
+                {"app": "Forge 3D MCP", "version": "25",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -1362,18 +1441,33 @@ class Tunnel:
         self.sockets = []
 
     def _run(self):
+        # Bounded retry: free tunnels flap (504/drops); retry the
+        # provider cycle with backoff instead of dying on first drop.
         errors = []
-        for name, fn in (("tunnelmole", self._tunnelmole),
-                         ("bore.pub", self._bore),
-                         ("localtunnel", self._localtunnel)):
+        for cycle in range(6):
             if self.stopping:
                 return
-            try:
-                fn()
+            for name, fn in (("tunnelmole", self._tunnelmole),
+                             ("bore.pub", self._bore),
+                             ("localtunnel", self._localtunnel)):
+                if self.stopping:
+                    return
+                try:
+                    fn()
+                    if self.stopping:
+                        return
+                    raise RuntimeError("tunnel closed")
+                except Exception as exc:
+                    errors.append("%s: %s" % (name, exc))
+                    print("Forge MCP tunnel %s failed (cycle %d): %s"
+                          % (name, cycle, exc), flush=True)
+                    if not self.stopping:
+                        _state["public_url"] = ""
+                        _state["provider"] = ""
+                        _state["status"] = "connecting"
+            if self.stopping:
                 return
-            except Exception as exc:
-                errors.append("%s: %s" % (name, exc))
-                print("Forge MCP tunnel %s failed: %s" % (name, exc))
+            time.sleep(min(30.0, 3.0 * (cycle + 1)))
         if not self.stopping:
             _state["status"] = "error"
             _state["error"] = " | ".join(errors)[:400]
@@ -1707,8 +1801,12 @@ def start_mcp():
         # CI harness only: publish url+token to a file adb can pull.
         # Never set in the shipped app flow.
         def _publish():
-            for _ in range(90):
-                if _state["public_url"]:
+            last_url = ""
+            for _ in range(900):
+                if not _state["running"]:
+                    return
+                if _state["public_url"] and _state["public_url"] != last_url:
+                    last_url = _state["public_url"]
                     payload = json.dumps(
                         {"url": _state["public_url"],
                          "token": _state["token"],
@@ -1721,9 +1819,6 @@ def start_mcp():
                                 fh.write(payload)
                         except Exception:
                             pass
-                    return
-                if _state["status"] == "error" or not _state["running"]:
-                    return
                 time.sleep(1.0)
         threading.Thread(target=_publish, daemon=True).start()
     print("Forge MCP: local server on 127.0.0.1:%d, tunnel connecting"
@@ -1929,7 +2024,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v24: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v25: public tunnel server ready (off until tap)")
 
 
 def unregister():
