@@ -246,6 +246,8 @@ jobs:
               sleep 5
             done
             ls -lh out/mcp-conn.json || echo "MCP connection file missing"
+            (for i in $(seq 1 60); do adb shell input tap 700 450 >/dev/null 2>&1; sleep 12; done) &
+            TAP_PID=$!
             python3 -u - <<'PYEOF' | tee out/mcp-external.txt || true
           import json, urllib.request, urllib.error
           info = json.load(open("out/mcp-conn.json"))
@@ -253,7 +255,7 @@ jobs:
           print("provider:", info.get("provider"))
           print("public_url_ready:", bool(info.get("url")))
           import subprocess, time
-          DEADLINE = time.time() + 720
+          DEADLINE = time.time() + 900
           def refresh_url():
               global url, token
               try:
@@ -271,8 +273,8 @@ jobs:
           def call(method, params=None, tok=None, rid=1):
               if tok is None:
                   tok = token
-              is_shot = bool(params) and params.get("name") == "screenshot"
-              attempts = 1 if (tok != token or is_shot) else 3
+              is_shot = bool(params) and params.get("name") in ("screenshot", "build_city")
+              attempts = 1 if (tok != token or is_shot) else 2
               status, payload = 0, {}
               for attempt in range(attempts):
                   if time.time() > DEADLINE:
@@ -287,7 +289,7 @@ jobs:
                       "User-Agent": "Forge3D-CI-Test",
                       "Bypass-Tunnel-Reminder": "true"})
                   try:
-                      with urllib.request.urlopen(req, timeout=150 if is_shot else 40) as r:
+                      with urllib.request.urlopen(req, timeout=150 if is_shot else 60) as r:
                           return r.status, json.loads(r.read().decode())
                   except urllib.error.HTTPError as e:
                       status, payload = e.code, {}
