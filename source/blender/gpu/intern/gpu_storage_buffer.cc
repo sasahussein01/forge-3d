@@ -63,6 +63,9 @@ gpu::StorageBuf *GPU_storagebuf_create_ex(size_t size,
 {
   StorageBuf *ssbo = GPUBackend::get()->storagebuf_alloc(size, usage, name);
   /* Direct init. */
+  if (ssbo == nullptr) {
+    return nullptr;
+  }
   if (data != nullptr) {
     ssbo->update(data);
   }
@@ -81,34 +84,48 @@ void GPU_storagebuf_free(gpu::StorageBuf *ssbo)
   delete ssbo;
 }
 
+/* A backend may hand back nullptr (dummy backend on unsupported GPUs).
+ * Callers do not null-check, so every entry point below must tolerate it
+ * instead of crashing during startup (DebugDraw::reset -> push_update). */
+
 void GPU_storagebuf_usage_size_set(gpu::StorageBuf *ssbo, size_t usage_size)
 {
-  ssbo->usage_size_set(usage_size);
+  if (ssbo) {
+    ssbo->usage_size_set(usage_size);
+  }
 }
 
 size_t GPU_storagebuf_usage_size_get(const gpu::StorageBuf *ssbo)
 {
-  return ssbo->usage_size_get();
+  return ssbo ? ssbo->usage_size_get() : 0;
 }
 
 void GPU_storagebuf_update(gpu::StorageBuf *ssbo, const void *data)
 {
-  ssbo->update(data);
+  if (ssbo) {
+    ssbo->update(data);
+  }
 }
 
 void GPU_storagebuf_bind(gpu::StorageBuf *ssbo, int slot)
 {
-  ssbo->bind(slot);
+  if (ssbo) {
+    ssbo->bind(slot);
+  }
 }
 
 void GPU_storagebuf_unbind(gpu::StorageBuf *ssbo)
 {
-  ssbo->unbind();
+  if (ssbo) {
+    ssbo->unbind();
+  }
 }
 
 void GPU_storagebuf_debug_unbind_all()
 {
-  Context::get()->debug_unbind_all_ssbo();
+  if (Context *ctx = Context::get()) {
+    ctx->debug_unbind_all_ssbo();
+  }
 }
 
 void GPU_storagebuf_clear_to_zero(gpu::StorageBuf *ssbo)
@@ -118,28 +135,38 @@ void GPU_storagebuf_clear_to_zero(gpu::StorageBuf *ssbo)
 
 void GPU_storagebuf_clear(gpu::StorageBuf *ssbo, uint32_t clear_value)
 {
-  ssbo->clear(clear_value);
+  if (ssbo) {
+    ssbo->clear(clear_value);
+  }
 }
 
 void GPU_storagebuf_copy_sub_from_vertbuf(
     gpu::StorageBuf *ssbo, gpu::VertBuf *src, uint dst_offset, uint src_offset, uint copy_size)
 {
-  ssbo->copy_sub(src, dst_offset, src_offset, copy_size);
+  if (ssbo) {
+    ssbo->copy_sub(src, dst_offset, src_offset, copy_size);
+  }
 }
 
 void GPU_storagebuf_sync_to_host(gpu::StorageBuf *ssbo)
 {
-  ssbo->async_flush_to_host();
+  if (ssbo) {
+    ssbo->async_flush_to_host();
+  }
 }
 
 void GPU_storagebuf_read(gpu::StorageBuf *ssbo, void *data)
 {
-  ssbo->read(data);
+  if (ssbo) {
+    ssbo->read(data);
+  }
 }
 
 void GPU_storagebuf_sync_as_indirect_buffer(gpu::StorageBuf *ssbo)
 {
-  ssbo->sync_as_indirect_buffer();
+  if (ssbo) {
+    ssbo->sync_as_indirect_buffer();
+  }
 }
 
 /** \} */
