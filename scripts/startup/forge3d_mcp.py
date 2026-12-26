@@ -1,4 +1,4 @@
-# Forge 3D v27 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v28 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (27, 0, 0),
+    "version": (28, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -575,7 +575,7 @@ def _image_stats(path):
 def _screenshot_base64():
     """Real render of the scene, hardened against black/white frames.
 
-    v27: guarantees an active camera, un-hides render objects, adds a
+    v28: guarantees an active camera, un-hides render objects, adds a
     strong named sun+area rig, forces RGB (no zero-alpha PNG), disables
     compositing/sequencer, neutralises view transform/exposure and
     brightens the world per attempt (Workbench studio/material first,
@@ -794,7 +794,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (383)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (419)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -846,7 +846,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 2138 أداة",
+    ("search_tools", "بحث عربي في 2326 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -905,7 +905,7 @@ TOOLS = [
          "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
          "radius": {"type": "number"}, "height": {"type": "number"},
          "frames": {"type": "integer"}}}),
-    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (168)",
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (192)",
      {"type": "object", "properties": {
          "key": {"type": "string"}, "object": {"type": "string"}},
       "required": ["key"]}),
@@ -955,6 +955,12 @@ TOOLS = [
     ('duplicate_selected', 'نسخ كل الأجسام المحددة', {'type': 'object', 'properties': {}}),
     ('ground_objects', 'إسقاط الأجسام المحددة على الأرض', {'type': 'object', 'properties': {}}),
     ('object_bounds', 'أبعاد ومركز جسم', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
+    ('join_selected', 'دمج الأجسام المحددة في جسم واحد', {'type': 'object', 'properties': {}}),
+    ('set_origin_center', 'نقل أصل جسم إلى مركزه الهندسي', {'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}),
+    ('scale_all', 'تكبير أو تصغير كل الأجسام بعامل', {'type': 'object', 'properties': {'factor': {'type': 'number'}}, 'required': ['factor']}),
+    ('rotate_all', 'تدوير كل الأجسام حول المحور العمودي', {'type': 'object', 'properties': {'degrees': {'type': 'number'}}, 'required': ['degrees']}),
+    ('delete_by_type', 'حذف كل أجسام نوع معين', {'type': 'object', 'properties': {'type': {'type': 'string'}}, 'required': ['type']}),
+    ('rename_prefix', 'إضافة بادئة لأسماء الأجسام المحددة', {'type': 'object', 'properties': {'prefix': {'type': 'string'}}, 'required': ['prefix']}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -964,12 +970,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "27",
+        return {"app": "Forge 3D", "version": "28",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 383, "search_tools": 2138}
+                "scenes": 419, "search_tools": 2326}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -1572,6 +1578,77 @@ def _tool_call(name, args):
                 "dimensions": [round(float(v), 4) for v in dims],
                 "location": [round(float(v), 4) for v in obj.location],
                 "type": obj.type}
+    if name == "join_selected":
+        chosen = [o for o in bpy.context.selected_objects
+                  if o.type == "MESH"]
+        if len(chosen) < 2:
+            return {"joined": 0, "objects": len(bpy.data.objects)}
+        bpy.context.view_layer.objects.active = chosen[0]
+        ok = _call_op("object.join")
+        return {"joined": len(chosen) if ok else 0,
+                "objects": len(bpy.data.objects),
+                "active": chosen[0].name}
+    if name == "set_origin_center":
+        obj = _find_object(args.get("name"))
+        for other in bpy.data.objects:
+            try:
+                other.select_set(other is obj)
+            except Exception:
+                pass
+        bpy.context.view_layer.objects.active = obj
+        ok = _call_op("object.origin_set", type="ORIGIN_GEOMETRY",
+                      center="BOUNDS")
+        return {"name": obj.name, "origin_centered": bool(ok)}
+    if name == "scale_all":
+        factor = float(args.get("factor") or 1.0)
+        if factor <= 0:
+            raise ValueError("factor must be positive")
+        scaled = 0
+        for obj in bpy.data.objects:
+            try:
+                obj.scale = tuple(float(v) * factor for v in obj.scale)
+                obj.location = tuple(float(v) * factor
+                                     for v in obj.location)
+                scaled += 1
+            except Exception:
+                pass
+        return {"scaled": scaled, "factor": factor}
+    if name == "rotate_all":
+        degrees = float(args.get("degrees") or 0.0)
+        rotated = 0
+        for obj in bpy.data.objects:
+            try:
+                rot = list(obj.rotation_euler)
+                rot[2] += math.radians(degrees)
+                obj.rotation_euler = tuple(rot)
+                rotated += 1
+            except Exception:
+                pass
+        return {"rotated": rotated, "degrees": degrees}
+    if name == "delete_by_type":
+        wanted = str(args.get("type") or "").upper()
+        removed = 0
+        for obj in list(bpy.data.objects):
+            if obj.type == wanted:
+                try:
+                    bpy.data.objects.remove(obj, do_unlink=True)
+                    removed += 1
+                except Exception:
+                    pass
+        return {"removed": removed, "type": wanted,
+                "objects": len(bpy.data.objects)}
+    if name == "rename_prefix":
+        prefix = str(args.get("prefix") or "")
+        chosen = list(bpy.context.selected_objects) or list(bpy.data.objects)
+        renamed = []
+        for obj in chosen:
+            try:
+                if not obj.name.startswith(prefix):
+                    obj.name = prefix + obj.name
+                renamed.append(obj.name)
+            except Exception:
+                pass
+        return {"renamed": renamed[:50], "count": len(renamed)}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -1586,7 +1663,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "27"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "28"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -1651,7 +1728,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "27",
+                {"app": "Forge 3D MCP", "version": "28",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -2123,6 +2200,12 @@ def stop_mcp():
 
 # ------------------------------------------------------------ UI
 def _invoke_popup(context, operator, width):
+    # v28: close any open popup (e.g. the home dialog) so
+    # dialogs never stack on top of each other.
+    try:
+        bpy.ops.wm.popup_close()
+    except Exception:
+        pass
     try:
         return context.window_manager.invoke_popup(operator, width=width)
     except Exception:
@@ -2297,7 +2380,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v27: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v28: public tunnel server ready (off until tap)")
 
 
 def unregister():
