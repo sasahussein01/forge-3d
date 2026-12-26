@@ -1,4 +1,4 @@
-name: Forge 3D Studio v29 SDL fix API34 emulator test
+name: Forge 3D Studio v29 SDL fix API35 emulator test
 on:
   workflow_dispatch:
     inputs:
@@ -210,8 +210,8 @@ jobs:
           export ANDROID_AVD_HOME=$HOME/.android/avd
           mkdir -p $ANDROID_AVD_HOME out
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" "platform-tools"
-          echo no | avdmanager create avd -n forge -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
           emulator -avd forge -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
           timeout 180 adb wait-for-device || true
           for i in $(seq 1 36); do
