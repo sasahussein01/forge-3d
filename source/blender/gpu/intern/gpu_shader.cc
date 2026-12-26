@@ -101,6 +101,20 @@ std::string Shader::defines_declare(const shader::ShaderCreateInfo &info)
   return defines;
 }
 
+
+/* Forge 3D: the dummy backend (selected when no Vulkan device meets the
+ * minimum requirements, e.g. Adreno 618 stock driver without timeline
+ * semaphores) has no shader compiler. Dereferencing it crashed startup with
+ * SIGSEGV on a null `this` (ShaderCompiler::async_compilation). Guard every
+ * compiler entry point so an unsupported device degrades to "no shaders"
+ * instead of crashing; the Turnip build normally avoids this path entirely
+ * on Adreno hardware. */
+static ShaderCompiler *forge_compiler_or_null()
+{
+  GPUBackend *backend = GPUBackend::get();
+  return backend ? backend->get_compiler() : nullptr;
+}
+
 }  // namespace gpu
 
 using namespace blender::gpu;
@@ -227,7 +241,8 @@ gpu::Shader *GPU_shader_create_from_info(const GPUShaderCreateInfo *_info)
 {
   using namespace blender::gpu::shader;
   const ShaderCreateInfo &info = *reinterpret_cast<const ShaderCreateInfo *>(_info);
-  return GPUBackend::get()->get_compiler()->compile(info, false);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->compile(info, false) : nullptr;
 }
 
 std::string GPU_shader_preprocess_source(StringRefNull original,
@@ -313,7 +328,8 @@ gpu::Shader *GPU_shader_create_from_info_python(const GPUShaderCreateInfo *_info
                                    preprocess_source(info.fragment_source_generated)});
   }
 
-  gpu::Shader *result = GPUBackend::get()->get_compiler()->compile(info, false);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  gpu::Shader *result = compiler ? compiler->compile(info, false) : nullptr;
   return result;
 }
 
@@ -322,43 +338,61 @@ AsyncCompilationHandle GPU_shader_async_compilation(const GPUShaderCreateInfo *i
 {
   using namespace blender::gpu::shader;
   const ShaderCreateInfo *info_ = reinterpret_cast<const ShaderCreateInfo *>(info);
-  return GPUBackend::get()->get_compiler()->async_compilation(info_, priority);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->async_compilation(info_, priority) : 0;
 }
 
 bool GPU_shader_async_compilation_is_ready(AsyncCompilationHandle handle)
 {
-  return GPUBackend::get()->get_compiler()->async_compilation_is_ready(handle);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->async_compilation_is_ready(handle) : true;
 }
 
 gpu::Shader *GPU_shader_async_compilation_finalize(AsyncCompilationHandle &handle)
 {
-  Shader *result = GPUBackend::get()->get_compiler()->async_compilation_finalize(handle);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  if (!compiler) {
+    handle = 0;
+    return nullptr;
+  }
+  Shader *result = compiler->async_compilation_finalize(handle);
   return reinterpret_cast<gpu::Shader *>(result);
 }
 
 void GPU_shader_async_compilation_cancel(AsyncCompilationHandle &handle)
 {
-  GPUBackend::get()->get_compiler()->async_compilation_cancel(handle);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  if (compiler) {
+    compiler->async_compilation_cancel(handle);
+  }
+  handle = 0;
 }
 
 bool GPU_shader_compiler_has_pending_work()
 {
-  return GPUBackend::get()->get_compiler()->is_compiling();
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->is_compiling() : false;
 }
 
 void GPU_shader_compiler_wait_for_all()
 {
-  GPUBackend::get()->get_compiler()->wait_for_all();
+  if (ShaderCompiler *compiler = forge_compiler_or_null()) {
+    compiler->wait_for_all();
+  }
 }
 
 void GPU_shader_compiler_pause()
 {
-  GPUBackend::get()->get_compiler()->pause_all();
+  if (ShaderCompiler *compiler = forge_compiler_or_null()) {
+    compiler->pause_all();
+  }
 }
 
 void GPU_shader_compiler_resume()
 {
-  GPUBackend::get()->get_compiler()->continue_all();
+  if (ShaderCompiler *compiler = forge_compiler_or_null()) {
+    compiler->continue_all();
+  }
 }
 
 void GPU_shader_compile_static()
@@ -496,17 +530,23 @@ void Shader::specialization_constants_init(const shader::ShaderCreateInfo &info)
 AsyncSpecializationHandle GPU_shader_async_specialization(
     const ShaderSpecialization &specialization, CompilationPriority priority)
 {
-  return GPUBackend::get()->get_compiler()->async_specialization(specialization, priority);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->async_specialization(specialization, priority) : 0;
 }
 
 bool GPU_shader_async_specialization_is_ready(AsyncSpecializationHandle &handle)
 {
-  return GPUBackend::get()->get_compiler()->async_specialization_is_ready(handle);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  return compiler ? compiler->async_specialization_is_ready(handle) : true;
 }
 
 void GPU_shader_async_specialization_cancel(AsyncSpecializationHandle &handle)
 {
-  GPUBackend::get()->get_compiler()->async_compilation_cancel(handle);
+  ShaderCompiler *compiler = forge_compiler_or_null();
+  if (compiler) {
+    compiler->async_compilation_cancel(handle);
+  }
+  handle = 0;
 }
 
 /** \} */
