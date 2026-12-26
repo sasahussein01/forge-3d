@@ -1,0 +1,392 @@
+name: Forge 3D Studio v25 phone UI + MCP + libraries emulator test
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: Build run id containing forge3d-lite-c-apk artifact
+        required: true
+        default: '51948574435'
+      no_home:
+        description: Skip home dialog to screenshot workspace
+        required: false
+        default: '0'
+      scene:
+        description: Scene kind to build via forge3d.scene test harness (empty = none)
+        required: false
+        default: ''
+      dialog:
+        description: Dialog to open via test harness (empty, SEARCH, SCENES, SHAPES, CLASSIC, MCP, LIBRARY, MODELS, SKETCHFAB)
+        required: false
+        default: ''
+      mcp:
+        description: Start public MCP in harness and test it from outside the emulator (0/1)
+        required: false
+        default: '0'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout fix dex and studio script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            forge3d-fix
+            scripts/startup/forge3d_studio.py
+            scripts/startup/forge3d_scenes.py
+            scripts/startup/forge3d_tools.py
+            scripts/startup/forge3d_phone.py
+            scripts/startup/forge3d_stage_d.py
+            scripts/startup/forge3d_mcp.py
+            scripts/startup/forge3d_library.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-c-apk
+          run-id: ${{ inputs.apk_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Patch APK with Studio v25 UI, SDL dex and libforgeenv
+        env:
+          NO_HOME: ${{ inputs.no_home }}
+          SCENE: ${{ inputs.scene }}
+          DIALOG: ${{ inputs.dialog }}
+          MCP: ${{ inputs.mcp }}
+        run: |
+          set -x
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp apk/*.apk patched.apk
+          python3 - <<'PY'
+          import zipfile, os, shutil
+          # patch runtime inside patched.apk
+          with zipfile.ZipFile("patched.apk") as apk:
+              runtime = apk.read("assets/blender_runtime.zip")
+              items = [(i, apk.read(i.filename)) for i in apk.infolist()
+                       if not i.filename.startswith("META-INF/")]
+          open("runtime.zip","wb").write(runtime)
+          scripts = {}
+          for name in ("forge3d_studio.py", "forge3d_scenes.py",
+                       "forge3d_tools.py", "forge3d_phone.py",
+                       "forge3d_stage_d.py", "forge3d_mcp.py",
+                       "forge3d_library.py"):
+              scripts["scripts/startup/" + name] = open(
+                  "scripts/startup/" + name, "rb").read()
+          if os.environ.get("NO_HOME") == "1":
+              key = "scripts/startup/forge3d_studio.py"
+              scripts[key] = scripts[key].replace(
+                  b'os.environ.get("FORGE3D_NO_HOME") != "1"', b'False')
+          scene = os.environ.get("SCENE", "").strip()
+          dialog = os.environ.get("DIALOG", "").strip().upper()
+          mcp_test = os.environ.get("MCP", "").strip() == "1"
+          if scene or dialog or mcp_test:
+              # TEST HARNESS ONLY (not in shipped v25 APK): build one
+              # library scene through the real forge3d.scene operator.
+              harness = (
+                  "import bpy\n"
+                  "def _run():\n"
+                  "    try:\n"
+                  "        print('Forge Test: invoking scene KIND', flush=True)\n"
+                  "        scr = bpy.context.screen\n"
+                  "        v3d = next((a for a in scr.areas if a.type == 'VIEW_3D'), None)\n"
+                  "        if v3d is not None:\n"
+                  "            with bpy.context.temp_override(window=bpy.context.window, screen=scr, area=v3d):\n"
+                  "                result = bpy.ops.forge3d.scene(kind='KIND')\n"
+                  "        else:\n"
+                  "            result = bpy.ops.forge3d.scene(kind='KIND')\n"
+                  "        print('Forge Test Scene result:', result, 'objects:', len(bpy.data.objects), flush=True)\n"
+                  "        print('Forge Test objects:', [o.name for o in bpy.data.objects], flush=True)\n"
+                  "    except Exception as exc:\n"
+                  "        import traceback; traceback.print_exc()\n"
+                  "        print('Forge Test Scene failed:', exc, flush=True)\n"
+                  "    return None\n"
+                  "def _dialog():\n"
+                  "    try:\n"
+                  "        print('Forge Test: invoking dialog DIALOGKIND', flush=True)\n"
+                  "        scr = bpy.context.screen\n"
+                  "        v3d = next((a for a in scr.areas if a.type == 'VIEW_3D'), None)\n"
+                  "        ctx = bpy.context.temp_override(window=bpy.context.window, screen=scr, area=v3d) if v3d is not None else __import__('contextlib').nullcontext()\n"
+                  "        with ctx:\n"
+                  "            if 'DIALOGKIND' == 'SEARCH':\n"
+                  "                result = bpy.ops.forge3d.studio_search('INVOKE_DEFAULT')\n"
+                  "            elif 'DIALOGKIND' == 'SCENES':\n"
+                  "                result = bpy.ops.forge3d.scenes_home('INVOKE_DEFAULT')\n"
+                  "            elif 'DIALOGKIND' in ('SHAPES', 'CLASSIC'):\n"
+                  "                result = bpy.ops.forge3d.home('INVOKE_DEFAULT', section='DIALOGKIND')\n"
+                  "            elif 'DIALOGKIND' == 'MCP':\n"
+                  "                result = bpy.ops.forge3d.mcp_home('INVOKE_DEFAULT')\n"
+                  "            elif 'DIALOGKIND' in ('LIBRARY', 'MODELS', 'SKETCHFAB'):\n"
+                  "                section = {'LIBRARY': 'TEXTURES', 'MODELS': 'MODELS', 'SKETCHFAB': 'SKETCHFAB'}['DIALOGKIND']\n"
+                  "                if section == 'SKETCHFAB':\n"
+                  "                    print('Forge Test sketchfab search:', bpy.ops.forge3d.sketchfab_search(query='سيارة', license_filter='ALL', downloadable_only=True), flush=True)\n"
+                  "                result = bpy.ops.forge3d.library_home('INVOKE_DEFAULT', section=section)\n"
+                  "            else:\n"
+                  "                result = 'none'\n"
+                  "        print('Forge Test Dialog result:', result, flush=True)\n"
+                  "    except Exception as exc:\n"
+                  "        import traceback; traceback.print_exc()\n"
+                  "        print('Forge Test Dialog failed:', exc, flush=True)\n"
+                  "    return None\n"
+                  "def _mcp():\n"
+                  "    try:\n"
+                  "        import os as _os\n"
+                  "        _os.environ['FORGE3D_MCP_TEST'] = '1'\n"
+                  "        print('Forge Test MCP start:', bpy.ops.forge3d.mcp_start(), flush=True)\n"
+                  "    except Exception as exc:\n"
+                  "        import traceback; traceback.print_exc()\n"
+                  "        print('Forge Test MCP failed:', exc, flush=True)\n"
+                  "    return None\n"
+                  "def register():\n"
+                  "    if 'MCPFLAG' == '1':\n"
+                  "        if not bpy.app.timers.is_registered(_mcp):\n"
+                  "            bpy.app.timers.register(_mcp, first_interval=14.0, persistent=True)\n"
+                  "    if 'KIND':\n"
+                  "        if not bpy.app.timers.is_registered(_run):\n"
+                  "            bpy.app.timers.register(_run, first_interval=12.0, persistent=True)\n"
+                  "    if 'DIALOGKIND':\n"
+                  "        if not bpy.app.timers.is_registered(_dialog):\n"
+                  "            bpy.app.timers.register(_dialog, first_interval=18.0, persistent=True)\n"
+                  "    print('Forge Test harness loaded', flush=True)\n"
+                  "def unregister():\n"
+                  "    pass\n")
+              scripts["scripts/startup/forge3d_zztest.py"] = \
+                  harness.replace("DIALOGKIND", dialog).replace(
+                      "MCPFLAG", "1" if mcp_test else "0").replace(
+                      "KIND", scene).encode()
+          with zipfile.ZipFile("runtime.zip") as rt, zipfile.ZipFile(
+                  "runtime-new.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as out:
+              for item in rt.infolist():
+                  if item.filename in scripts:
+                      continue
+                  data = rt.read(item.filename)
+                  if item.filename == "scripts/startup/forge3d_phone.py":
+                      text = data.decode()
+                      text = text.replace('"first_run_done": False',
+                                          '"first_run_done": True')
+                      text = text.replace('_set(view, "show_splash", True)',
+                                          '_set(view, "show_splash", False)')
+                      data = text.encode()
+                  out.writestr(item, data)
+              for arc, data in scripts.items():
+                  compile(data.decode(), arc, "exec")
+                  out.writestr(arc, data)
+                  print("runtime script:", arc, len(data))
+          with zipfile.ZipFile("patched2.apk","w",zipfile.ZIP_DEFLATED,
+                               compresslevel=1) as out:
+              for item, data in items:
+                  if item.filename == "assets/blender_runtime.zip":
+                      out.write("runtime-new.zip", item.filename,
+                                compress_type=zipfile.ZIP_STORED)
+                  else:
+                      out.writestr(item, data,
+                                   compress_type=item.compress_type)
+          shutil.move("patched2.apk", "patched.apk")
+          PY
+          cp forge3d-fix/classes.dex classes.dex
+          NDK=$(ls -d $ANDROID_HOME/ndk/* | tail -1)
+          CLANG=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang
+          mkdir -p lib/arm64-v8a
+          $CLANG -shared -o lib/arm64-v8a/libforgeenv.so forge3d-fix/forgeenv.c
+          zip -q patched.apk classes.dex lib/arm64-v8a/libforgeenv.so
+          $BT/zipalign -f -p 4 patched.apk aligned.apk
+          keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
+          mkdir -p apk-fixed
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-v25.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-v25.apk && echo SIGN_OK
+          ls -lh apk-fixed/ && sha256sum apk-fixed/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-lite-v25-apk
+          path: apk-fixed/forge3d-lite-v25.apk
+          retention-days: 14
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run emulator test with screenshots and taps
+        timeout-minutes: 35
+        run: |
+          set -x
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME out
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          emulator -avd forge -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device || true
+          for i in $(seq 1 36); do
+            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: $B"
+            [ "$B" = "1" ] && break
+            sleep 10
+          done
+          timeout 300 adb install -r apk-fixed/*.apk 2>&1 | tee out/install.txt || true
+          timeout 20 adb shell appops set --uid org.blender.blender MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
+          adb shell settings put system accelerometer_rotation 0 || true
+          adb shell settings put system user_rotation 1 || true
+          timeout 30 adb exec-out screencap -p > out/shot-baseline.png || true
+          sleep 5
+          adb logcat -c || true
+          timeout 30 adb shell am start -n org.blender.blender/.BlenderActivity 2>&1 | tee out/launch.txt || true
+          shot() { timeout 30 adb exec-out screencap -p > "out/$1.png" || true; ls -lh "out/$1.png" || true; }
+          sleep 20
+          if [ -z "$(adb shell pidof org.blender.blender | tr -d '\r')" ]; then
+            echo "process dead, relaunching once"
+            timeout 30 adb shell am start -n org.blender.blender/.BlenderActivity || true
+          fi
+          sleep 45; shot shot-45s-home
+          timeout 20 adb shell pidof org.blender.blender | tee out/pid.txt || true
+          sleep 30; shot shot-75s-home
+          sleep 10; shot shot-final
+          if [ "${{ inputs.mcp }}" = "1" ]; then
+            echo "=== MCP external test (outside emulator, public URL) ==="
+            for i in $(seq 1 24); do
+              if timeout 15 adb pull /sdcard/Download/forge3d-mcp.json out/mcp-conn.json 2>/dev/null; then break; fi
+              sleep 5
+            done
+            ls -lh out/mcp-conn.json || echo "MCP connection file missing"
+            python3 - <<'PYEOF' | tee out/mcp-external.txt || true
+          import json, urllib.request, urllib.error
+          info = json.load(open("out/mcp-conn.json"))
+          url, token = info["url"] + "/mcp", info["token"]
+          print("provider:", info.get("provider"))
+          print("public_url_ready:", bool(info.get("url")))
+          import subprocess, time
+          def refresh_url():
+              global url, token
+              try:
+                  subprocess.run(["adb", "pull",
+                                  "/sdcard/Download/forge3d-mcp.json",
+                                  "out/mcp-conn.json"],
+                                 timeout=20, capture_output=True)
+                  fresh = json.load(open("out/mcp-conn.json"))
+                  if fresh.get("url"):
+                      url = fresh["url"] + "/mcp"
+                      token = fresh.get("token") or token
+                      print("conn refreshed via", fresh.get("provider"))
+              except Exception as exc:
+                  print("conn refresh skipped:", exc)
+          def call(method, params=None, tok=None, rid=1):
+              if tok is None:
+                  tok = token
+              attempts = 1 if tok != token else 5
+              status, payload = 0, {}
+              for attempt in range(attempts):
+                  body = json.dumps({"jsonrpc": "2.0", "id": rid,
+                                     "method": method,
+                                     "params": params or {}}).encode()
+                  req = urllib.request.Request(url, data=body, headers={
+                      "Content-Type": "application/json",
+                      "Authorization": "Bearer " + tok,
+                      "User-Agent": "Forge3D-CI-Test",
+                      "Bypass-Tunnel-Reminder": "true"})
+                  try:
+                      with urllib.request.urlopen(req, timeout=90) as r:
+                          return r.status, json.loads(r.read().decode())
+                  except urllib.error.HTTPError as e:
+                      status, payload = e.code, {}
+                      if status not in (502, 503, 504):
+                          return status, payload
+                  except Exception as exc:
+                      status, payload = 0, {}
+                      print("call retry", method, attempt, exc)
+                  if attempt + 1 < attempts:
+                      time.sleep(4 + attempt * 4)
+                      refresh_url()
+                      if tok != "wrong":
+                          tok = token
+              return status, payload
+          print("wrong_token_status:", call("tools/list", tok="wrong")[0])
+          s, r = call("initialize")
+          print("initialize:", s, r.get("result", {}).get("serverInfo"))
+          s, r = call("tools/list")
+          tools = r.get("result", {}).get("tools", [])
+          print("tools_list:", s, len(tools), [t["name"] for t in tools])
+          s, r = call("tools/call", {"name": "build_city", "arguments": {
+              "description": "professional night city", "seed": 11,
+              "style": "night", "blocks": 5}}, rid=9)
+          res = r.get("result", {})
+          print("build_city:", s, "isError:", res.get("isError"),
+                res.get("content", [{}])[0].get("text", "")[:300])
+          s, r = call("tools/call", {"name": "scene_info"}, rid=10)
+          txt = r.get("result", {}).get("content", [{}])[0].get("text", "{}")
+          print("scene_info_objects:", json.loads(txt).get("objects"))
+          def tool(name, args=None, rid=20):
+              s, r = call("tools/call", {"name": name,
+                                         "arguments": args or {}}, rid=rid)
+              res = r.get("result", {})
+              txt = res.get("content", [{}])[0].get("text", "")
+              print(name + ":", s, "isError:", res.get("isError"),
+                    txt[:260])
+              try:
+                  return json.loads(txt)
+              except Exception:
+                  return {}
+          s, r = call("tools/call", {"name": "screenshot"}, rid=11)
+          content = r.get("result", {}).get("content", [])
+          img = next((c for c in content if c.get("type") == "image"), None)
+          print("screenshot:", s, bool(img))
+          print("screenshot_meta:", next(
+              (c.get("text", "") for c in content
+               if c.get("type") == "text"), ""))
+          if img:
+              import base64
+              open("out/mcp-city-render.png", "wb").write(
+                  base64.b64decode(img["data"]))
+          stats = tool("scene_stats", rid=21)
+          sel = tool("select_objects", {"type": "MESH"}, rid=22)
+          first = (sel.get("selected") or [""])[0]
+          tool("create_collection", {"name": "مجموعة CI"}, rid=23)
+          if first:
+              tool("assign_collection", {"object": first,
+                                         "collection": "مجموعة CI"}, rid=24)
+              tool("add_physics", {"name": first,
+                                   "kind": "rigid_passive"}, rid=25)
+              tool("add_particles", {"name": first, "kind": "sparks",
+                                     "count": 250}, rid=26)
+              tool("keyframe_object", {"name": first,
+                                       "frames": [1, 25, 49]}, rid=27)
+          tool("list_collections", rid=28)
+          tool("camera_path", {"kind": "orbit", "radius": 16,
+                               "height": 8, "frames": 97}, rid=29)
+          tool("apply_texture", {"key": "MARBLE_WHITE",
+                                 "object": first}, rid=30)
+          tool("frame_view", rid=31)
+          tool("set_world_color", {"color": [0.16, 0.22, 0.48],
+                                   "strength": 0.9}, rid=32)
+          tool("add_light", {"kind": "AREA",
+                             "location": [5, -5, 8], "energy": 800}, rid=33)
+          tool("add_camera", {"location": [14, -16, 10],
+                              "target": [0, 0, 2], "lens": 36}, rid=34)
+          tool("list_materials", rid=35)
+          if first:
+              got = tool("get_object", {"name": first}, rid=40)
+              tool("rename_object", {"name": first,
+                                     "new_name": "برج الوكيل CI"}, rid=41)
+              tool("set_visibility", {"name": "برج الوكيل CI",
+                                      "visible": False}, rid=42)
+              tool("set_visibility", {"name": "برج الوكيل CI",
+                                      "visible": True}, rid=43)
+              tool("set_frame", {"frame": 25}, rid=44)
+              tool("add_modifier", {"name": "برج الوكيل CI",
+                                    "modifier": "BEVEL"}, rid=45)
+              tool("frame_selected", rid=46)
+          PYEOF
+            rm -f out/mcp-conn.json
+            sleep 6; shot shot-mcp-city
+          fi
+          timeout 20 adb shell pidof org.blender.blender | tee out/pid-final.txt || true
+          timeout 60 adb logcat -d > out/logcat.txt || true
+          grep -E "Forge Studio|Forge 3D|Forge Test|Forge Scenes|Forge Tools|Forge MCP|Forge Library|creator:|Fatal signal|SIGSEGV|Traceback|Error:" out/logcat.txt > out/logcat-filtered.txt || true
+          cat out/logcat-filtered.txt || true
+          ls -lh out
+          adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge3d-studio-v25-test
+          path: |
+            out
+            emulator.log
+          if-no-files-found: warn
