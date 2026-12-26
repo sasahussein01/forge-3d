@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D Studio v14 — phone layer (internal engine build).
+"""Forge 3D v17 — phone layer (internal engine build).
 
 One startup module that turns stock Blender into a phone-first app without
 replacing any Blender functionality:
@@ -105,12 +105,22 @@ SURFACE_2 = (0.16, 0.16, 0.18, 1.0)
 SURFACE_3 = (0.20, 0.20, 0.23, 1.0)
 BACKDROP = (0.08, 0.08, 0.10, 1.0)
 
-APP_NAME = "Forge 3D Studio"
-APP_VERSION = "14"
+APP_NAME = "Forge 3D"
+APP_VERSION = "17"
 TOUCH_SCALE_Y = 2.2       # huge touch targets everywhere in Studio panels
 TOUCH_SCALE_Y_SOFT = 2.0
 PRESET_LABELS_AR = {"LITE": "خفيف", "BALANCED": "متوازن",
                     "QUALITY": "جودة عالية", "AUTO": "تلقائي"}
+
+bl_info = {
+    "name": "Forge 3D — " + A("طبقة الهاتف") + " v17",
+    "author": "Forge 3D",
+    "version": (17, 0, 0),
+    "blender": (4, 2, 0),
+    "category": "3D View",
+    "description": A("ثيم داكن ذهبي وأزرار لمس ضخمة وأداء وحفظ تلقائي "
+                     "واستعادة جلسة ودرس تفاعلي بالعربية للهاتف"),
+}
 
 
 def _preset_ar(name):
@@ -688,6 +698,7 @@ def maybe_restore_session():
 class FORGE3D_OT_apply_preset(bpy.types.Operator):
     bl_idname = "forge3d.apply_preset"
     bl_label = A("وضع أداء الهاتف")
+    bl_description = A("اختر وضع الأداء المناسب لهاتفك: خفيف أو متوازن أو جودة عالية")
     bl_options = {"REGISTER"}
 
     preset: bpy.props.EnumProperty(
@@ -702,13 +713,14 @@ class FORGE3D_OT_apply_preset(bpy.types.Operator):
         _config["preset"] = self.preset
         save_config()
         applied = apply_preset(None if self.preset == "AUTO" else self.preset)
-        self.report({"INFO"}, A("وضع أداء الاستوديو") + ": " + A(_preset_ar(applied)))
+        self.report({"INFO"}, A("وضع أداء Forge 3D") + ": " + A(_preset_ar(applied)))
         return {"FINISHED"}
 
 
 class FORGE3D_OT_first_run(bpy.types.Operator):
     bl_idname = "forge3d.first_run_setup"
     bl_label = A("إعداد الهاتف")
+    bl_description = A("اضبط حجم الواجهة والأداء والحفظ التلقائي على هاتفك")
     bl_options = {"REGISTER"}
 
     ui_scale: bpy.props.FloatProperty(
@@ -742,8 +754,8 @@ class FORGE3D_OT_first_run(bpy.types.Operator):
     def draw(self, context):
         layout = self.layout
         layout.label(text=APP_NAME + "  v" + APP_VERSION, icon="MESH_CUBE")
-        layout.label(text=A("استوديو ثلاثي الأبعاد مصمم للمس على هاتفك"))
-        layout.label(text=A("كل الإعدادات قابلة للتعديل لاحقا من تبويب الاستوديو"))
+        layout.label(text=A("تطبيق ثلاثي الأبعاد كامل مصمم للمس على هاتفك"))
+        layout.label(text=A("كل الإعدادات قابلة للتعديل لاحقًا من تبويب Forge 3D"))
         layout.separator()
         col = layout.column(align=True)
         col.scale_y = TOUCH_SCALE_Y
@@ -769,13 +781,14 @@ class FORGE3D_OT_first_run(bpy.types.Operator):
         })
         save_config()
         apply_phone_profile(scene_defaults=True)
-        self.report({"INFO"}, A("تم حفظ إعدادات الاستوديو"))
+        self.report({"INFO"}, A("تم حفظ إعدادات Forge 3D"))
         return {"FINISHED"}
 
 
 class FORGE3D_OT_save_session(bpy.types.Operator):
     bl_idname = "forge3d.save_session"
     bl_label = A("حفظ نسخة الجلسة")
+    bl_description = A("احفظ نسخة من جلستك الحالية لاستعادتها لاحقًا")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -791,6 +804,7 @@ class FORGE3D_OT_save_session(bpy.types.Operator):
 class FORGE3D_OT_restore_session(bpy.types.Operator):
     bl_idname = "forge3d.restore_session"
     bl_label = A("استعادة الجلسة")
+    bl_description = A("استعد آخر نسخة جلسة محفوظة")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -805,6 +819,7 @@ class FORGE3D_OT_restore_session(bpy.types.Operator):
 class FORGE3D_OT_quick_add(bpy.types.Operator):
     bl_idname = "forge3d.quick_add"
     bl_label = A("إضافة سريعة")
+    bl_description = A("أضف شكلًا أو إضاءة أو كاميرا بنقرة واحدة")
     bl_options = {"REGISTER", "UNDO"}
 
     kind: bpy.props.EnumProperty(
@@ -813,7 +828,11 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
                ("CYLINDER", A("أسطوانة"), ""), ("CONE", A("مخروط"), ""),
                ("PLANE", A("سطح"), ""), ("TORUS", A("حلقة"), ""),
                ("LIGHT", A("إضاءة"), ""), ("CAMERA", A("كاميرا"), ""),
-               ("EMPTY", A("عنصر فارغ"), ""), ("TEXT", A("نص ثلاثي"), "")],
+               ("EMPTY", A("عنصر فارغ"), ""), ("TEXT", A("نص ثلاثي"), ""),
+               ("ICO", A("كرة شبكية"), ""), ("MONKEY", A("قرد تجريبي"), ""),
+               ("CIRCLE", A("دائرة"), ""), ("GRID", A("شبكة أرضية"), ""),
+               ("CURVE", A("منحنى"), ""), ("ARMATURE", A("هيكل عظمي"), ""),
+               ("SUN", A("شمس"), ""), ("SPOT", A("كشاف"), "")],
         default="CUBE")
 
     def execute(self, context):
@@ -833,6 +852,16 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
             "CAMERA": lambda: bpy.ops.object.camera_add(),
             "EMPTY": lambda: bpy.ops.object.empty_add(type="PLAIN_AXES"),
             "TEXT": lambda: bpy.ops.object.text_add(),
+            "ICO": lambda: bpy.ops.mesh.primitive_ico_sphere_add(
+                subdivisions=2, radius=1.0),
+            "MONKEY": lambda: bpy.ops.mesh.primitive_monkey_add(),
+            "CIRCLE": lambda: bpy.ops.mesh.primitive_circle_add(
+                radius=1.0, fill_type="NGON"),
+            "GRID": lambda: bpy.ops.mesh.primitive_grid_add(size=4.0),
+            "CURVE": lambda: bpy.ops.curve.primitive_bezier_curve_add(),
+            "ARMATURE": lambda: bpy.ops.object.armature_add(),
+            "SUN": lambda: bpy.ops.object.light_add(type="SUN"),
+            "SPOT": lambda: bpy.ops.object.light_add(type="SPOT"),
         }
         try:
             actions[self.kind]()
@@ -845,6 +874,7 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
 class FORGE3D_OT_shading(bpy.types.Operator):
     bl_idname = "forge3d.shading"
     bl_label = A("طريقة العرض")
+    bl_description = A("بدّل طريقة عرض المشهد: سلكي أو مصمت أو خامات أو معاينة نهائية")
     bl_options = {"REGISTER"}
 
     mode: bpy.props.EnumProperty(
@@ -867,8 +897,8 @@ class FORGE3D_OT_shading(bpy.types.Operator):
 
 
 TUTORIAL_STEPS = (
-    ("مرحبا بك في الاستوديو",
-     ("هذا استوديو ثلاثي الأبعاد كامل على هاتفك",
+    ("مرحبا بك في Forge 3D",
+     ("هذا تطبيق ثلاثي الأبعاد كامل على هاتفك",
       "إصبع واحد يدور حول المشهد",
       "إصبعان يحركان المشهد ويكبران ويصغران",
       "اضغط زر التجربة بالأسفل لإضافة مكعب")),
@@ -897,12 +927,23 @@ TUTORIAL_STEPS = (
       "صدر بصيغة GLB للألعاب والويب",
       "زر المشاركة ينسخ مسار الملف لأي تطبيق",
       "وضع توفير البطارية يطيل وقت العمل")),
+    ("جديد في هذا الإصدار",
+     ("62 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+      "خامات وإضاءة وحركات جاهزة أكثر من قبل",
+      "ابحث بالعربي عن أي أداة واضغط الزر الكبير",
+      "كل الأزرار كبيرة ومصممة للمس على الهاتف")),
+    ("تصدير ورندر احترافي",
+     ("STL للطباعة وFBX لمحركات الألعاب",
+      "الرندر الفائق لأعلى جودة ممكنة",
+      "اختر كاميرا جاهزة قبل التصوير النهائي",
+      "احفظ نسخة من مشروعك قبل التصدير دائمًا")),
 )
 
 
 class FORGE3D_OT_studio_tutorial(bpy.types.Operator):
     bl_idname = "forge3d.studio_tutorial"
     bl_label = A("درس تفاعلي بالعربية")
+    bl_description = A("درس تفاعلي بالعربية خطوة بخطوة على هاتفك")
     bl_options = {"REGISTER"}
 
     step: bpy.props.EnumProperty(
@@ -945,10 +986,14 @@ class FORGE3D_OT_studio_tutorial(bpy.types.Operator):
             col.operator("forge3d.save_session",
                          text=A("جرّب الآن احفظ نسخة الجلسة"),
                          icon="FILE_TICK")
-        elif idx == 5:
+        elif idx in (5, 7):
             col.operator("forge3d.studio_render",
                          text=A("جرّب الآن صوّر المشهد"),
                          icon="RENDER_STILL")
+        elif idx == 6:
+            col.operator("forge3d.quick_add",
+                         text=A("جرّب الآن أضف كرة شبكية"),
+                         icon="MESH_ICOSPHERE").kind = "ICO"
         else:
             col.operator("view3d.view_all", text=A("جرّب الآن وسّط المشهد"),
                          icon="FULLSCREEN_ENTER")
@@ -963,6 +1008,7 @@ class FORGE3D_OT_studio_tutorial(bpy.types.Operator):
 class FORGE3D_OT_studio_save(bpy.types.Operator):
     bl_idname = "forge3d.studio_save"
     bl_label = A("حفظ المشروع")
+    bl_description = A("احفظ مشروعك أو نسخة احتياطية منه")
     bl_options = {"REGISTER"}
 
     mode: bpy.props.EnumProperty(
@@ -978,7 +1024,7 @@ class FORGE3D_OT_studio_save(bpy.types.Operator):
                 return bpy.ops.wm.save_as_mainfile("INVOKE_DEFAULT")
             if self.mode == "COPY":
                 base = os.path.splitext(os.path.basename(
-                    bpy.data.filepath))[0] or "forge3d-studio"
+                    bpy.data.filepath))[0] or "forge3d-scene"
                 path = os.path.join(_export_dir(), base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
                 _share_path(path)
@@ -1000,6 +1046,7 @@ class FORGE3D_OT_studio_save(bpy.types.Operator):
 class FORGE3D_OT_studio_restore(bpy.types.Operator):
     bl_idname = "forge3d.studio_restore"
     bl_label = A("استعادة المشروع")
+    bl_description = A("استعد مشروعك من نسخة الجلسة أو الحفظ التلقائي")
     bl_options = {"REGISTER"}
 
     mode: bpy.props.EnumProperty(
@@ -1030,6 +1077,7 @@ class FORGE3D_OT_studio_restore(bpy.types.Operator):
 class FORGE3D_OT_studio_open_recent(bpy.types.Operator):
     bl_idname = "forge3d.studio_open_recent"
     bl_label = A("فتح مشروع حديث")
+    bl_description = A("افتح واحدًا من مشاريعك الحديثة")
     bl_options = {"REGISTER"}
 
     filepath: bpy.props.StringProperty(subtype="FILE_PATH")
@@ -1046,6 +1094,7 @@ class FORGE3D_OT_studio_open_recent(bpy.types.Operator):
 class FORGE3D_OT_studio_export(bpy.types.Operator):
     bl_idname = "forge3d.studio_export"
     bl_label = A("تصدير المشروع")
+    bl_description = A("صدّر مشروعك بصيغة GLB أو OBJ أو STL أو FBX")
     bl_options = {"REGISTER"}
 
     kind: bpy.props.EnumProperty(
@@ -1053,12 +1102,13 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
         items=[("GLB", "GLB", A("للألعاب والويب")),
                ("OBJ", "OBJ", A("صيغة عامة")),
                ("STL", "STL", A("للطباعة ثلاثية الأبعاد")),
+               ("FBX", "FBX", A("لمحركات الألعاب")),
                ("BLEND", A("نسخة المشروع"), A("ملف قابل للتحرير"))],
         default="GLB")
 
     def execute(self, context):
         base = os.path.splitext(os.path.basename(bpy.data.filepath))[0] \
-            or "forge3d-studio"
+            or "forge3d-scene"
         folder = _export_dir()
         try:
             if self.kind == "GLB":
@@ -1071,6 +1121,9 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
             elif self.kind == "STL":
                 path = os.path.join(folder, base + ".stl")
                 bpy.ops.wm.stl_export(filepath=path)
+            elif self.kind == "FBX":
+                path = os.path.join(folder, base + ".fbx")
+                bpy.ops.export_scene.fbx(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
@@ -1086,18 +1139,19 @@ class FORGE3D_OT_studio_export(bpy.types.Operator):
 class FORGE3D_OT_studio_render(bpy.types.Operator):
     bl_idname = "forge3d.studio_render"
     bl_label = A("تصوير المشهد")
+    bl_description = A("صوّر المشهد صورة نهائية بجودة تختارها")
     bl_options = {"REGISTER"}
 
     quality: bpy.props.EnumProperty(
         name=A("جودة التصوير"),
         items=[("FAST", A("سريع"), ""), ("BALANCED", A("متوازن"), ""),
-               ("HIGH", A("عالية"), "")],
+               ("HIGH", A("عالية"), ""), ("ULTRA", A("فائقة"), "")],
         default="BALANCED")
 
     def execute(self, context):
         scene = context.scene
-        samples = {"FAST": 16, "BALANCED": 32, "HIGH": 64}[self.quality]
-        percent = {"FAST": 50, "BALANCED": 75, "HIGH": 100}[self.quality]
+        samples = {"FAST": 16, "BALANCED": 32, "HIGH": 64, "ULTRA": 128}[self.quality]
+        percent = {"FAST": 50, "BALANCED": 75, "HIGH": 100, "ULTRA": 100}[self.quality]
         if _config.get("battery_saver"):
             samples, percent = 8, 50
         eevee = getattr(scene, "eevee", None)
@@ -1106,7 +1160,7 @@ class FORGE3D_OT_studio_render(bpy.types.Operator):
         _set(scene.render, "resolution_percentage", percent)
         _set(scene.render, "filepath",
              os.path.join(_export_dir(),
-                          "forge3d-studio-%d.png" % int(time.time())))
+                          "forge3d-render-%d.png" % int(time.time())))
         try:
             bpy.ops.render.render(write_still=True)
         except Exception as exc:
@@ -1121,6 +1175,7 @@ class FORGE3D_OT_studio_render(bpy.types.Operator):
 class FORGE3D_OT_studio_share(bpy.types.Operator):
     bl_idname = "forge3d.studio_share"
     bl_label = A("مشاركة المشروع")
+    bl_description = A("انسخ مسار ملف المشروع لمشاركته في أي تطبيق")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -1139,6 +1194,7 @@ class FORGE3D_OT_studio_share(bpy.types.Operator):
 class FORGE3D_OT_studio_battery(bpy.types.Operator):
     bl_idname = "forge3d.studio_battery"
     bl_label = A("توفير البطارية")
+    bl_description = A("قلّل الجودة مؤقتًا لتوفير البطارية وإطالة وقت العمل")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -1212,6 +1268,12 @@ class TOPBAR_MT_forge(bpy.types.Menu):
                         icon="RENDER_STILL")
         layout.operator("forge3d.studio_export", text=A("تصدير GLB"),
                         icon="EXPORT").kind = "GLB"
+        layout.operator("forge3d.studio_export",
+                        text=A("تصدير FBX للألعاب"),
+                        icon="EXPORT").kind = "FBX"
+        layout.operator("forge3d.studio_render",
+                        text=A("تصوير فائق الجودة"),
+                        icon="RENDER_STILL").quality = "ULTRA"
         layout.operator("forge3d.studio_share", text=A("مشاركة المشروع"),
                         icon="URL")
         layout.separator()
@@ -1221,7 +1283,9 @@ class TOPBAR_MT_forge(bpy.types.Menu):
                 ("SPHERE", "كرة", "MESH_UVSPHERE"),
                 ("CYLINDER", "أسطوانة", "MESH_CYLINDER"),
                 ("LIGHT", "إضاءة", "LIGHT_POINT"),
-                ("CAMERA", "كاميرا", "CAMERA_DATA")):
+                ("CAMERA", "كاميرا", "CAMERA_DATA"),
+                ("ICO", "كرة شبكية", "MESH_ICOSPHERE"),
+                ("TEXT", "نص ثلاثي", "FONT_DATA")):
             layout.operator("forge3d.quick_add", text=A(label),
                             icon=icon).kind = kind
 
@@ -1238,7 +1302,7 @@ def _draw_header_quick(self, context):
     row.operator("ed.undo", text="", icon="LOOP_BACK")
     row.operator("ed.redo", text="", icon="LOOP_FORWARDS")
     row.operator("wm.save_mainfile", text="", icon="FILE_TICK")
-    row.operator("wm.call_menu_pie", text="Studio",
+    row.operator("wm.call_menu_pie", text=APP_NAME,
                  icon="MESH_CUBE").name = "VIEW3D_MT_forge_pie"
 
 
@@ -1246,7 +1310,7 @@ class VIEW3D_PT_forge_quick(bpy.types.Panel):
     bl_label = A("10 إجراءات سريعة")
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "Forge"
+    bl_category = "Forge 3D"
     bl_order = 20
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1260,7 +1324,11 @@ class VIEW3D_PT_forge_quick(bpy.types.Panel):
                 ("CYLINDER", "أسطوانة", "MESH_CYLINDER"),
                 ("PLANE", "سطح", "MESH_PLANE"),
                 ("LIGHT", "إضاءة", "LIGHT_POINT"),
-                ("CAMERA", "كاميرا", "CAMERA_DATA")):
+                ("CAMERA", "كاميرا", "CAMERA_DATA"),
+                ("ICO", "كرة شبكية", "MESH_ICOSPHERE"),
+                ("TEXT", "نص", "FONT_DATA"),
+                ("SUN", "شمس", "LIGHT_SUN"),
+                ("SPOT", "كشاف", "LIGHT_SPOT")):
             grid.operator("forge3d.quick_add", text=A(label),
                           icon=icon).kind = kind
         row = layout.row(align=True)
@@ -1301,7 +1369,7 @@ class VIEW3D_PT_forge_phone(bpy.types.Panel):
     bl_label = A("11 الهاتف والأداء والحفظ")
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "Forge"
+    bl_category = "Forge 3D"
     bl_order = 21
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1358,7 +1426,8 @@ class VIEW3D_PT_forge_phone(bpy.types.Panel):
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = TOUCH_SCALE_Y
         for kind, label in (("GLB", "تصدير GLB"), ("OBJ", "تصدير OBJ"),
-                            ("STL", "تصدير STL"),
+                            ("STL", "تصدير STL للطباعة"),
+                            ("FBX", "تصدير FBX للألعاب"),
                             ("BLEND", "نسخة المشروع")):
             grid.operator("forge3d.studio_export",
                           text=A(label)).kind = kind
@@ -1367,6 +1436,14 @@ class VIEW3D_PT_forge_phone(bpy.types.Panel):
         row.operator("forge3d.studio_render", text=A("تصوير المشهد"),
                      icon="RENDER_STILL")
         row.operator("forge3d.studio_share", text=A("مشاركة"), icon="URL")
+        row = layout.row(align=True)
+        row.scale_y = TOUCH_SCALE_Y
+        row.operator("forge3d.studio_render",
+                     text=A("تصوير سريع"),
+                     icon="RENDER_STILL").quality = "FAST"
+        row.operator("forge3d.studio_render",
+                     text=A("تصوير فائق"),
+                     icon="RENDER_STILL").quality = "ULTRA"
         layout.separator()
         col = layout.column(align=True)
         col.scale_y = TOUCH_SCALE_Y
@@ -1376,7 +1453,7 @@ class VIEW3D_PT_forge_phone(bpy.types.Panel):
                      icon="PREFERENCES")
         layout.separator()
         layout.label(text=A("إصبع للتدوير وإصبعان للتحريك والتكبير"))
-        layout.label(text=A("قائمة سريعة من زر الاستوديو بالأعلى"))
+        layout.label(text=A("قائمة سريعة من زر Forge 3D بالأعلى"))
 
 
 _CLASSES = (
