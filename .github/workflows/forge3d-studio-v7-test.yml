@@ -1,4 +1,4 @@
-name: Forge 3D Studio v7 topbar-hidden phone UI emulator test
+name: Forge 3D Studio v7-home phone UI emulator test
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,14 @@ on:
         description: Skip home dialog to screenshot workspace
         required: false
         default: '0'
+      scene:
+        description: Scene kind to build via forge3d.scene test harness (empty = none)
+        required: false
+        default: ''
+      dialog:
+        description: Dialog to open via test harness (empty, SEARCH, SCENES, SHAPES, CLASSIC)
+        required: false
+        default: ''
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,9 +37,11 @@ jobs:
           run-id: ${{ inputs.apk_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: apk
-      - name: Patch APK with Studio v6 UI scripts, SDL dex and libforgeenv
+      - name: Patch APK with Studio v7-home UI, SDL dex and libforgeenv
         env:
           NO_HOME: ${{ inputs.no_home }}
+          SCENE: ${{ inputs.scene }}
+          DIALOG: ${{ inputs.dialog }}
         run: |
           set -x
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
@@ -44,15 +54,75 @@ jobs:
               items = [(i, apk.read(i.filename)) for i in apk.infolist()
                        if not i.filename.startswith("META-INF/")]
           open("runtime.zip","wb").write(runtime)
-          studio = open("scripts/startup/forge3d_studio.py","rb").read()
+          scripts = {}
+          for name in ("forge3d_studio.py", "forge3d_scenes.py",
+                       "forge3d_tools.py"):
+              scripts["scripts/startup/" + name] = open(
+                  "scripts/startup/" + name, "rb").read()
           if os.environ.get("NO_HOME") == "1":
-              studio = studio.replace(b'os.environ.get("FORGE3D_NO_HOME") != "1"', b'False')
+              key = "scripts/startup/forge3d_studio.py"
+              scripts[key] = scripts[key].replace(
+                  b'os.environ.get("FORGE3D_NO_HOME") != "1"', b'False')
+          scene = os.environ.get("SCENE", "").strip()
+          dialog = os.environ.get("DIALOG", "").strip().upper()
+          if scene or dialog:
+              # TEST HARNESS ONLY (not in shipped v7 APK): build one
+              # library scene through the real forge3d.scene operator.
+              harness = (
+                  "import bpy\n"
+                  "def _run():\n"
+                  "    try:\n"
+                  "        print('Forge Test: invoking scene KIND', flush=True)\n"
+                  "        scr = bpy.context.screen\n"
+                  "        v3d = next((a for a in scr.areas if a.type == 'VIEW_3D'), None)\n"
+                  "        if v3d is not None:\n"
+                  "            with bpy.context.temp_override(window=bpy.context.window, screen=scr, area=v3d):\n"
+                  "                result = bpy.ops.forge3d.scene(kind='KIND')\n"
+                  "        else:\n"
+                  "            result = bpy.ops.forge3d.scene(kind='KIND')\n"
+                  "        print('Forge Test Scene result:', result, 'objects:', len(bpy.data.objects), flush=True)\n"
+                  "        print('Forge Test objects:', [o.name for o in bpy.data.objects], flush=True)\n"
+                  "    except Exception as exc:\n"
+                  "        import traceback; traceback.print_exc()\n"
+                  "        print('Forge Test Scene failed:', exc, flush=True)\n"
+                  "    return None\n"
+                  "def _dialog():\n"
+                  "    try:\n"
+                  "        print('Forge Test: invoking dialog DIALOGKIND', flush=True)\n"
+                  "        scr = bpy.context.screen\n"
+                  "        v3d = next((a for a in scr.areas if a.type == 'VIEW_3D'), None)\n"
+                  "        ctx = bpy.context.temp_override(window=bpy.context.window, screen=scr, area=v3d) if v3d is not None else __import__('contextlib').nullcontext()\n"
+                  "        with ctx:\n"
+                  "            if 'DIALOGKIND' == 'SEARCH':\n"
+                  "                result = bpy.ops.forge3d.studio_search('INVOKE_DEFAULT')\n"
+                  "            elif 'DIALOGKIND' == 'SCENES':\n"
+                  "                result = bpy.ops.forge3d.scenes_home('INVOKE_DEFAULT')\n"
+                  "            elif 'DIALOGKIND' in ('SHAPES', 'CLASSIC'):\n"
+                  "                result = bpy.ops.forge3d.home('INVOKE_DEFAULT', section='DIALOGKIND')\n"
+                  "            else:\n"
+                  "                result = 'none'\n"
+                  "        print('Forge Test Dialog result:', result, flush=True)\n"
+                  "    except Exception as exc:\n"
+                  "        import traceback; traceback.print_exc()\n"
+                  "        print('Forge Test Dialog failed:', exc, flush=True)\n"
+                  "    return None\n"
+                  "def register():\n"
+                  "    if 'KIND':\n"
+                  "        if not bpy.app.timers.is_registered(_run):\n"
+                  "            bpy.app.timers.register(_run, first_interval=12.0, persistent=True)\n"
+                  "    if 'DIALOGKIND':\n"
+                  "        if not bpy.app.timers.is_registered(_dialog):\n"
+                  "            bpy.app.timers.register(_dialog, first_interval=18.0, persistent=True)\n"
+                  "    print('Forge Test harness loaded', flush=True)\n"
+                  "def unregister():\n"
+                  "    pass\n")
+              scripts["scripts/startup/forge3d_zztest.py"] = \
+                  harness.replace("DIALOGKIND", dialog).replace(
+                      "KIND", scene).encode()
           with zipfile.ZipFile("runtime.zip") as rt, zipfile.ZipFile(
                   "runtime-new.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as out:
               for item in rt.infolist():
-                  if item.filename in ("scripts/startup/forge3d_studio.py",
-                                       "scripts/startup/forge3d_scenes.py",
-                                       "scripts/startup/forge3d_tools.py"):
+                  if item.filename in scripts:
                       continue
                   data = rt.read(item.filename)
                   if item.filename == "scripts/startup/forge3d_phone.py":
@@ -63,12 +133,10 @@ jobs:
                                           '_set(view, "show_splash", False)')
                       data = text.encode()
                   out.writestr(item, data)
-              out.writestr("scripts/startup/forge3d_studio.py", studio)
-              for extra in ("forge3d_scenes.py", "forge3d_tools.py"):
-                  data = open("scripts/startup/" + extra, "rb").read()
-                  out.writestr("scripts/startup/" + extra, data)
-                  print("runtime script", extra, len(data))
-          print("studio script bytes", len(studio))
+              for arc, data in scripts.items():
+                  compile(data.decode(), arc, "exec")
+                  out.writestr(arc, data)
+                  print("runtime script:", arc, len(data))
           with zipfile.ZipFile("patched2.apk","w",zipfile.ZIP_DEFLATED,
                                compresslevel=1) as out:
               for item, data in items:
@@ -89,13 +157,13 @@ jobs:
           $BT/zipalign -f -p 4 patched.apk aligned.apk
           keytool -genkeypair -keystore /tmp/f.keystore -alias forge3d -keyalg RSA -keysize 2048 -validity 10000 -storepass forge3dtest -keypass forge3dtest -dname "CN=Forge3D"
           mkdir -p apk-fixed
-          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-v7-studio.apk aligned.apk
-          $BT/apksigner verify apk-fixed/forge3d-lite-v7-studio.apk && echo SIGN_OK
+          $BT/apksigner sign --ks /tmp/f.keystore --ks-pass pass:forge3dtest --key-pass pass:forge3dtest --out apk-fixed/forge3d-lite-v7-home.apk aligned.apk
+          $BT/apksigner verify apk-fixed/forge3d-lite-v7-home.apk && echo SIGN_OK
           ls -lh apk-fixed/ && sha256sum apk-fixed/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: forge3d-lite-v7-studio-apk
-          path: apk-fixed/forge3d-lite-v7-studio.apk
+          name: forge3d-lite-v7-home-apk
+          path: apk-fixed/forge3d-lite-v7-home.apk
           retention-days: 14
       - name: Enable KVM
         run: |
@@ -138,22 +206,10 @@ jobs:
           sleep 45; shot shot-45s-home
           timeout 20 adb shell pidof org.blender.blender | tee out/pid.txt || true
           sleep 30; shot shot-75s-home
-          # tap lower-center (dialog OK / Continue area), then capture workspace
-          adb shell input tap 420 385 || true
-          sleep 5; shot shot-template-tap
-          adb shell input keyevent 66 || true
-          sleep 3
-          adb shell input tap 1440 910 || true
-          sleep 8; shot shot-after-tap1
-          adb shell input tap 1200 300 || true
-          sleep 8; shot shot-after-tap2
-          # tap right edge middle (Forge N-panel tab area)
-          adb shell input tap 900 540 || true
-          sleep 8; shot shot-after-tap3
-          sleep 30; shot shot-final
+          sleep 10; shot shot-final
           timeout 20 adb shell pidof org.blender.blender | tee out/pid-final.txt || true
           timeout 60 adb logcat -d > out/logcat.txt || true
-          grep -E "Forge Studio|Forge 3D|creator:|Fatal signal|SIGSEGV|Traceback|Error:" out/logcat.txt > out/logcat-filtered.txt || true
+          grep -E "Forge Studio|Forge 3D|Forge Test|Forge Scenes|Forge Tools|creator:|Fatal signal|SIGSEGV|Traceback|Error:" out/logcat.txt > out/logcat-filtered.txt || true
           cat out/logcat-filtered.txt || true
           ls -lh out
           adb emu kill || true
