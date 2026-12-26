@@ -1,8 +1,8 @@
-# Forge 3D Studio v14 — one-tap scenes, rooms, games, products, logos
+# Forge 3D v17 — one-tap scenes, rooms, games, products, logos
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""مكتبة مشاهد وموديلات وقوالب جاهزة موسّعة لاستوديو Forge 3D على الهاتف.
+"""مكتبة مشاهد وموديلات وقوالب جاهزة موسّعة لتطبيق Forge 3D على الهاتف.
 
-54 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
+62 مشهدًا/موديلًا/قالبًا مبنيًا برمجيًا بالكامل (هندسة من الكود، بلا
 ملفات خارجية): غرف ومشاهد وألعاب ومنتجات وشعارات وموديلات وطبيعة.
 كل قالب له أرضية وخامات هادئة وإضاءة وكاميرا مضبوطة، وبعض القوالب
 فيها حركة جاهزة (دوران/طفو/نبض)، ويُضاف في مجموعة باسمه العربي دون
@@ -22,12 +22,12 @@ from bpy.props import EnumProperty
 from bpy.types import Operator, Panel
 
 bl_info = {
-    "name": "Forge 3D — مكتبة المشاهد والقوالب v14",
+    "name": "Forge 3D — مكتبة المشاهد والقوالب v17",
     "author": "Forge 3D",
-    "version": (14, 0, 0),
+    "version": (17, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "54 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
+    "description": "62 قالبًا بنقرة واحدة: غرف ومشاهد وألعاب ومنتجات "
                    "وشعارات وموديلات وطبيعة، بخامات وإضاءة وكاميرا "
                    "وحركة جاهزة وتسميات عربية كاملة.",
 }
@@ -42,7 +42,7 @@ WOOD = (0.48, 0.33, 0.20)
 WOOD_DARK = (0.32, 0.21, 0.13)
 
 _COLL = None        # collection the current scene is built into
-_PREFIX = "F14"      # material name prefix of the current scene
+_PREFIX = "F17"      # material name prefix of the current scene
 _CREATED = []       # objects created by the current build
 
 
@@ -3172,6 +3172,479 @@ def _build_camp_tent():
         mat("MugRed", (0.85, 0.35, 0.35), roughness=0.5), bevel=0.05)
 
 
+# ------------------------------------------------------------ v17 scenes
+def _build_home_library():
+    floor = mat("FloorWood", (0.50, 0.37, 0.25), roughness=0.75)
+    wall = mat("WallWarm", (0.84, 0.80, 0.72), roughness=0.95)
+    shelf_m = mat("ShelfWood", WOOD_DARK, roughness=0.7)
+    box("Floor", (0, 0, -0.05), (7.4, 6.2, 0.1), floor)
+    box("BackWall", (0, 3.1, 1.8), (7.4, 0.12, 3.6), wall)
+    box("SideWall", (-3.7, 0, 1.8), (0.12, 6.2, 3.6), wall)
+    box("Rug", (0.2, 0.2, 0.03), (4.4, 3.4, 0.05),
+        mat("RugDeep", (0.42, 0.30, 0.34), roughness=1.0), bevel=0.02)
+    book_cols = [TERRACOTTA, DUSTY_BLUE, SAGE, GOLD, (0.55, 0.45, 0.62),
+                 (0.70, 0.62, 0.48)]
+    for unit_x in (-2.45, -0.55, 1.35):
+        box("Bookcase", (unit_x, 2.72, 1.55), (1.75, 0.42, 3.1), shelf_m,
+            bevel=0.02)
+        for shelf_i, z in enumerate((0.55, 1.25, 1.95, 2.65)):
+            box("ShelfBoard", (unit_x, 2.48, z - 0.30), (1.58, 0.06, 0.06),
+                mat("ShelfTrim", GOLD, metallic=0.5, roughness=0.4))
+            for i in range(8):
+                h = 0.40 + 0.06 * ((i + shelf_i) % 3)
+                box("Book", (unit_x - 0.68 + i * 0.19, 2.50,
+                             z - 0.27 + h / 2), (0.15, 0.30, h),
+                    mat("Book%d" % ((i + shelf_i) % 6),
+                        book_cols[(i + shelf_i) % 6], roughness=0.85))
+    # Reading armchair + side table + lamp + globe.
+    chair = mat("ChairLeather", (0.48, 0.30, 0.20), roughness=0.65)
+    box("ChairSeat", (2.35, 0.15, 0.55), (1.15, 1.05, 0.42), chair,
+        bevel=0.12, subdiv=1)
+    box("ChairBack", (2.35, 0.62, 1.25), (1.15, 0.30, 1.25), chair,
+        rot=(-0.10, 0, 0), bevel=0.12, subdiv=1)
+    for sx in (1.72, 2.98):
+        box("ChairArm", (sx, 0.12, 0.92), (0.28, 1.05, 0.55), chair,
+            bevel=0.10, subdiv=1)
+    cyl("SideTable", (3.25, 1.35, 0.42), 0.42, 0.08, shelf_m, seg=20)
+    cyl("SideTableLeg", (3.25, 1.35, 0.20), 0.05, 0.40, shelf_m, seg=10)
+    box("OpenBook", (3.25, 1.35, 0.52), (0.55, 0.40, 0.06),
+        mat("Pages", WARM_WHITE, roughness=0.9), rot=(0, 0, 0.35))
+    limb("LampPole", (-3.0, -0.6, 0), (-3.0, -0.6, 1.9), 0.035,
+         mat("LampMetal", GOLD, metallic=0.8, roughness=0.35))
+    cone("LampShade", (-3.0, -0.6, 2.08), 0.42, 0.5,
+         mat("ShadeWarm", (0.96, 0.88, 0.70), roughness=0.9,
+             emission=(1.0, 0.85, 0.58), emission_strength=0.8), seg=18)
+    globe = ball("Globe", (-1.65, -0.75, 1.12), 0.52,
+                 mat("GlobeBlue", (0.35, 0.55, 0.78), roughness=0.45),
+                 seg=24, rings=16)
+    _anim_spin(globe)
+    cyl("GlobeStand", (-1.65, -0.75, 0.42), 0.30, 0.10, shelf_m, seg=18)
+    limb("GlobeAxis", (-1.65, -0.75, 0.45), (-1.45, -0.75, 1.75), 0.03,
+         mat("LampMetal", GOLD, metallic=0.8, roughness=0.35))
+    box("CoffeeTable", (0.25, -0.35, 0.36), (1.9, 0.95, 0.09), shelf_m,
+        bevel=0.02)
+    for sx in (-0.55, 1.05):
+        for sy in (-0.68, -0.02):
+            cyl("TableLeg", (sx, sy, 0.16), 0.04, 0.32, shelf_m, seg=10)
+    cyl("TeaCup", (0.55, -0.35, 0.49), 0.10, 0.16,
+        mat("CupWhite", WARM_WHITE, roughness=0.3), seg=16)
+
+
+def _build_rooftop_garden():
+    deck = mat("DeckWood", (0.58, 0.43, 0.30), roughness=0.8)
+    box("RoofDeck", (0, 0, -0.06), (8.6, 6.8, 0.12), deck)
+    rail = mat("RailDark", CHARCOAL, roughness=0.55)
+    for sx, sy, dims in ((0, 3.35, (8.6, 0.10, 0.85)),
+                         (0, -3.35, (8.6, 0.10, 0.85)),
+                         (-4.25, 0, (0.10, 6.8, 0.85)),
+                         (4.25, 0, (0.10, 6.8, 0.85))):
+        box("RoofRail", (sx, sy, 0.45), dims,
+            mat("RailGlass", (0.70, 0.82, 0.90), roughness=0.12,
+                alpha=0.45))
+        box("RailTop", (sx, sy, 0.92),
+            (dims[0] if dims[0] > 1 else 0.16,
+             dims[1] if dims[1] > 1 else 0.16, 0.09), rail)
+    # Pergola with slats and hanging warm bulbs.
+    post = mat("PergolaWood", WOOD_DARK, roughness=0.75)
+    for sx in (-2.6, 0.6):
+        for sy in (0.7, 2.7):
+            box("PergolaPost", (sx, sy, 1.35), (0.16, 0.16, 2.7), post)
+    for i in range(7):
+        box("PergolaSlat", (-1.0, 0.55 + i * 0.38, 2.82),
+            (3.9, 0.14, 0.10), post)
+    bulb = mat("BulbGlow", (1.0, 0.86, 0.58), emission=(1.0, 0.82, 0.50),
+               emission_strength=2.0)
+    for i in range(6):
+        x = -2.7 + i * 0.68
+        limb("BulbWire", (x, 0.62, 2.78), (x, 0.62, 2.42), 0.015, rail)
+        ball("Bulb", (x, 0.62, 2.32), 0.09, bulb, seg=12, rings=8)
+    sofa = mat("OutdoorSofa", (0.78, 0.74, 0.66), roughness=0.95)
+    box("SofaBase", (-1.0, 1.95, 0.48), (3.0, 1.05, 0.55), sofa,
+        bevel=0.09, subdiv=1)
+    box("SofaBack", (-1.0, 2.42, 1.02), (3.0, 0.26, 0.80), sofa,
+        bevel=0.09, subdiv=1)
+    for sx in (-1.85, -0.15):
+        box("Cushion", (sx, 2.18, 0.92), (0.62, 0.20, 0.55),
+            mat("CushionSage", SAGE, roughness=0.95), bevel=0.10, subdiv=1)
+    box("GardenTable", (-1.0, 0.95, 0.36), (1.6, 0.8, 0.09), post,
+        bevel=0.02)
+    trunk = mat("Trunk", WOOD_DARK, roughness=1.0)
+    leaf = mat("LeafGreen", (0.32, 0.55, 0.34), roughness=0.95)
+    for x, y, s in ((3.15, 2.35, 1.25), (3.45, -1.9, 1.05),
+                    (-3.55, -2.35, 1.1)):
+        cyl("Planter", (x, y, 0.34), 0.55, 0.68,
+            mat("PlanterClay", TERRACOTTA, roughness=0.9), r_top=0.66,
+            seg=18)
+        tree(x, y, s, trunk, leaf, name="RoofTree")
+    for i, x in enumerate((-3.4, -2.5, 1.9, 2.8)):
+        box("HerbBox", (x, -2.85, 0.30), (0.78, 0.42, 0.42), post,
+            bevel=0.03)
+        ball("Herbs", (x, -2.85, 0.66), (0.36, 0.22, 0.24), leaf,
+             seg=14, rings=9)
+    # City skyline backdrop.
+    city = mat("CityBlock", (0.42, 0.48, 0.58), roughness=0.85)
+    win = mat("CityWindow", (1.0, 0.88, 0.62), emission=(1.0, 0.84, 0.55),
+              emission_strength=0.9)
+    for i, (x, h) in enumerate(((-6.5, 3.2), (-4.6, 4.4), (-2.4, 2.8),
+                                (0.2, 5.0), (2.6, 3.6), (4.8, 4.6),
+                                (6.6, 3.0))):
+        box("Skyline", (x, 6.4, h / 2 - 0.4), (1.7, 1.2, h), city)
+        for r in range(3):
+            box("SkyWindow", (x - 0.45 + (r % 2) * 0.8, 5.78,
+                              0.6 + r * h / 3.4), (0.34, 0.05, 0.42), win)
+
+
+def _build_arab_market():
+    ground = mat("MarketStone", (0.76, 0.68, 0.56), roughness=1.0)
+    box("MarketFloor", (0, 0, -0.06), (9.2, 7.0, 0.12), ground)
+    wall = mat("SandWall", (0.86, 0.76, 0.60), roughness=0.95)
+    box("BackWall", (0, 3.45, 1.9), (9.2, 0.16, 3.8), wall)
+    for sx in (-4.5, 4.5):
+        box("SideWall", (sx, 0, 1.9), (0.16, 7.0, 3.8), wall)
+    wood = mat("StallWood", WOOD_DARK, roughness=0.8)
+    awn_cols = [(0.72, 0.32, 0.28), (0.20, 0.48, 0.52), (0.85, 0.62, 0.25)]
+    goods_cols = [(0.95, 0.55, 0.20), (0.80, 0.25, 0.30), (0.45, 0.70, 0.35),
+                  (0.95, 0.80, 0.30)]
+    for si, sx in enumerate((-3.0, 0.0, 3.0)):
+        box("StallCounter", (sx, 1.55, 0.55), (2.5, 1.05, 1.1), wood,
+            bevel=0.03)
+        for px in (sx - 1.15, sx + 1.15):
+            limb("StallPost", (px, 1.05, 0), (px, 1.05, 2.55), 0.055, wood)
+            limb("StallPost", (px, 2.15, 0), (px, 2.15, 2.95), 0.055, wood)
+        box("Awning", (sx, 1.60, 2.82), (2.85, 1.75, 0.09),
+            mat("Awning%d" % si, awn_cols[si], roughness=0.9),
+            rot=(0.28, 0, 0), bevel=0.02)
+        for i in range(5):
+            cyl("GoodsBasket", (sx - 0.92 + i * 0.46, 1.35, 1.22), 0.20,
+                0.24, mat("Basket", (0.66, 0.50, 0.32), roughness=0.95),
+                r_top=0.24, seg=14)
+            ball("Goods", (sx - 0.92 + i * 0.46, 1.35, 1.42),
+                 (0.19, 0.19, 0.15),
+                 mat("Goods%d" % ((i + si) % 4),
+                     goods_cols[(i + si) % 4], roughness=0.7),
+                 seg=14, rings=9)
+        for i in range(3):
+            cyl("Jar", (sx - 0.7 + i * 0.7, 2.25, 0.42), 0.24, 0.84,
+                mat("JarClay", TERRACOTTA, roughness=0.85), r_top=0.16,
+                seg=16)
+    # Hanging lanterns across the lane.
+    lamp_m = mat("LanternGold", GOLD, metallic=0.75, roughness=0.35,
+                 emission=(1.0, 0.82, 0.48), emission_strength=0.9)
+    for row_y in (-0.9, -2.1):
+        limb("LanternWire", (-4.4, row_y, 3.35), (4.4, row_y, 3.35),
+             0.018, mat("WireDark", CHARCOAL, roughness=0.7))
+        for i in range(7):
+            x = -3.6 + i * 1.2
+            limb("LanternDrop", (x, row_y, 3.35), (x, row_y, 3.02),
+                 0.015, mat("WireDark", CHARCOAL, roughness=0.7))
+            ball("Lantern", (x, row_y, 2.82), (0.17, 0.17, 0.24), lamp_m,
+                 seg=14, rings=10)
+    # Carpet rolls + crates in the lane.
+    for i, col in enumerate(((0.62, 0.24, 0.30), (0.22, 0.42, 0.58),
+                             (0.80, 0.58, 0.26))):
+        cyl("CarpetRoll", (-3.7 + i * 0.42, -1.55, 0.95), 0.19, 1.9,
+            mat("Carpet%d" % i, col, roughness=0.95),
+            rot=(0.22, 0, 0), seg=16)
+    for x, y, rz in ((3.55, -1.35, 0.2), (3.45, -2.25, -0.15),
+                     (2.65, -1.85, 0.45)):
+        box("Crate", (x, y, 0.36), (0.85, 0.85, 0.72), wood,
+            rot=(0, 0, rz), bevel=0.03)
+    ball("MarketCat", (1.35, -1.7, 0.30), (0.42, 0.26, 0.26),
+         mat("CatGinger", (0.88, 0.58, 0.32), roughness=0.95),
+         seg=16, rings=10)
+    ball("CatHead", (1.82, -1.7, 0.48), 0.22,
+         mat("CatGinger", (0.88, 0.58, 0.32), roughness=0.95),
+         seg=16, rings=10)
+    for sy in (-1.84, -1.56):
+        cone("CatEar", (1.82, sy, 0.72), 0.09, 0.20,
+             mat("CatGinger", (0.88, 0.58, 0.32), roughness=0.95), seg=10)
+
+
+def _build_sports_car():
+    paint = mat("SportPaint", (0.78, 0.10, 0.14), metallic=0.55,
+                roughness=0.22)
+    dark = mat("SportDark", CHARCOAL, roughness=0.45)
+    glass = mat("SportGlass", (0.10, 0.16, 0.22), roughness=0.08,
+                alpha=0.82)
+    ground_disc(5.2, mat("ShowroomFloor", (0.16, 0.16, 0.18),
+                         roughness=0.35), "GroundShowroom")
+    torus("GoldRing", (0, 0, 0.03), 3.55, 0.045,
+          mat("RingGold", GOLD, metallic=0.85, roughness=0.28),
+          major=48, minor=8)
+    box("CarBody", (0, 0, 0.58), (4.35, 1.85, 0.62), paint, bevel=0.20,
+        subdiv=1)
+    box("CarNose", (2.05, 0, 0.48), (0.85, 1.70, 0.42), paint,
+        rot=(0, -0.10, 0), bevel=0.16, subdiv=1)
+    box("CarCabin", (-0.25, 0, 1.08), (2.05, 1.55, 0.58), glass,
+        bevel=0.20, subdiv=1)
+    box("CarRoof", (-0.35, 0, 1.40), (1.55, 1.42, 0.14), paint,
+        bevel=0.06)
+    box("SpoilerWing", (-2.12, 0, 1.28), (0.42, 1.95, 0.09), dark,
+        rot=(0, 0.16, 0), bevel=0.03)
+    for sy in (-0.72, 0.72):
+        box("SpoilerPost", (-2.02, sy, 1.02), (0.12, 0.10, 0.48), dark)
+        box("SideSkirt", (0, sy * 1.28, 0.30), (3.5, 0.10, 0.22), dark,
+            bevel=0.03)
+        box("Headlight", (2.42, sy, 0.66), (0.10, 0.52, 0.16),
+            mat("HeadlightGlow", (0.95, 0.97, 1.0), roughness=0.15,
+                emission=(0.85, 0.92, 1.0), emission_strength=1.6),
+            bevel=0.04)
+        box("TailLight", (-2.20, sy, 0.72), (0.09, 0.58, 0.15),
+            mat("TailGlow", (0.95, 0.16, 0.20), roughness=0.2,
+                emission=(0.95, 0.14, 0.18), emission_strength=1.5),
+            bevel=0.04)
+    tyre = mat("Tyre", (0.05, 0.05, 0.06), roughness=0.95)
+    rim = mat("RimGold", GOLD, metallic=0.9, roughness=0.25)
+    for x in (-1.45, 1.45):
+        for y in (-0.95, 0.95):
+            cyl("Wheel", (x, y, 0.42), 0.42, 0.30, tyre,
+                rot=(math.pi / 2, 0, 0), seg=26)
+            cyl("WheelRim", (x, y * 1.02, 0.42), 0.26, 0.32, rim,
+                rot=(math.pi / 2, 0, 0), seg=20)
+            for a in (0, 1.26, 2.51, 3.77, 5.03):
+                box("RimSpoke", (x + 0.17 * math.cos(a), y * 1.03,
+                                 0.42 + 0.17 * math.sin(a)),
+                    (0.30, 0.05, 0.07), dark, rot=(0, -a, 0))
+    box("FrontGrille", (2.46, 0, 0.38), (0.08, 1.15, 0.26), dark,
+        bevel=0.03)
+    for sy in (-0.45, 0.45):
+        cyl("Exhaust", (-2.28, sy, 0.34), 0.09, 0.22, rim,
+            rot=(0, math.pi / 2, 0), seg=14)
+
+
+def _build_motorcycle():
+    paint = mat("BikePaint", (0.14, 0.42, 0.62), metallic=0.6,
+                roughness=0.25)
+    dark = mat("BikeDark", CHARCOAL, roughness=0.5)
+    chrome = mat("BikeChrome", (0.90, 0.91, 0.93), metallic=1.0,
+                 roughness=0.14)
+    ground_disc(4.4, mat("RoadDark", (0.20, 0.20, 0.22), roughness=0.9),
+                "GroundRoad")
+    for i in range(5):
+        box("RoadDash", (-3.2 + i * 1.6, -1.55, 0.02), (0.85, 0.16, 0.03),
+            mat("RoadPaint", WARM_WHITE, roughness=0.8))
+    tyre = mat("Tyre", (0.05, 0.05, 0.06), roughness=0.95)
+    for x in (-1.55, 1.55):
+        torus("BikeWheel", (x, 0, 0.62), 0.52, 0.13, tyre,
+              rot=(0, math.pi / 2, 0), major=32, minor=12)
+        cyl("BikeHub", (x, 0, 0.62), 0.14, 0.16, chrome,
+            rot=(math.pi / 2, 0, 0), seg=16)
+        for a in (0, 1.05, 2.09, 3.14, 4.19, 5.24):
+            limb("BikeSpoke", (x, 0, 0.62),
+                 (x + 0.48 * math.cos(a), 0, 0.62 + 0.48 * math.sin(a)),
+                 0.028, chrome)
+    limb("FrontFork", (1.55, 0, 0.62), (1.05, 0, 1.62), 0.055, chrome)
+    limb("RearArm", (-1.55, 0, 0.62), (-0.35, 0, 0.78), 0.06, dark)
+    limb("FrameTop", (1.02, 0, 1.58), (-0.75, 0, 1.42), 0.065, paint)
+    limb("FrameDown", (1.02, 0, 1.58), (0.05, 0, 0.72), 0.065, paint)
+    ball("FuelTank", (0.42, 0, 1.48), (0.62, 0.30, 0.28), paint,
+         seg=22, rings=14)
+    box("BikeSeat", (-0.72, 0, 1.42), (1.05, 0.42, 0.18),
+        mat("SeatLeather", (0.16, 0.12, 0.10), roughness=0.7),
+        rot=(0, 0.06, 0), bevel=0.07, subdiv=1)
+    box("Engine", (0.02, 0, 0.72), (0.85, 0.52, 0.58), dark, bevel=0.08)
+    for i in range(4):
+        box("EngineFin", (0.02, 0, 0.52 + i * 0.14), (0.92, 0.56, 0.05),
+            chrome)
+    limb("ExhaustPipe", (0.35, 0.30, 0.62), (-1.35, 0.34, 0.78), 0.075,
+         chrome)
+    cyl("Muffler", (-1.55, 0.34, 0.82), 0.13, 0.62, chrome,
+        rot=(0, math.pi / 2 - 0.10, 0), seg=16)
+    limb("HandleBar", (1.05, -0.52, 1.78), (1.05, 0.52, 1.78), 0.04, dark)
+    limb("HandleStem", (1.05, 0, 1.60), (1.05, 0, 1.80), 0.045, dark)
+    for sy in (-0.55, 0.55):
+        limb("MirrorStem", (1.05, sy * 0.8, 1.78), (0.92, sy, 2.08),
+             0.025, dark)
+        ball("Mirror", (0.90, sy, 2.14), (0.10, 0.16, 0.13), chrome,
+             seg=14, rings=9)
+    ball("Headlamp", (1.28, 0, 1.52), 0.19,
+         mat("HeadlampGlow", (1.0, 0.94, 0.78), roughness=0.2,
+             emission=(1.0, 0.90, 0.65), emission_strength=1.8),
+         seg=18, rings=12)
+    box("TailLight", (-1.42, 0, 1.28), (0.12, 0.30, 0.14),
+        mat("TailGlow", (0.95, 0.16, 0.20), emission=(0.95, 0.14, 0.18),
+            emission_strength=1.4), bevel=0.03)
+    limb("Kickstand", (-0.25, -0.25, 0.62), (-0.55, -0.72, 0.02), 0.035,
+         dark)
+    helmet = ball("Helmet", (-0.95, 0.85, 0.42), 0.42,
+                  mat("HelmetGold", GOLD, metallic=0.55, roughness=0.3),
+                  seg=22, rings=14)
+    helmet.scale = (1, 1, 0.82)
+    box("HelmetVisor", (-0.62, 0.85, 0.48), (0.30, 0.55, 0.20),
+        mat("VisorDark", (0.08, 0.10, 0.14), roughness=0.12), bevel=0.05)
+
+
+def _build_camera_model():
+    body_m = mat("CameraBody", (0.10, 0.10, 0.12), roughness=0.42)
+    grip = mat("CameraGrip", (0.16, 0.16, 0.18), roughness=0.85)
+    metal = mat("CameraMetal", (0.78, 0.79, 0.82), metallic=0.95,
+                roughness=0.25)
+    ground_disc(3.6, mat("StudioFloor", (0.13, 0.13, 0.15),
+                         roughness=0.4), "GroundStudio")
+    box("CameraBody", (0, 0.25, 1.55), (2.35, 0.95, 1.55), body_m,
+        bevel=0.14, subdiv=1)
+    box("CameraGrip", (1.28, 0.18, 1.45), (0.42, 1.05, 1.35), grip,
+        bevel=0.14, subdiv=1)
+    prism("CameraPrism", (-0.15, 0.25, 2.52), 0.85, 0.80, 0.42, body_m,
+          rot=(0, 0, math.pi / 2))
+    cyl("LensBarrel", (-0.15, -0.55, 1.55), 0.62, 0.95, body_m,
+        rot=(math.pi / 2, 0, 0), seg=32)
+    cyl("LensRing", (-0.15, -1.02, 1.55), 0.64, 0.14,
+        mat("LensGold", GOLD, metallic=0.85, roughness=0.28),
+        rot=(math.pi / 2, 0, 0), seg=32)
+    cyl("LensGlass", (-0.15, -1.10, 1.55), 0.52, 0.06,
+        mat("LensGlassMat", (0.16, 0.38, 0.72), roughness=0.05,
+            emission=(0.12, 0.30, 0.65), emission_strength=0.7),
+        rot=(math.pi / 2, 0, 0), seg=32)
+    ball("LensGlint", (-0.34, -1.15, 1.78), 0.10,
+         mat("GlintWhite", (1, 1, 1), emission=(1, 1, 1),
+             emission_strength=2.2), seg=12, rings=8)
+    for x, r in ((-0.92, 0.24), (0.72, 0.20)):
+        cyl("CameraDial", (x, 0.25, 2.42), r, 0.16, metal, seg=24)
+    cyl("ShutterButton", (1.05, 0.05, 2.40), 0.11, 0.12,
+        mat("ShutterRed", (0.82, 0.20, 0.24), roughness=0.35), seg=16)
+    box("HotShoe", (-0.15, 0.25, 2.82), (0.52, 0.52, 0.08), metal)
+    box("RearScreen", (-0.15, 0.76, 1.60), (1.45, 0.06, 0.95),
+        mat("ScreenGlow", (0.30, 0.52, 0.80), roughness=0.2,
+            emission=(0.25, 0.48, 0.85), emission_strength=1.0),
+        bevel=0.03)
+    for sx in (-1.32, 1.32):
+        torus("StrapRing", (sx, 0.25, 2.05), 0.16, 0.035, metal,
+              rot=(0, math.pi / 2, 0), major=20, minor=8)
+    strap = torus("CameraStrap", (0, 0.45, 2.55), 1.55, 0.055,
+                  mat("StrapLeather", (0.42, 0.28, 0.18), roughness=0.8),
+                  rot=(0.35, 0, 0), arc=180, start=0, major=36, minor=8)
+    strap.scale = (1, 0.55, 0.75)
+    # Tripod.
+    for a in (0.5, 2.6, 4.7):
+        limb("TripodLeg", (0, 0.25, 0.82),
+             (1.05 * math.cos(a), 0.25 + 1.05 * math.sin(a), 0.02),
+             0.05, body_m)
+    cyl("TripodHead", (0, 0.25, 0.82), 0.20, 0.22, metal, seg=18)
+    # Spare lens + memory cards beside it.
+    cyl("SpareLens", (1.85, -0.85, 0.42), 0.40, 0.84, body_m, seg=28)
+    cyl("SpareLensTop", (1.85, -0.85, 0.88), 0.34, 0.08,
+        mat("LensGlassMat", (0.16, 0.38, 0.72), roughness=0.05), seg=28)
+    for i, col in enumerate((TERRACOTTA, DUSTY_BLUE)):
+        box("MemoryCard", (-1.75 + i * 0.42, -0.95, 0.10),
+            (0.34, 0.46, 0.05), mat("Card%d" % i, col, roughness=0.6),
+            rot=(0, 0, 0.3 - i * 0.5))
+
+
+def _build_suitcase():
+    shell = mat("SuitcaseTeal", (0.16, 0.48, 0.52), roughness=0.38)
+    dark = mat("SuitcaseDark", CHARCOAL, roughness=0.55)
+    metal = mat("SuitcaseMetal", (0.82, 0.83, 0.86), metallic=0.95,
+                roughness=0.22)
+    ground_disc(3.8, mat("AirportFloor", (0.62, 0.64, 0.68),
+                         roughness=0.35), "GroundAirport")
+    box("SuitcaseBody", (0, 0, 1.45), (1.85, 0.72, 2.55), shell,
+        bevel=0.16, subdiv=1)
+    for i in range(6):
+        box("SuitcaseRib", (-0.72 + i * 0.29, -0.38, 1.45),
+            (0.13, 0.05, 2.30), mat("RibTeal", (0.12, 0.40, 0.44),
+                                     roughness=0.42), bevel=0.02)
+    box("SuitcaseZip", (0, 0, 1.45), (1.92, 0.78, 0.10), dark, bevel=0.03)
+    for sx in (-0.42, 0.42):
+        limb("HandleRod", (sx, 0.18, 2.72), (sx, 0.18, 3.62), 0.045, metal)
+    limb("HandleBar", (-0.42, 0.18, 3.62), (0.42, 0.18, 3.62), 0.065, dark)
+    box("TopHandle", (0, -0.05, 2.82), (0.72, 0.16, 0.14), dark,
+        bevel=0.05)
+    for sx in (-0.68, 0.68):
+        for sy in (-0.24, 0.24):
+            ball("SuitcaseWheel", (sx, sy, 0.16), 0.16, dark,
+                 seg=16, rings=10)
+    # Travel stickers.
+    for i, (x, z, col) in enumerate(((-0.55, 2.15, TERRACOTTA),
+                                     (0.42, 1.85, GOLD),
+                                     (-0.30, 1.05, DUSTY_BLUE),
+                                     (0.58, 0.78, SAGE))):
+        cyl("Sticker", (x, -0.42, z), 0.19, 0.03,
+            mat("Sticker%d" % i, col, roughness=0.6),
+            rot=(math.pi / 2, 0, 0), seg=20)
+    box("LuggageTag", (0.98, -0.30, 2.35), (0.10, 0.42, 0.58),
+        mat("TagGold", GOLD, roughness=0.6), rot=(0, 0, -0.25),
+        bevel=0.03)
+    # Passport + sunglasses + small backpack beside it.
+    box("Passport", (-1.55, -0.75, 0.10), (0.62, 0.85, 0.09),
+        mat("PassportBlue", (0.16, 0.28, 0.58), roughness=0.6),
+        rot=(0, 0, 0.4), bevel=0.02)
+    cyl("PassportSeal", (-1.55, -0.75, 0.16), 0.16, 0.03,
+        mat("SealGold", GOLD, metallic=0.7, roughness=0.35), seg=20)
+    for sx in (-0.28, 0.28):
+        torus("SunglassLens", (1.55 + sx, -0.85, 0.22), 0.24, 0.045, dark,
+              rot=(math.pi / 2.4, 0, 0), major=24, minor=8)
+    limb("SunglassBridge", (1.27, -0.85, 0.30), (1.83, -0.85, 0.30),
+         0.035, dark)
+    box("MiniBackpack", (1.95, 0.75, 0.72), (0.95, 0.62, 1.35),
+        mat("PackMustard", (0.88, 0.62, 0.24), roughness=0.9),
+        bevel=0.16, subdiv=1)
+    box("BackpackPocket", (1.95, 0.40, 0.62), (0.62, 0.14, 0.72),
+        mat("PackPocket", (0.72, 0.48, 0.18), roughness=0.9), bevel=0.08)
+
+
+def _build_palm_oasis():
+    sand = mat("OasisSand", (0.90, 0.76, 0.52), roughness=1.0)
+    ground_disc(8.4, sand, "GroundOasis")
+    water = mat("OasisWater", (0.20, 0.62, 0.78), roughness=0.12,
+                alpha=0.90)
+    pond = cyl("OasisPond", (0.4, 0.3, 0.04), 2.7, 0.10, water, seg=40)
+    pond.scale = (1.25, 0.85, 1)
+    _anim_pulse(pond, 0.015)
+    trunk = mat("PalmTrunk", (0.55, 0.42, 0.28), roughness=0.95)
+    leaf = mat("PalmLeaf", (0.26, 0.58, 0.34), roughness=0.9)
+    for x, y, h, lean in ((-3.3, 1.9, 4.6, 0.35), (3.6, 2.2, 5.1, -0.4),
+                          (-4.1, -1.6, 3.9, 0.5), (4.3, -1.9, 4.3, -0.55),
+                          (0.2, 3.6, 4.9, 0.15)):
+        top = (x + lean, y, h)
+        limb("PalmTrunk", (x, y, 0), top, 0.17, trunk, r2=0.11)
+        for i in range(8):
+            a = i * math.pi / 4
+            end = (top[0] + 1.75 * math.cos(a),
+                   top[1] + 1.75 * math.sin(a), h - 0.75)
+            limb("PalmFrond", top, end, 0.075, leaf, r2=0.02)
+            ball("FrondTip", end, (0.42, 0.16, 0.10), leaf,
+                 seg=12, rings=8)
+        for i in range(5):
+            a = i * 1.26
+            ball("DateCluster", (top[0] + 0.30 * math.cos(a),
+                                 top[1] + 0.30 * math.sin(a), h - 0.38),
+                 0.15, mat("Dates", (0.85, 0.48, 0.18), roughness=0.7),
+                 seg=12, rings=8)
+    for x, y, r in ((-2.9, -0.4, 0.65), (3.1, 0.6, 0.8), (-1.8, 2.9, 0.5),
+                    (2.2, -2.8, 0.6)):
+        ball("OasisRock", (x, y, r * 0.42), (r, r * 0.82, r * 0.62),
+             mat("RockWarm", (0.66, 0.58, 0.48), roughness=0.98),
+             seg=13, rings=9)
+    for i in range(14):
+        a = i * 0.85
+        x, y = 3.15 * math.cos(a), 0.3 + 2.35 * math.sin(a)
+        cone("Reed", (x, y, 0.42), 0.07, 0.85, leaf, seg=8)
+    # Small tent + rug + tea pot by the water.
+    prism("OasisTent", (-3.9, 3.15, 0.85), 2.6, 2.2, 1.7,
+          mat("TentCloth", (0.88, 0.80, 0.66), roughness=0.95),
+          rot=(0, 0, 0.35))
+    box("OasisRug", (2.55, -2.55, 0.05), (2.3, 1.6, 0.06),
+        mat("RugRed", (0.66, 0.26, 0.28), roughness=1.0),
+        rot=(0, 0, -0.25), bevel=0.02)
+    ball("Teapot", (2.35, -2.55, 0.34), (0.30, 0.30, 0.28),
+         mat("TeapotGold", GOLD, metallic=0.85, roughness=0.28),
+         seg=18, rings=12)
+    limb("TeapotSpout", (2.58, -2.55, 0.42), (2.92, -2.55, 0.62), 0.05,
+         mat("TeapotGold", GOLD, metallic=0.85, roughness=0.28), r2=0.03)
+    for dx, dy in ((-0.45, 0.35), (0.15, 0.48)):
+        cyl("TeaGlass", (2.55 + dx, -2.55 + dy, 0.18), 0.09, 0.24,
+            mat("TeaAmber", (0.85, 0.52, 0.20), roughness=0.2, alpha=0.8),
+            seg=14)
+    sun = ball("OasisSun", (-6.2, 5.2, 6.8), 0.85,
+               mat("SunGlow", (1.0, 0.82, 0.48), emission=(1.0, 0.78, 0.42),
+                   emission_strength=1.9), seg=22, rings=14)
+    _anim_pulse(sun, 0.04)
+    cloud = mat("CloudWhite", (0.98, 0.98, 0.99), roughness=1.0)
+    _cloud(4.6, 5.0, 7.6, 1.25, cloud)
+    _cloud(-2.8, 5.6, 8.4, 1.0, cloud)
+
+
 # ------------------------------------------------------------------- specs
 # kind: (Arabic name, category, icon, builder, camera, target, lens,
 #        key light (kind,pos,energy,color,size), fill energy,
@@ -3406,6 +3879,41 @@ _SCENE_ROWS = [
      (9.2, -11.5, 6.8), (0, 0.2, 1.4), 38,
      ("AREA", (5.0, -5.0, 7.0), 650, (1, 0.82, 0.62), 5), 260,
      ((0.04, 0.06, 0.14), 0.85)),
+    # --- v17 new scenes & models ---
+    ("HOME_LIBRARY", "مكتبة منزلية", "غرف", "HOME", _build_home_library,
+     (5.8, -6.8, 4.1), (0, 0.7, 1.15), 40,
+     ("AREA", (3.5, -3.2, 4.8), 680, (1, 0.93, 0.82), 4), 240,
+     ((0.52, 0.58, 0.72), 0.55)),
+    ("ROOFTOP_GARDEN", "حديقة سطح", "مشاهد", "WORLD",
+     _build_rooftop_garden,
+     (8.6, -10.2, 6.4), (0, 0.4, 1.1), 39,
+     ("SUN", (7, -5, 10), 3.4, (1, 0.88, 0.72), 3), 300,
+     ((0.46, 0.60, 0.88), 0.85)),
+    ("ARAB_MARKET", "سوق عربي", "مشاهد", "HOME", _build_arab_market,
+     (8.2, -10.0, 5.6), (0, 0.5, 1.35), 40,
+     ("SUN", (7, -5, 11), 3.6, (1, 0.94, 0.82), 3), 320,
+     ((0.50, 0.66, 0.92), 0.9)),
+    ("SPORTS_CAR", "سيارة رياضية", "موديلات", "AUTO", _build_sports_car,
+     (6.2, -6.6, 3.1), (0, 0, 0.85), 42,
+     ("AREA", (4.5, -4.0, 5.5), 820, (1, 0.96, 0.90), 5), 300,
+     ((0.07, 0.08, 0.12), 0.7)),
+    ("MOTORCYCLE", "دراجة نارية", "موديلات", "AUTO", _build_motorcycle,
+     (5.6, -6.2, 3.2), (0, 0, 1.05), 43,
+     ("AREA", (4.0, -3.6, 5.2), 740, (1, 0.95, 0.88), 4.5), 270,
+     ((0.42, 0.58, 0.85), 0.8)),
+    ("CAMERA_MODEL", "كاميرا احترافية", "منتجات", "CAMERA_DATA",
+     _build_camera_model,
+     (4.4, -6.2, 3.4), (0, 0, 1.45), 44,
+     ("AREA", (3.6, -3.6, 5.0), 720, (1, 0.96, 0.90), 4), 270,
+     ((0.07, 0.08, 0.12), 0.7)),
+    ("SUITCASE", "حقيبة سفر", "منتجات", "MESH_CUBE", _build_suitcase,
+     (4.2, -6.0, 3.4), (0.2, 0, 1.55), 44,
+     ("AREA", (3.5, -3.5, 5.0), 700, (1, 0.96, 0.90), 4), 260,
+     ((0.55, 0.64, 0.80), 0.65)),
+    ("PALM_OASIS", "واحة نخيل", "طبيعة", "WORLD", _build_palm_oasis,
+     (10.0, -12.5, 7.4), (0, 0.3, 1.5), 38,
+     ("SUN", (8, -6, 12), 3.8, (1, 0.93, 0.78), 3), 330,
+     ((0.50, 0.69, 0.95), 0.92)),
 ]
 
 SCENES = {}
@@ -3424,7 +3932,7 @@ def build_scene(kind, context):
     """Build one library scene additively; returns created object count."""
     global _COLL, _PREFIX, _CREATED
     spec = SCENES[kind]
-    _PREFIX = "F14 %s" % kind.title()
+    _PREFIX = "F17 %s" % kind.title()
     _CREATED = []
     # Own collection named in Arabic; re-runs reuse it, never delete work.
     coll_name = A(spec["arabic"])
@@ -3507,7 +4015,8 @@ def build_scene(kind, context):
 
 # ---------------------------------------------------------------- operator
 class FORGE3D_OT_scene(Operator):
-    """إضافة مشهد أو موديل جاهز من مكتبة Forge بنقرة واحدة"""
+    """إضافة مشهد أو موديل جاهز من مكتبة Forge 3D بنقرة واحدة"""
+    bl_description = A("أضف واحدًا من 62 مشهدًا وموديلًا جاهزًا دون مسح عملك")
     bl_idname = "forge3d.scene"
     bl_label = A("مكتبة المشاهد")
     bl_options = {"REGISTER", "UNDO"}
@@ -3539,12 +4048,12 @@ class FORGE3D_PT_scenes(Panel):
     bl_options = {"DEFAULT_CLOSED"}
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "Forge"
+    bl_category = "Forge 3D"
     bl_order = 4
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("مشهد جاهز بنقرة واحدة"), icon="SCENE_DATA")
+        layout.label(text=A("62 مشهدًا وموديلًا بنقرة واحدة"), icon="SCENE_DATA")
         for category in CATEGORIES:
             layout.label(text=A(category))
             grid = layout.grid_flow(row_major=True, columns=2, align=True)
@@ -3576,7 +4085,7 @@ def register():
             except Exception:
                 print("Forge Scenes: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D Scene Library v14: %d scenes loaded" % len(SCENES))
+    print("Forge 3D Scene Library v17: %d scenes loaded" % len(SCENES))
 
 
 def unregister():
