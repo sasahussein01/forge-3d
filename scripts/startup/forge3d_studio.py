@@ -1,14 +1,14 @@
-# Forge 3D v19 — واجهة عربية كاملة، هاتف أولًا، ثيم داكن ذهبي
+# Forge 3D v20 — واجهة عربية كاملة، هاتف أولًا، ثيم داكن ذهبي
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
-Forge 3D فيها 90 مشهدًا وموديلًا مصنفًا وبحث الأدوات العربي،
+Forge 3D فيها 126 مشهدًا وموديلًا مصنفًا وبحث أدوات عربي 684 أداة،
 بلا قوائم سطح مكتب صغيرة وبلا ازدحام (أقسام بتبويبات داخل الحوار).
 
 Defensive: every step is isolated; a failure never blocks startup.
 Loads after forge3d_phone.py / forge3d_stage_d.py (alphabetical) and
 reuses their operators (forge3d.template / material / lighting /
 model_action / sculpt_tool / shortcut / export_one_tap ...), plus the
-siblings when present: forge3d.scene (forge3d_scenes.py, 90 scenes)
+siblings when present: forge3d.scene (forge3d_scenes.py, 126 scenes)
 and forge3d.tool_search (forge3d_tools.py, Arabic tool search). Every
 use of those two is hasattr/try-guarded: without them the home screen
 falls back to the classic templates/shapes and never breaks.
@@ -23,7 +23,7 @@ from bpy.types import Header, Operator, Panel
 bl_info = {
     "name": "Forge 3D",
     "author": "Forge 3D",
-    "version": (19, 0, 0),
+    "version": (20, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": "Forge 3D: ﺔﻴﺒﻫﺫ ﺔﺴﻤﻠﺑ ﺉﺩﺎﻫ ﻦﻛﺍﺩ ﻢﻴﺛ ،ﻲﺑﺮﻋ ﺕﺍﻭﺩﺃ ﺚﺤﺑﻭ ﺓﺰﻫﺎﺟ ﺪﻫﺎﺸﻣ ،ﺔﻤﺨﺿ ﺲﻤﻟ ﺭﺍﺭﺯﺃ ،ﻒﺗﺎﻬﻠﻟ ﺔﻠﻣﺎﻛ ﺔﻴﺑﺮﻋ ﺔﻬﺟﺍﻭ.",
@@ -219,25 +219,62 @@ _CLASSIC_TEMPLATES = (
     ("DESK_SET", "مكتب صغير", "CAMERA_DATA"),
     ("PYRAMIDS", "أهرامات", "MESH_CONE"),
     ("BALLOON", "منطاد", "MESH_UVSPHERE"),
-)
-# v19 library additions, shown in the home «جديد» tab.
-_NEW_SCENES = (
-    ("EGYPTIAN_TEMPLE", "معبد مصري", "HOME"),
-    ("NILE_FELUCCA", "فلوكة النيل", "WORLD"),
-    ("BAKERY", "مخبز وحلويات", "HOME"),
-    ("WORKSHOP", "ورشة نجارة", "MODIFIER"),
-    ("CLASSROOM", "فصل دراسي", "HOME"),
-    ("FARM", "مزرعة وحظيرة", "HOME"),
-    ("SPACE_STATION", "محطة فضاء", "RENDER_STILL"),
-    ("PIRATE_SHIP", "سفينة قراصنة", "WORLD"),
+    ("TEMPLE", "معبد مصري", "HOME"),
+    ("FELUCCA", "فلوكة النيل", "WORLD"),
     ("DRAGON", "تنين", "MESH_CONE"),
-    ("ELEPHANT", "فيل", "MESH_UVSPHERE"),
-    ("DOG", "كلب لطيف", "MESH_UVSPHERE"),
-    ("PENGUIN", "بطريق وشفق قطبي", "WORLD"),
-    ("FOOD_TRUCK", "عربة طعام", "AUTO"),
-    ("GREENHOUSE", "صوبة زجاجية", "HOME"),
-    ("TELESCOPE", "تلسكوب ونجوم", "CAMERA_DATA"),
-    ("DRUM_SET", "طقم طبول", "MATERIAL"),
+    ("PENGUIN", "بطريق", "WORLD"),
+    # v20 Arabic templates
+    ("CAIRO_TOWER", "برج القاهرة", "HOME"),
+    ("LIBRARY", "مكتبة الإسكندرية", "HOME"),
+    ("MARKET", "خان الخليلي", "HOME"),
+    ("BRIDGE", "كوبري قصر النيل", "WORLD"),
+    ("MAZE", "متاهة لعبة", "MESH_CUBE"),
+    ("KART", "سباق كارت", "AUTO"),
+    ("OWL", "بومة ليلية", "MESH_UVSPHERE"),
+    ("FOX", "ثعلب", "MESH_UVSPHERE"),
+    ("TURTLE", "سلحفاة بحرية", "MESH_UVSPHERE"),
+    ("SPACE_ROCKET", "صاروخ فضائي", "RENDER_STILL"),
+    ("TRUCK", "شاحنة توصيل", "AUTO"),
+    ("BUS", "أتوبيس مدرسي", "AUTO"),
+)
+# v20 library additions, shown in the home «جديد» tab (36 scenes).
+_NEW_SCENES = (
+    ("CAIRO_TOWER", "برج القاهرة", "HOME"),
+    ("ALEXANDRIA_LIBRARY", "مكتبة الإسكندرية", "HOME"),
+    ("CAIRO_CITADEL", "قلعة القاهرة", "HOME"),
+    ("KHAN_MARKET", "خان الخليلي", "HOME"),
+    ("NILE_BRIDGE", "كوبري قصر النيل", "WORLD"),
+    ("OPERA_HOUSE", "دار الأوبرا", "HOME"),
+    ("DINING_ROOM", "غرفة طعام", "HOME"),
+    ("MUSIC_ROOM", "غرفة موسيقى", "MATERIAL"),
+    ("ART_STUDIO", "مرسم فنان", "MATERIAL"),
+    ("GYM_ROOM", "صالة رياضية", "MESH_CUBE"),
+    ("MAZE_LEVEL", "متاهة لعبة", "MESH_CUBE"),
+    ("TOWER_DEFENSE", "دفاع الأبراج", "MESH_CONE"),
+    ("KART_RACE", "سباق كارت", "AUTO"),
+    ("ISLAND_GAME", "جزيرة مغامرات", "WORLD"),
+    ("ESPRESSO_MACHINE", "ماكينة قهوة", "MATERIAL"),
+    ("GAMING_CONSOLE", "جهاز ألعاب", "CAMERA_DATA"),
+    ("ELECTRIC_SCOOTER", "سكوتر كهربائي", "AUTO"),
+    ("OFFICE_CHAIR", "كرسي مكتب", "HOME"),
+    ("FLOOR_LAMP", "مصباح أرضي", "LIGHT_SUN"),
+    ("SOFA", "كنبة عصرية", "HOME"),
+    ("OWL", "بومة ليلية", "MESH_UVSPHERE"),
+    ("FOX", "ثعلب", "MESH_UVSPHERE"),
+    ("TURTLE", "سلحفاة بحرية", "MESH_UVSPHERE"),
+    ("OCTOPUS", "أخطبوط لطيف", "MESH_UVSPHERE"),
+    ("BUTTERFLY", "فراشة ملونة", "MESH_UVSPHERE"),
+    ("ROCKET", "صاروخ فضائي", "RENDER_STILL"),
+    ("TRUCK", "شاحنة توصيل", "AUTO"),
+    ("BUS", "أتوبيس مدرسي", "AUTO"),
+    ("CORAL_REEF", "شعاب مرجانية", "WORLD"),
+    ("CANYON", "وادي صخري", "MESH_CONE"),
+    ("BAMBOO_FOREST", "غابة خيزران وباندا", "WORLD"),
+    ("SUNFLOWER_FIELD", "حقل عباد الشمس", "MESH_UVSPHERE"),
+    ("ICE_CAVE", "كهف جليدي", "MESH_CONE"),
+    ("LOGO_STAR", "شعار نجمة", "FONT_DATA"),
+    ("LOGO_WAVE", "شعار موجة", "FONT_DATA"),
+    ("LOGO_BOLT", "شعار برق", "FONT_DATA"),
 )
 _SHAPES = (
     ("ADD_CUBE", "مكعب", "MESH_CUBE", "mesh.primitive_cube_add"),
@@ -259,6 +296,15 @@ _SHAPES = (
     ("ADD_CURVE", "منحنى", "CURVE_BEZCURVE",
      "curve.primitive_bezier_curve_add"),
     ("ADD_EMPTY", "عنصر فارغ", "EMPTY_AXIS", "object.empty_add"),
+    # v20 shapes
+    ("ADD_ARMATURE", "هيكل عظمي", "ARMATURE_DATA", "object.armature_add"),
+    ("ADD_BEZIER_CIRCLE", "دائرة منحنى", "CURVE_BEZCURVE",
+     "curve.primitive_bezier_circle_add"),
+    ("ADD_NURBS", "سطح نيربس", "SURFACE_DATA",
+     "surface.primitive_nurbs_surface_surface_add"),
+    ("ADD_SPEAKER", "سماعة", "SPEAKER", "object.speaker_add"),
+    ("ADD_FORCE", "قوة فيزيائية", "FORCE_FORCE", "object.effector_add"),
+    ("ADD_CAMERA", "كاميرا", "CAMERA_DATA", "object.camera_add"),
 )
 
 
@@ -289,7 +335,7 @@ def _draw_scenes(layout, columns=4, scale_y=1.5):
 
 
 def _draw_new_scenes(layout, columns=3, scale_y=2.15):
-    """v19 additions grid; 0 drawn when forge3d.scene is absent."""
+    """v20 additions grid; 0 drawn when forge3d.scene is absent."""
     if not _op_exists("forge3d.scene"):
         return 0
     grid = layout.grid_flow(row_major=True, columns=columns, align=True)
@@ -414,7 +460,7 @@ def apply_forge_theme():
     _theme_set(view3d, "edge_select", _GOLD_RGBA)
     _theme_set(view3d, "face_select", (*GOLD, 0.45))
     _theme_set(view3d, "text_grease_pencil", _TEXT)
-    print("Forge 3D v19: dark gold theme applied", flush=True)
+    print("Forge 3D v20: dark gold theme applied", flush=True)
 
 
 # ------------------------------------------------------------------ prefs
@@ -528,10 +574,10 @@ def _phone_layout():
                     _set(space, "show_gizmo_tool", False)
                     overlay = getattr(space, "overlay", None)
                     _set(overlay, "show_overlays", False)
-                    print("Forge 3D v19: timeline -> bottom strip",
+                    print("Forge 3D v20: timeline -> bottom strip",
                           area.width, area.height, flush=True)
                 except Exception as exc:
-                    print("Forge 3D v19: strip convert skipped:",
+                    print("Forge 3D v20: strip convert skipped:",
                           exc, flush=True)
         # Join desktop columns into the main viewport, one at a time.
         for _ in range(4):
@@ -555,23 +601,23 @@ def _phone_layout():
                                    main.y + main.height // 2),
                         target_xy=(drop.x + drop.width // 2,
                                    drop.y + drop.height // 2))
-                print("Forge 3D v19: joined desktop area, areas:",
+                print("Forge 3D v20: joined desktop area, areas:",
                       [(a.type, a.width, a.height)
                        for a in bpy.context.screen.areas], flush=True)
             except Exception as exc:
-                print("Forge 3D v19: area_join skipped:", exc,
+                print("Forge 3D v20: area_join skipped:", exc,
                       flush=True)
                 break
         areas = bpy.context.screen.areas
         ok = len(areas) <= 2 and all(a.type == "VIEW_3D" for a in areas)
-        print("Forge 3D v19: phone layout ok:", ok,
+        print("Forge 3D v20: phone layout ok:", ok,
               [(a.type, a.width, a.height) for a in areas], flush=True)
         if ok:
             _done["bottom_strip"] = True
             _done["maximized"] = True
         return ok
     except Exception as exc:
-        print("Forge 3D v19: phone layout skipped:", exc, flush=True)
+        print("Forge 3D v20: phone layout skipped:", exc, flush=True)
         return False
 
 
@@ -614,7 +660,7 @@ def reshape_screen():
             _set(space, "show_region_header", False)
     # إخفاء شريط الحالة العام (Memory/VRAM/version strip).
     _set(screen, "show_statusbar", False)
-    print("Forge 3D v19: areas before maximize:",
+    print("Forge 3D v20: areas before maximize:",
           [(a.type, a.width, a.height) for a in screen.areas], flush=True)
     # تكبير منفذ العرض ثلاثي الأبعاد بمشغّل ملء المنطقة الداخلي
     # (Focus/Maximize). This HIDES Outliner/Properties/Timeline
@@ -632,12 +678,12 @@ def reshape_screen():
                                                area=view3d):
                     bpy.ops.screen.screen_full_area(use_hide_panels=False)
                 _done["maximized"] = True
-                print("Forge 3D v19: viewport maximized, areas now:",
+                print("Forge 3D v20: viewport maximized, areas now:",
                       [a.type for a in bpy.context.screen.areas], flush=True)
                 _ensure_bottom_strip()
                 _schedule_tab_rebuild("viewport maximized")
             except Exception as exc:
-                print("Forge 3D v19: maximize skipped:", exc, flush=True)
+                print("Forge 3D v20: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -737,10 +783,10 @@ class FORGE3D_OT_studio_search(Operator):
 
 
 class FORGE3D_OT_scenes_home(Operator):
-    """مشاهد وموديلات جاهزة — 90 قالبًا مصنفًا بأزرار ضخمة"""
+    """مشاهد وموديلات جاهزة — 126 مشهدًا مصنفًا بأزرار ضخمة"""
     bl_idname = "forge3d.scenes_home"
     bl_label = A("المشاهد الجاهزة")
-    bl_description = A("90 مشهدًا وموديلًا جاهزًا بأزرار لمس ضخمة")
+    bl_description = A("126 مشهدًا وموديلًا جاهزًا بأزرار لمس ضخمة")
     bl_options = {"REGISTER"}
 
     def invoke(self, context, event):
@@ -749,14 +795,14 @@ class FORGE3D_OT_scenes_home(Operator):
     def draw(self, context):
         layout = self.layout
         try:
-            layout.label(text=A("90 مشهدًا وموديلًا جاهزًا — نقرة واحدة"),
+            layout.label(text=A("126 مشهدًا وموديلًا جاهزًا — نقرة واحدة"),
                          icon="SCENE_DATA")
         except Exception:
-            layout.label(text=A("90 مشهدًا وموديلًا جاهزًا — نقرة واحدة"))
+            layout.label(text=A("126 مشهدًا وموديلًا جاهزًا — نقرة واحدة"))
         layout.label(text=A("يُضاف المشهد دون مسح عملك الحالي"))
         layout.separator()
         layout.label(text=A("جديد في هذا الإصدار"), icon="ADD")
-        _draw_new_scenes(layout, columns=4, scale_y=1.75)
+        _draw_new_scenes(layout, columns=4, scale_y=1.55)
         layout.separator()
         if _draw_scenes(layout, columns=4, scale_y=1.85) == 0:
             layout.label(text=A("مكتبة المشاهد غير متاحة في هذه النسخة"),
@@ -776,7 +822,7 @@ class FORGE3D_OT_scenes_home(Operator):
 
 
 class FORGE3D_OT_home(Operator):
-    """شاشة بداية Forge 3D: 90 مشهدًا وبحث وأشكال بأزرار ضخمة"""
+    """شاشة بداية Forge 3D: 126 مشهدًا وبحث وأشكال بأزرار ضخمة"""
     bl_idname = "forge3d.home"
     bl_label = A("شاشة البداية")
     bl_description = A("شاشة بداية Forge 3D: مشاهد وقوالب وأشكال بأزرار ضخمة")
@@ -799,11 +845,11 @@ class FORGE3D_OT_home(Operator):
     def draw(self, context):
         layout = self.layout
         try:
-            layout.label(text=A("Forge 3D v19 — صمّم من هاتفك"),
+            layout.label(text=A("Forge 3D v20 — صمّم من هاتفك"),
                          icon="MESH_CUBE")
         except Exception:
-            layout.label(text=A("Forge 3D v19 — صمّم من هاتفك"))
-        layout.label(text=A("90 مشهدًا وموديلًا جاهزًا — اختر أو ابحث وابدأ فورًا"))
+            layout.label(text=A("Forge 3D v20 — صمّم من هاتفك"))
+        layout.label(text=A("126 مشهدًا وموديلًا جاهزًا — اختر أو ابحث وابدأ فورًا"))
         # Quick actions: search + scenes + open + help, all guarded.
         # Heights trimmed after emulator test: at 2.3/2.0/2.1 the
         # nature category + OK fell below the phone screen fold.
@@ -828,7 +874,7 @@ class FORGE3D_OT_home(Operator):
         if section == "NEW":
             layout.label(text=A("جديد في هذا الإصدار — نقرة واحدة"),
                          icon="ADD")
-            if _draw_new_scenes(layout, columns=4, scale_y=2.0) == 0:
+            if _draw_new_scenes(layout, columns=4, scale_y=1.7) == 0:
                 layout.label(text=A("مكتبة المشاهد غير متاحة — قوالب سريعة بديلة"),
                              icon="INFO")
                 if _draw_classic_templates(layout, columns=3,
@@ -978,7 +1024,15 @@ class FORGE3D_OT_animate_preset(Operator):
         ("SPIRAL", A("صعود حلزوني"), ""), ("WIGGLE", A("تمايل مرح"), ""),
         ("HEARTBEAT", A("نبض قلب"), ""), ("SWING", A("أرجوحة جانبية"), ""),
         ("ORBIT", A("مدار حول المركز"), ""), ("DIVE", A("غوص وصعود"), ""),
-        ("WAVE_RIDE", A("ركوب موجة"), ""), ("TWIST", A("التواء ودوران"), "")])
+        ("WAVE_RIDE", A("ركوب موجة"), ""), ("TWIST", A("التواء ودوران"), ""),
+        ("NINJA_JUMP", A("قفز النينجا"), ""),
+        ("ROBOT_DANCE", A("رقصة الروبوت"), ""),
+        ("ROCKET_LAUNCH", A("إطلاق صاروخ"), ""),
+        ("BUTTERFLY", A("رفرفة فراشة"), ""),
+        ("CAT_POUNCE", A("انقضاض قطة"), ""),
+        ("SPIN_DOUBLE", A("دوران مزدوج"), ""),
+        ("BOUNCE_HIGH", A("نطاط عالٍ"), ""),
+        ("SLIDE_DIAGONAL", A("انزلاق قطري"), "")])
 
     def execute(self, context):
         obj = context.active_object
@@ -1066,6 +1120,56 @@ class FORGE3D_OT_animate_preset(Operator):
                                    0.5 * _m.sin(phase), phase),
                              sf=1.0 - 0.15 * abs(_m.sin(phase)))
                 pose(96)
+            elif self.kind == "NINJA_JUMP":
+                import math as _nm
+                pose(1)
+                pose(24, dloc=(1.4, 0, 1.7), drot=(0, 0, _nm.pi))
+                pose(48, dloc=(2.8, 0, 0), drot=(0, 0, 2 * _nm.pi))
+                pose(72, dloc=(1.4, 0, 1.7), drot=(0, 0, 3 * _nm.pi))
+                pose(96, drot=(0, 0, 4 * _nm.pi))
+            elif self.kind == "ROBOT_DANCE":
+                for step in range(13):
+                    sign = 1 if step % 2 else -1
+                    pose(1 + step * 8,
+                         dloc=(0.35 * sign, 0, 0.22),
+                         drot=(0.12 * sign, 0, 0.30 * sign))
+                pose(96)
+            elif self.kind == "ROCKET_LAUNCH":
+                pose(1, dloc=(0, 0, -0.2), sf=0.96)
+                pose(16)
+                pose(48, dloc=(0.4, 0, 2.6), drot=(0.18, 0, 0))
+                pose(96, dloc=(1.1, 0, 5.2), drot=(0.35, 0, 0), sf=0.82)
+            elif self.kind in ("BUTTERFLY", "CAT_POUNCE"):
+                import math as _bm
+                if self.kind == "BUTTERFLY":
+                    for step in range(17):
+                        phase = step * _bm.pi / 4
+                        pose(1 + step * 6,
+                             dloc=(0.9 * _bm.sin(phase * 0.5),
+                                   0.5 * _bm.cos(phase * 0.5),
+                                   0.8 + 0.35 * abs(_bm.sin(phase))),
+                             drot=(0.30 * _bm.sin(phase), 0,
+                                   0.22 * _bm.cos(phase * 0.5)))
+                else:
+                    pose(1, dloc=(0, 1.2, 0), drot=(0.35, 0, 0), sf=0.92)
+                    pose(32, dloc=(0, 0.7, 0.25), drot=(0.2, 0, 0),
+                         sf=0.9)
+                    pose(48, dloc=(0, -1.5, 1.25), drot=(-0.45, 0, 0))
+                    pose(72, dloc=(0, -2.2, 0), drot=(-0.1, 0, 0),
+                         sf=0.94)
+                    pose(96)
+            elif self.kind == "SPIN_DOUBLE":
+                pose(1)
+                pose(96, drot=(0, 0, 12.566370614359172))
+            elif self.kind == "BOUNCE_HIGH":
+                for frame, dz, sf in ((1, 0, 0.85), (24, 2.3, 1.02),
+                                      (48, 0, 0.85), (72, 2.3, 1.02),
+                                      (96, 0, 0.85)):
+                    pose(frame, dloc=(0, 0, dz), sf=sf)
+            elif self.kind == "SLIDE_DIAGONAL":
+                pose(1, dloc=(-1.5, 1.5, 0))
+                pose(48, dloc=(1.5, -1.5, 0.5))
+                pose(96, dloc=(-1.5, 1.5, 0))
             elif self.kind == "GROW":
                 pose(1, sf=0.15)
                 pose(72, sf=1.08)
@@ -1095,7 +1199,7 @@ class FORGE3D_OT_animate_preset(Operator):
             obj.rotation_euler = base_rot
             obj.scale = base_scale
             scene.frame_set(1)
-            print("Forge 3D v19: animation preset", self.kind,
+            print("Forge 3D v20: animation preset", self.kind,
                   "on", obj.name, flush=True)
         except Exception as exc:
             self.report({"WARNING"}, str(exc))
@@ -1270,11 +1374,11 @@ def _ensure_bottom_strip():
         if strip is not None and len(screen.areas) == 2:
             return True
         if len(screen.areas) != 1 or not view3d_areas:
-            print("Forge 3D v19: bottom strip skipped, areas:",
+            print("Forge 3D v20: bottom strip skipped, areas:",
                   [(a.type, a.height) for a in screen.areas], flush=True)
             return False
         main = view3d_areas[0]
-        print("Forge 3D v19: regions:",
+        print("Forge 3D v20: regions:",
               [(r.type, r.width, r.height) for r in main.regions],
               flush=True)
         win = bpy.context.window
@@ -1284,7 +1388,7 @@ def _ensure_bottom_strip():
                                       factor=0.13)
         areas = [a for a in bpy.context.screen.areas
                  if a.type == "VIEW_3D"]
-        print("Forge 3D v19: after split:",
+        print("Forge 3D v20: after split:",
               [(a.type, a.width, a.height, a.y)
                for a in bpy.context.screen.areas], flush=True)
         if len(areas) < 2:
@@ -1315,11 +1419,11 @@ def _ensure_bottom_strip():
             if region.type == "UI":
                 _set(region, "active_panel_category", _target_category())
         _done["bottom_strip"] = True
-        print("Forge 3D v19: bottom strip ready, strip height:",
+        print("Forge 3D v20: bottom strip ready, strip height:",
               strip.height, flush=True)
         return True
     except Exception as exc:
-        print("Forge 3D v19: bottom strip skipped:", exc, flush=True)
+        print("Forge 3D v20: bottom strip skipped:", exc, flush=True)
         return False
 
 
@@ -1353,16 +1457,16 @@ def _bottom_strip_retry():
                 space.shading.light = "FLAT"
                 space.shading.color_type = "SINGLE"
                 space.shading.single_color = (0.055, 0.05, 0.04)
-                print("Forge 3D v19: strip reconfigured",
+                print("Forge 3D v20: strip reconfigured",
                       strip.width, strip.height, flush=True)
             except Exception as exc:
-                print("Forge 3D v19: strip reconfig skipped:",
+                print("Forge 3D v20: strip reconfig skipped:",
                       exc, flush=True)
-            print("Forge 3D v19: bottom strip ready on try",
+            print("Forge 3D v20: bottom strip ready on try",
                   _strip_tries["n"], flush=True)
             return None
     except Exception as exc:
-        print("Forge 3D v19: strip retry skipped:", exc, flush=True)
+        print("Forge 3D v20: strip retry skipped:", exc, flush=True)
     if _strip_tries["n"] < 8:
         return 2.0
     return None
@@ -1648,7 +1752,7 @@ def _direct_mutate(cls, new_category):
                      % (type(exc).__name__, exc))
     if name not in _failure_logged:
         _failure_logged.add(name)
-        print("Forge 3D v19: direct mutate", name, "->",
+        print("Forge 3D v20: direct mutate", name, "->",
               new_category, "|", "; ".join(notes), flush=True)
     return notes
 
@@ -1712,7 +1816,7 @@ def _merge_forge_into(category):
         except Exception:
             continue
     if not panels:
-        print("Forge 3D v19: merge into", category,
+        print("Forge 3D v20: merge into", category,
               "skipped, no Forge panels found", flush=True)
         return 0
     children = [c for c in panels if getattr(c, "bl_parent_id", "")]
@@ -1725,7 +1829,7 @@ def _merge_forge_into(category):
             _merged_panel_names.add(cls.__name__)
         else:
             _merge_failed_names.add(cls.__name__)
-            print("Forge 3D v19: merge unregister failed",
+            print("Forge 3D v20: merge unregister failed",
                   cls.__name__, error, flush=True)
     for cls in parents + children:      # register parents first
         if id(cls) not in unregistered:
@@ -1741,7 +1845,7 @@ def _merge_forge_into(category):
             bpy.utils.register_class(cls)
             moved.append(cls.__name__)
         except Exception as exc:
-            print("Forge 3D v19: merge register failed",
+            print("Forge 3D v20: merge register failed",
                   cls.__name__, type(exc).__name__, exc, flush=True)
             try:
                 cls.bl_category = "Forge 3D"
@@ -1751,7 +1855,7 @@ def _merge_forge_into(category):
     if moved:
         _panel_guard["merged_category"] = category
         _try_activate_category(category)
-        print("Forge 3D v19: Forge panels merged into stuck "
+        print("Forge 3D v20: Forge panels merged into stuck "
               "tab", repr(category), ":", moved, flush=True)
     return len(moved)
 
@@ -1781,7 +1885,7 @@ def _hide_desktop_panels():
             if late:
                 _merge_forge_into(merged)
         except Exception as exc:
-            print("Forge 3D v19: late Forge merge skipped:",
+            print("Forge 3D v20: late Forge merge skipped:",
                   exc, flush=True)
     _categories, desktop, _unknown = _inventory()
     targets = [cls for _name, _cat, cls in desktop]
@@ -1801,7 +1905,7 @@ def _hide_desktop_panels():
                     failed.append(name)
                     if name not in _failure_logged:
                         _failure_logged.add(name)
-                        print("Forge 3D v19: relocate failed",
+                        print("Forge 3D v20: relocate failed",
                               error, flush=True)
                 continue
             gone, error = _unregister_by_name(cls)
@@ -1811,17 +1915,17 @@ def _hide_desktop_panels():
             else:
                 failed.append(name)
                 if name not in _failure_logged:
-                    print("Forge 3D v19: unregister failed",
+                    print("Forge 3D v20: unregister failed",
                           error, flush=True)
                 _direct_mutate(cls, _target_category())
         except Exception as exc:
             failed.append(name)
-            print("Forge 3D v19: sweep target skipped", name,
+            print("Forge 3D v20: sweep target skipped", name,
                   type(exc).__name__, exc, flush=True)
     categories, desktop, unknown = _inventory()
     active = _active_categories()
     _panel_guard["remaining"] = len(desktop)
-    print("Forge 3D v19: panel sweep", sweep,
+    print("Forge 3D v20: panel sweep", sweep,
           "categories:", categories,
           "desktop_remaining:",
           [(name, cat) for name, cat, _cls in desktop],
@@ -1860,13 +1964,13 @@ def _hide_desktop_panels():
         # sidebar on an empty Forge category, so keep sweeping and
         # let the log carry the diagnosis instead.
         if stuck_cat and (active_desktop or not active):
-            print("Forge 3D v19: stuck tab", repr(stuck_cat),
+            print("Forge 3D v20: stuck tab", repr(stuck_cat),
                   "after", _panel_guard["stuck"],
                   "sweeps; merging Forge panels into it", flush=True)
             _merge_forge_into(stuck_cat)
             _panel_guard["stuck"] = 0
         elif stuck_cat:
-            print("Forge 3D v19: stuck tab", repr(stuck_cat),
+            print("Forge 3D v20: stuck tab", repr(stuck_cat),
                   "but active tab is", active,
                   "; merge withheld, guard keeps sweeping",
                   flush=True)
@@ -1900,7 +2004,7 @@ def _panel_guard_tick():
     try:
         removed = _hide_desktop_panels()
     except Exception as exc:
-        print("Forge 3D v19: panel guard skipped:", exc,
+        print("Forge 3D v20: panel guard skipped:", exc,
               flush=True)
         removed = 0
     if removed or _panel_guard.get("remaining"):
@@ -1913,7 +2017,7 @@ def _panel_guard_tick():
     if tries < 60:            # then slow watch (~5 more minutes)
         return 15.0
     categories, desktop, _unknown = _inventory()
-    print("Forge 3D v19: panel guard done after", tries,
+    print("Forge 3D v20: panel guard done after", tries,
           "sweeps, clean streak", _panel_guard["clean"],
           "final categories:", categories,
           "desktop_remaining:",
@@ -1938,7 +2042,7 @@ def _arm_panel_guard(reset=True):
             bpy.app.timers.register(_panel_guard_tick,
                                     first_interval=0.5, persistent=True)
     except Exception as exc:
-        print("Forge 3D v19: panel guard arm skipped:", exc,
+        print("Forge 3D v20: panel guard arm skipped:", exc,
               flush=True)
 
 
@@ -1970,7 +2074,7 @@ _TAB_REBUILD_MAX_RECREATIONS = 3
 
 def _rebuild_log(step):
     _tab_rebuild["steps"].append(step)
-    print("Forge 3D v19: tab rebuild:", step, flush=True)
+    print("Forge 3D v20: tab rebuild:", step, flush=True)
 
 
 def _schedule_tab_rebuild(reason):
@@ -1986,7 +2090,7 @@ def _schedule_tab_rebuild(reason):
         _tab_rebuild["scheduled"] = True
         _rebuild_log("scheduled (%s)" % reason)
     except Exception as exc:
-        print("Forge 3D v19: tab rebuild arm skipped:", exc,
+        print("Forge 3D v20: tab rebuild arm skipped:", exc,
               flush=True)
 
 
@@ -2499,7 +2603,17 @@ class FORGE3D_PT_studio_edit(_StudioPanel):
                               ("MIRROR_Z", "مرآة فوق وتحت"),
                               ("ARRAY_Z", "صف عمودي"),
                               ("SCREW", "دوران لولبي"),
-                              ("WAVE", "موجة")):
+                              ("WAVE", "موجة"),
+                              ("ADD_ARMATURE", "هيكل عظمي"),
+                              ("ADD_BEZIER_CIRCLE", "دائرة منحنى"),
+                              ("ADD_NURBS", "سطح نيربس"),
+                              ("ADD_SPEAKER", "سماعة"),
+                              ("ADD_FORCE", "قوة فيزيائية"),
+                              ("MIRROR_XZ", "مرآة مزدوجة"),
+                              ("ARRAY_6", "صف سداسي"),
+                              ("BEVEL_BIG", "حواف كبيرة"),
+                              ("CAST_CUBE", "تحويل لمكعب"),
+                              ("SIMPLE_BEND", "انحناء كبير")):
             grid.operator("forge3d.model_action", text=A(label)).action = action
 
 
@@ -2528,7 +2642,18 @@ class FORGE3D_PT_studio_look(_StudioPanel):
                             ("SILK_PINK", "حرير وردي"),
                             ("GLASS_RED", "زجاج أحمر"),
                             ("NEON_BLUE", "نيون أزرق"),
-                            ("LAVA", "حمم بركانية")):
+                            ("LAVA", "حمم بركانية"),
+                            ("LAPIS", "لازورد"), ("JADE", "يشم"),
+                            ("OPAL", "أوبال"), ("TOPAZ", "توباز"),
+                            ("BASALT", "بازلت"), ("GRANITE", "جرانيت"),
+                            ("TERRAZZO", "تيرازو"), ("CORK", "فلين"),
+                            ("RATTAN", "راتان"), ("SUEDE", "شمواه"),
+                            ("GLASS_SMOKE", "زجاج مدخن"),
+                            ("GLASS_GOLD", "زجاج ذهبي"),
+                            ("NEON_GREEN", "نيون أخضر"),
+                            ("GLOW_BLUE", "توهج أزرق"),
+                            ("ICE_CRYSTAL", "كريستال ثلجي"),
+                            ("SAND_GOLD", "رمل ذهبي")):
             grid.operator("forge3d.material", text=A(label)).kind = kind
         layout.label(text=A("إضاءة جاهزة"), icon="LIGHT_SUN")
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
@@ -2545,7 +2670,17 @@ class FORGE3D_PT_studio_look(_StudioPanel):
                             ("EGYPT_SUN", "شمس مصرية"),
                             ("AURORA", "شفق قطبي"),
                             ("BAKERY", "مخبز دافئ"),
-                            ("SPACE", "فضاء أزرق")):
+                            ("SPACE", "فضاء أزرق"),
+                            ("NILE_DAWN", "فجر النيل"),
+                            ("CAIRO_NOON", "ظهر القاهرة"),
+                            ("ALEX_SEA", "بحر الإسكندرية"),
+                            ("DESERT_DUSK", "غسق الصحراء"),
+                            ("MARKET_LANTERNS", "فوانيس السوق"),
+                            ("MOSQUE_GOLD", "ذهبي المسجد"),
+                            ("REEF_GLOW", "توهج الشعاب"),
+                            ("BAMBOO_MIST", "ضباب الخيزران"),
+                            ("ICE_CAVE", "كهف جليدي"),
+                            ("GAME_ARCADE", "أركيد ألعاب")):
             grid.operator("forge3d.lighting", text=A(label)).kind = kind
         row = layout.row(align=True)
         row.scale_y = 2.0
@@ -2577,7 +2712,15 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
                                ("ULTRA", "تصوير فائق"),
                                ("POSTER", "تصوير ملصق"),
                                ("CINEMA", "تصوير سينمائي"),
-                               ("PRINT", "تصوير طباعة")):
+                               ("PRINT", "تصوير طباعة"),
+                               ("SQUARE", "تصوير مربع"),
+                               ("VERTICAL", "تصوير عمودي"),
+                               ("WIDE", "تصوير واسع"),
+                               ("THUMBNAIL", "تصوير مصغرة"),
+                               ("WALLPAPER", "خلفية هاتف"),
+                               ("ULTRAWIDE", "فائق العرض"),
+                               ("PORTRAIT", "تصوير بورتريه"),
+                               ("LANDSCAPE", "تصوير أفقي")):
             props = _btn(grid, "forge3d.stage_render", label,
                          "RENDER_STILL")
             if props is not None:
@@ -2589,7 +2732,11 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
                            ("STL", "STL للطباعة"), ("FBX", "FBX للألعاب"),
                            ("PLY", "PLY"), ("GLTF", "glTF منفصل"),
                            ("USD", "USD"), ("ABC", "ABC للسينما"),
-                           ("X3D", "X3D"), ("BLEND", "مشروع")):
+                           ("X3D", "X3D"), ("DAE", "DAE"),
+                           ("BVH", "BVH للحركة"),
+                           ("GLB_SELECTED", "GLB للمحدد"),
+                           ("OBJ_SELECTED", "OBJ للمحدد"),
+                           ("BLEND", "مشروع")):
             try:
                 grid.operator("forge3d.export_one_tap",
                               text=A(label)).kind = fmt
@@ -2611,7 +2758,15 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
                             ("HEARTBEAT", "نبض قلب"), ("SWING", "أرجوحة"),
                             ("ORBIT", "مدار"), ("DIVE", "غوص"),
                             ("WAVE_RIDE", "ركوب موجة"),
-                            ("TWIST", "التواء")):
+                            ("TWIST", "التواء"),
+                            ("NINJA_JUMP", "قفز النينجا"),
+                            ("ROBOT_DANCE", "رقصة الروبوت"),
+                            ("ROCKET_LAUNCH", "إطلاق صاروخ"),
+                            ("BUTTERFLY", "رفرفة فراشة"),
+                            ("CAT_POUNCE", "انقضاض قطة"),
+                            ("SPIN_DOUBLE", "دوران مزدوج"),
+                            ("BOUNCE_HIGH", "نطاط عالٍ"),
+                            ("SLIDE_DIAGONAL", "انزلاق قطري")):
             try:
                 grid.operator("forge3d.animate_preset",
                               text=A(label)).kind = kind
@@ -2668,7 +2823,7 @@ def _deferred():
         _hide_desktop_panels()
         _arm_panel_guard()  # v18: keep sweeping for late Item panels
     except Exception as exc:
-        print("Forge 3D v19: late panel hide skipped:", exc)
+        print("Forge 3D v20: late panel hide skipped:", exc)
     try:
         print("Forge 3D step: tidy_workspaces()", flush=True)
         tidy_workspaces()
@@ -2718,21 +2873,21 @@ def _activate_forge_tab():
         if active and all(cat == target for cat in active):
             if not _forge_tab_tries.get("logged_ok"):
                 _forge_tab_tries["logged_ok"] = True
-                print("Forge 3D v19: sidebar tab active:",
+                print("Forge 3D v20: sidebar tab active:",
                       target, flush=True)
             return None
         if _try_activate_category(target):
-            print("Forge 3D v19: sidebar tab set to", target,
+            print("Forge 3D v20: sidebar tab set to", target,
                   "was", active, flush=True)
             return None
         if not _forge_tab_tries.get("logged_fail"):
             _forge_tab_tries["logged_fail"] = True
-            print("Forge 3D v19: tab activate read-only, "
+            print("Forge 3D v20: tab activate read-only, "
                   "active:", active, "target:", target, flush=True)
     except Exception as exc:
         if not _forge_tab_tries.get("logged_fail"):
             _forge_tab_tries["logged_fail"] = True
-            print("Forge 3D v19: tab timer skipped:", exc,
+            print("Forge 3D v20: tab timer skipped:", exc,
                   flush=True)
     if _forge_tab_tries["n"] < 8:
         return 2.0
@@ -2778,10 +2933,10 @@ def register():
     try:
         bpy.utils.unregister_class(bpy.types.VIEW3D_HT_tool_header)
         bpy.utils.register_class(FORGE3D_HT_phone_bar)
-        print("Forge 3D v19: English tool header replaced",
+        print("Forge 3D v20: English tool header replaced",
               flush=True)
     except Exception as exc:
-        print("Forge 3D v19: header replace skipped:", exc,
+        print("Forge 3D v20: header replace skipped:", exc,
               flush=True)
         try:
             bpy.types.VIEW3D_HT_tool_header.append(_draw_phone_bar)
@@ -2791,7 +2946,7 @@ def register():
         _hide_desktop_panels()
         _arm_panel_guard()
     except Exception as exc:
-        print("Forge 3D v19: hide desktop panels skipped:", exc,
+        print("Forge 3D v20: hide desktop panels skipped:", exc,
               flush=True)
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
@@ -2799,7 +2954,7 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D v19: واجهة عربية كاملة، شريطان لمسيان "
+    print("Forge 3D v20: واجهة عربية كاملة، شريطان لمسيان "
           "بتسميات كاملة وأيقونات عربية التلميح، تبويبات سطح "
           "المكتب مخفية وإعادة بناء تبويبات المنطقة مسلّحة")
 
