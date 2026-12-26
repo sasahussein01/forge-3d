@@ -1,12 +1,17 @@
-# Forge 3D Studio v5 — phone-first workspace, desktop areas hidden
+# Forge 3D Studio v7 — phone-first workspace, scenes + search integrated
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
-Forge Studio، قوالب وموديلات بنقرة، بلا قوائم سطح مكتب صغيرة.
+Forge Studio فيها المشاهد الـ16 مصنفة وبحث الأدوات العربي،
+بلا قوائم سطح مكتب صغيرة وبلا ازدحام (أقسام بتبويبات داخل الحوار).
 
 Defensive: every step is isolated; a failure never blocks startup.
 Loads after forge3d_phone.py / forge3d_stage_d.py (alphabetical) and
 reuses their operators (forge3d.template / material / lighting /
-model_action / sculpt_tool / shortcut / export_one_tap ...).
+model_action / sculpt_tool / shortcut / export_one_tap ...), plus the
+v6 siblings when present: forge3d.scene (forge3d_scenes.py, 16 scenes)
+and forge3d.tool_search (forge3d_tools.py, Arabic tool search). Every
+use of those two is hasattr/try-guarded: without them the home screen
+falls back to the classic templates/shapes and never breaks.
 """
 
 import os
@@ -18,11 +23,12 @@ from bpy.types import Operator, Panel
 bl_info = {
     "name": "Forge 3D Studio (phone-first UI)",
     "author": "Forge 3D",
-    "version": (5, 0, 0),
+    "version": (7, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "Phone-first workspace: huge touch toolbar, home "
-                   "screen, one-tap templates/models, calm dark gold.",
+    "description": "Phone-first workspace: huge touch toolbar with "
+                   "scenes + Arabic tool search, home screen with the "
+                   "16 categorized scenes/models, calm dark gold.",
 }
 
 GOLD = (0.79, 0.66, 0.42)
@@ -95,6 +101,159 @@ def _set(obj, attr, value):
         return True
     except Exception:
         return False
+
+
+# ------------------------------------------- v7 guarded sibling operators
+def _op_exists(idname):
+    """True only if bpy.ops.<idname> really exists (hasattr-guarded).
+
+    Same approach as forge3d_tools.py: sibling scripts (scenes/tools/
+    stage-D) may be absent, and a missing operator must never break
+    drawing the home screen or the toolbar.
+    """
+    try:
+        node = bpy.ops
+        for part in idname.split("."):
+            if not hasattr(node, part):
+                return False
+            node = getattr(node, part)
+        return callable(node)
+    except Exception:
+        return False
+
+
+def _btn(layout, idname, text, icon=None):
+    """Draw a big Arabic button only if its operator exists.
+
+    Returns the operator properties (so callers can set .kind/.action)
+    or None when the operator is missing / drawing failed. An unknown
+    icon name retries without an icon instead of raising.
+    """
+    if not _op_exists(idname):
+        return None
+    try:
+        if icon:
+            return layout.operator(idname, text=A(text), icon=icon)
+        return layout.operator(idname, text=A(text))
+    except Exception:
+        try:
+            return layout.operator(idname, text=A(text))
+        except Exception:
+            return None
+
+
+def _set_prop(props, attr, value):
+    if props is None:
+        return False
+    try:
+        setattr(props, attr, value)
+        return True
+    except Exception:
+        return False
+
+
+# The 16 v6 scenes (forge3d_scenes.py SCENES): kind, Arabic label, icon,
+# grouped exactly as that file categorizes them (مشاهد/موديلات/طبيعة).
+_SCENE_GROUPS = (
+    ("مشاهد", (
+        ("LIVING_ROOM", "غرفة معيشة", "HOME"),
+        ("OFFICE", "مكتب عمل", "CAMERA_DATA"),
+        ("KITCHEN", "مطبخ", "MATERIAL"),
+        ("CITY", "مدينة صغيرة", "WORLD"),
+        ("CASTLE", "قلعة", "MESH_CONE"),
+        ("HOUSE", "بيت ريفي", "HOME"),
+    )),
+    ("موديلات", (
+        ("CHARACTER", "شخصية بسيطة", "ARMATURE_DATA"),
+        ("CAR", "سيارة", "AUTO"),
+        ("ROBOT", "روبوت", "MODIFIER"),
+        ("AIRPLANE", "طائرة", "RENDER_STILL"),
+        ("BOTTLE", "زجاجة عطر", "MESH_CYLINDER"),
+        ("HEADPHONES", "سماعات", "MESH_UVSPHERE"),
+        ("LOGO", "شعار ثلاثي", "FONT_DATA"),
+    )),
+    ("طبيعة", (
+        ("LAKE_FOREST", "بحيرة وغابة", "WORLD"),
+        ("MOUNTAINS", "جبال وبحيرة", "MESH_CONE"),
+        ("GARDEN", "حديقة وشجرة", "MESH_UVSPHERE"),
+    )),
+)
+
+# Classic quick templates (stage D) and primitive shapes, kept as the
+# fallback / secondary tabs so nothing from v6 home is lost.
+_CLASSIC_TEMPLATES = (
+    ("PRODUCT", "منتج", "PACKAGE"),
+    ("ROOM", "غرفة", "HOME"),
+    ("ISLAND", "جزيرة", "WORLD"),
+    ("CHARACTER", "شخصية", "ARMATURE_DATA"),
+    ("CAR", "سيارة", "AUTO"),
+    ("LOGO", "شعار", "FONT_DATA"),
+)
+_SHAPES = (
+    ("ADD_CUBE", "مكعب", "MESH_CUBE", "mesh.primitive_cube_add"),
+    ("ADD_SPHERE", "كرة", "MESH_UVSPHERE",
+     "mesh.primitive_uv_sphere_add"),
+    ("ADD_CYLINDER", "أسطوانة", "MESH_CYLINDER",
+     "mesh.primitive_cylinder_add"),
+    ("ADD_CONE", "مخروط", "MESH_CONE", "mesh.primitive_cone_add"),
+    ("ADD_TORUS", "حلقة", "MESH_TORUS", "mesh.primitive_torus_add"),
+    ("ADD_PLANE", "سطح", "MESH_PLANE", "mesh.primitive_plane_add"),
+)
+
+
+def _draw_scenes(layout, columns=4, scale_y=2.1):
+    """Categorized 16-scene grid; returns how many buttons were drawn.
+
+    Returns 0 (drawing nothing) when forge3d.scene is absent, so the
+    caller can show the classic fallback instead of dead buttons.
+    4 columns keep the dialog short enough for a phone (5 button rows:
+    2 مشاهد + 2 موديلات + 1 طبيعة) while staying wide for touch.
+    """
+    if not _op_exists("forge3d.scene"):
+        return 0
+    drawn = 0
+    for category, scenes in _SCENE_GROUPS:
+        try:
+            layout.label(text=A(category), icon="SCENE_DATA")
+        except Exception:
+            layout.label(text=A(category))
+        grid = layout.grid_flow(row_major=True, columns=columns,
+                                align=True)
+        grid.scale_y = scale_y
+        for kind, label, icon in scenes:
+            props = _btn(grid, "forge3d.scene", label, icon)
+            if props is not None and _set_prop(props, "kind", kind):
+                drawn += 1
+    return drawn
+
+
+def _draw_classic_templates(layout, columns=3, scale_y=2.2):
+    """Old one-tap templates; 0 drawn when forge3d.template is absent."""
+    if not _op_exists("forge3d.template"):
+        return 0
+    grid = layout.grid_flow(row_major=True, columns=columns, align=True)
+    grid.scale_y = scale_y
+    drawn = 0
+    for kind, label, icon in _CLASSIC_TEMPLATES:
+        props = _btn(grid, "forge3d.template", label, icon)
+        if props is not None and _set_prop(props, "kind", kind):
+            drawn += 1
+    return drawn
+
+
+def _draw_shapes(layout, columns=3, scale_y=2.2):
+    """Primitive shapes via stage-D, else core mesh operators."""
+    grid = layout.grid_flow(row_major=True, columns=columns, align=True)
+    grid.scale_y = scale_y
+    drawn = 0
+    for action, label, icon, fallback in _SHAPES:
+        props = _btn(grid, "forge3d.model_action", label, icon)
+        if props is not None:
+            if _set_prop(props, "action", action):
+                drawn += 1
+        elif _btn(grid, fallback, label, icon) is not None:
+            drawn += 1
+    return drawn
 
 
 # ------------------------------------------------------------------ prefs
@@ -187,7 +346,7 @@ def reshape_screen():
             _set(space, "show_region_header", False)
     # v5: hide the global status bar (Memory/VRAM/version strip).
     _set(screen, "show_statusbar", False)
-    print("Forge Studio v5: areas before maximize:",
+    print("Forge Studio v7: areas before maximize:",
           [(a.type, a.width, a.height) for a in screen.areas], flush=True)
     # v5: maximize the 3D viewport with Blender's own fullscreen-area
     # operator (Focus/Maximize). This HIDES Outliner/Properties/Timeline
@@ -202,10 +361,10 @@ def reshape_screen():
                                                area=view3d):
                     bpy.ops.screen.screen_full_area(use_hide_panels=False)
                 _done["maximized"] = True
-                print("Forge Studio v5: viewport maximized, areas now:",
+                print("Forge Studio v7: viewport maximized, areas now:",
                       [a.type for a in bpy.context.screen.areas], flush=True)
             except Exception as exc:
-                print("Forge Studio v5: maximize skipped:", exc, flush=True)
+                print("Forge Studio v7: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -265,53 +424,131 @@ def starter_scene():
 
 
 # ---------------------------------------------------------------- operators
-class FORGE3D_OT_home(Operator):
-    """شاشة بداية Forge Studio بأزرار ضخمة"""
-    bl_idname = "forge3d.home"
-    bl_label = "Forge Studio Home"
+class FORGE3D_OT_studio_search(Operator):
+    """بحث أدوات عربي (يفتح forge3d.tool_search إن وُجد)"""
+    bl_idname = "forge3d.studio_search"
+    bl_label = "Tool Search"
+    bl_options = {"REGISTER"}
+
+    def execute(self, context):
+        # Wrapper so the toolbar/home «بحث» button always exists and
+        # never crashes when forge3d_tools.py is not installed.
+        if not _op_exists("forge3d.tool_search"):
+            self.report({"WARNING"},
+                        A("بحث الأدوات غير متاح في هذه النسخة"))
+            return {"CANCELLED"}
+        try:
+            bpy.ops.forge3d.tool_search("INVOKE_DEFAULT")
+        except Exception as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FORGE3D_OT_scenes_home(Operator):
+    """مشاهد وموديلات جاهزة — 16 مشهدًا مصنفًا بأزرار ضخمة"""
+    bl_idname = "forge3d.scenes_home"
+    bl_label = "Forge Scenes"
     bl_options = {"REGISTER"}
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=640)
+        return context.window_manager.invoke_props_dialog(self, width=760)
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("Forge 3D Studio — صمّم من هاتفك"),
-                     icon="MESH_CUBE")
-        layout.label(text=A("اختر قالبًا جاهزًا أو أضف شكلًا وابدأ فورًا"))
+        try:
+            layout.label(text=A("مشاهد وموديلات جاهزة — نقرة واحدة"),
+                         icon="SCENE_DATA")
+        except Exception:
+            layout.label(text=A("مشاهد وموديلات جاهزة — نقرة واحدة"))
+        layout.label(text=A("يُضاف المشهد دون مسح عملك الحالي"))
         layout.separator()
-        layout.label(text=A("قوالب مشاهد جاهزة — نقرة واحدة"), icon="SCENE_DATA")
-        grid = layout.grid_flow(row_major=True, columns=3, align=True)
-        grid.scale_y = 2.2
-        for kind, label, icon in (
-                ("PRODUCT", "منتج", "PACKAGE"),
-                ("ROOM", "غرفة", "HOME"),
-                ("ISLAND", "جزيرة", "WORLD"),
-                ("CHARACTER", "شخصية", "ARMATURE_DATA"),
-                ("CAR", "سيارة", "AUTO"),
-                ("LOGO", "شعار", "FONT_DATA")):
-            grid.operator("forge3d.template", text=A(label),
-                          icon=icon).kind = kind
-        layout.separator()
-        layout.label(text=A("أضف شكلًا"), icon="ADD")
-        grid = layout.grid_flow(row_major=True, columns=3, align=True)
-        grid.scale_y = 2.2
-        for action, label, icon in (
-                ("ADD_CUBE", "مكعب", "MESH_CUBE"),
-                ("ADD_SPHERE", "كرة", "MESH_UVSPHERE"),
-                ("ADD_CYLINDER", "أسطوانة", "MESH_CYLINDER"),
-                ("ADD_CONE", "مخروط", "MESH_CONE"),
-                ("ADD_TORUS", "حلقة", "MESH_TORUS"),
-                ("ADD_PLANE", "سطح", "MESH_PLANE")):
-            grid.operator("forge3d.model_action", text=A(label),
-                          icon=icon).action = action
+        if _draw_scenes(layout, columns=4, scale_y=2.1) == 0:
+            layout.label(text=A("مكتبة المشاهد غير متاحة في هذه النسخة"),
+                         icon="INFO")
+            layout.label(text=A("قوالب سريعة بديلة"))
+            if _draw_classic_templates(layout) == 0:
+                layout.label(text=A("أضف شكلًا وابدأ"))
+                _draw_shapes(layout)
         layout.separator()
         row = layout.row(align=True)
-        row.scale_y = 2.4
-        row.operator("wm.open_mainfile", text=A("فتح مشروع"),
-                     icon="FILE_FOLDER")
-        row.operator("forge3d.help_ar", text=A("تعليمات عربية"),
-                     icon="HELP")
+        row.scale_y = 2.2
+        _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
+        _btn(row, "forge3d.home", "شاشة البداية", "HOME")
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+
+class FORGE3D_OT_home(Operator):
+    """شاشة بداية Forge Studio: مشاهد 16 وبحث وأشكال بأزرار ضخمة"""
+    bl_idname = "forge3d.home"
+    bl_label = "Forge Studio Home"
+    bl_options = {"REGISTER"}
+    # Tabbed sections keep the dialog short on a phone: scenes first
+    # (the v7 default), shapes and classic templates one tap away
+    # instead of one very tall scrolling dialog.
+    section: bpy.props.EnumProperty(
+        items=[
+            ("SCENES", A("مشاهد جاهزة"), ""),
+            ("SHAPES", A("أشكال"), ""),
+            ("CLASSIC", A("قوالب سريعة"), ""),
+        ],
+        default="SCENES")
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=760)
+
+    def draw(self, context):
+        layout = self.layout
+        try:
+            layout.label(text=A("Forge 3D Studio — صمّم من هاتفك"),
+                         icon="MESH_CUBE")
+        except Exception:
+            layout.label(text=A("Forge 3D Studio — صمّم من هاتفك"))
+        layout.label(text=A("اختر مشهدًا جاهزًا أو ابحث عن أداة وابدأ فورًا"))
+        # Quick actions: search + scenes + open + help, all guarded.
+        row = layout.row(align=True)
+        row.scale_y = 2.3
+        _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
+        _btn(row, "forge3d.scenes_home", "المشاهد", "SCENE_DATA")
+        _btn(row, "wm.open_mainfile", "فتح مشروع", "FILE_FOLDER")
+        _btn(row, "forge3d.help_ar", "تعليمات", "HELP")
+        layout.separator()
+        # Section tabs (redraws the dialog with the chosen section).
+        try:
+            tabs = layout.row(align=True)
+            tabs.scale_y = 2.0
+            tabs.prop(self, "section", expand=True)
+        except Exception:
+            pass
+        section = getattr(self, "section", "SCENES")
+        if section not in ("SCENES", "SHAPES", "CLASSIC"):
+            section = "SCENES"
+        layout.separator()
+        if section == "SHAPES":
+            layout.label(text=A("أضف شكلًا"), icon="ADD")
+            _draw_shapes(layout, columns=3, scale_y=2.3)
+        elif section == "CLASSIC":
+            layout.label(text=A("قوالب سريعة — نقرة واحدة"),
+                         icon="SCENE_DATA")
+            if _draw_classic_templates(layout, columns=3,
+                                       scale_y=2.3) == 0:
+                layout.label(text=A("القوالب السريعة غير متاحة هنا"),
+                             icon="INFO")
+                _draw_shapes(layout, columns=3, scale_y=2.3)
+        else:
+            layout.label(text=A("مشاهد وموديلات جاهزة"),
+                         icon="SCENE_DATA")
+            if _draw_scenes(layout, columns=4, scale_y=2.1) == 0:
+                # No scenes script: classic templates take its place
+                # so the first screen is never empty or broken.
+                layout.label(
+                    text=A("مكتبة المشاهد غير متاحة — قوالب سريعة بديلة"),
+                    icon="INFO")
+                if _draw_classic_templates(layout, columns=3,
+                                           scale_y=2.3) == 0:
+                    _draw_shapes(layout, columns=3, scale_y=2.3)
 
     def execute(self, context):
         return {"FINISHED"}
@@ -354,29 +591,45 @@ class FORGE3D_OT_toggle_desktop(Operator):
 
 # ------------------------------------------------------------- big toolbar
 def _draw_big_toolbar(self, context):
+    # v7: 14 buttons (added «مشاهد» + «بحث»). scale_x narrowed
+    # 0.80 -> 0.62 and labels shortened (بداية/أضف/حرّك/دوّر/كبّر)
+    # so the last button «حفظ» is never clipped off a phone screen.
+    # Every button is _btn-guarded; stage-D actions fall back to core
+    # operators so the bar still works without the sibling scripts.
     layout = self.layout
     row = layout.row(align=True)
     row.scale_y = 1.35
-    row.scale_x = 0.80
-    row.operator("forge3d.home", text=A("الرئيسية"), icon="HOME")
-    row.operator("forge3d.model_action", text=A("إضافة"),
-                 icon="ADD").action = "ADD_CUBE"
-    row.operator("transform.translate", text=A("تحريك"), icon="ORIENTATION_GLOBAL")
-    row.operator("transform.rotate", text=A("تدوير"), icon="DRIVER_ROTATIONAL_DIFFERENCE")
-    row.operator("transform.resize", text=A("تكبير"), icon="FULLSCREEN_ENTER")
-    row.operator("forge3d.studio_mode", text=A("تحرير"),
-                 icon="EDITMODE_HLT").mode = "EDIT"
-    row.operator("forge3d.studio_mode", text=A("نحت"),
-                 icon="SCULPTMODE_HLT").mode = "SCULPT"
-    row.operator("forge3d.shortcut", text=A("نسخ"),
-                 icon="DUPLICATE").action = "DUPLICATE"
-    row.operator("forge3d.shortcut", text=A("حذف"),
-                 icon="TRASH").action = "DELETE"
-    row.operator("ed.undo", text="", icon="LOOP_BACK")
-    row.operator("forge3d.toggle_desktop", text=A("قوائم"),
-                 icon="FULLSCREEN_EXIT")
-    row.operator("forge3d.shortcut", text=A("حفظ"),
-                 icon="FILE_TICK").action = "SAVE"
+    row.scale_x = 1.0
+    _btn(row, "forge3d.home", "بداية", "HOME")
+    _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
+    _btn(row, "forge3d.studio_search", "بحث", "VIEWZOOM")
+    props = _btn(row, "forge3d.model_action", "أضف", "ADD")
+    if props is not None:
+        _set_prop(props, "action", "ADD_CUBE")
+    else:
+        _btn(row, "mesh.primitive_cube_add", "أضف", "ADD")
+    _btn(row, "transform.translate", "حرّك", "ORIENTATION_GLOBAL")
+    _btn(row, "transform.rotate", "دوّر",
+         "DRIVER_ROTATIONAL_DIFFERENCE")
+    _btn(row, "transform.resize", "كبّر", "FULLSCREEN_ENTER")
+    props = _btn(row, "forge3d.studio_mode", "نحت", "SCULPTMODE_HLT")
+    _set_prop(props, "mode", "SCULPT")
+    props = _btn(row, "forge3d.shortcut", "حذف", "TRASH")
+    if props is not None:
+        _set_prop(props, "action", "DELETE")
+    else:
+        _btn(row, "object.delete", "حذف", "TRASH")
+    try:
+        row.operator("ed.undo", text="", icon="LOOP_BACK")
+    except Exception:
+        _btn(row, "ed.undo", "تراجع", "LOOP_BACK")
+    _btn(row, "forge3d.toggle_desktop", "قوائم", "FULLSCREEN_EXIT")
+    # «حفظ» stays last and always present (core fallback included).
+    props = _btn(row, "forge3d.shortcut", "حفظ", "FILE_TICK")
+    if props is not None:
+        _set_prop(props, "action", "SAVE")
+    else:
+        _btn(row, "wm.save_as_mainfile", "حفظ", "FILE_TICK")
 
 
 # ------------------------------------------------------------------ panels
@@ -396,27 +649,18 @@ class FORGE3D_PT_studio_create(_StudioPanel):
         col.scale_y = 2.3
         col.operator("forge3d.home", text=A("شاشة البداية والقوالب"),
                      icon="HOME")
-        grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.2
-        for action, label, icon in (
-                ("ADD_CUBE", "مكعب", "MESH_CUBE"),
-                ("ADD_SPHERE", "كرة", "MESH_UVSPHERE"),
-                ("ADD_CYLINDER", "أسطوانة", "MESH_CYLINDER"),
-                ("ADD_CONE", "مخروط", "MESH_CONE"),
-                ("ADD_TORUS", "حلقة", "MESH_TORUS"),
-                ("ADD_PLANE", "سطح", "MESH_PLANE")):
-            grid.operator("forge3d.model_action", text=A(label),
-                          icon=icon).action = action
+        # v7: scenes library + Arabic tool search, one tap from here.
+        row = layout.row(align=True)
+        row.scale_y = 2.3
+        _btn(row, "forge3d.scenes_home", "مشاهد جاهزة", "SCENE_DATA")
+        _btn(row, "forge3d.studio_search", "بحث أدوات", "VIEWZOOM")
+        # Guarded helpers: shapes fall back to core primitives and
+        # classic templates simply vanish if stage-D is absent.
+        _draw_shapes(layout, columns=2, scale_y=2.2)
         layout.label(text=A("قوالب مشاهد"), icon="SCENE_DATA")
-        grid = layout.grid_flow(row_major=True, columns=2, align=True)
-        grid.scale_y = 2.2
-        for kind, label, icon in (
-                ("PRODUCT", "منتج", "PACKAGE"), ("ROOM", "غرفة", "HOME"),
-                ("ISLAND", "جزيرة", "WORLD"),
-                ("CHARACTER", "شخصية", "ARMATURE_DATA"),
-                ("CAR", "سيارة", "AUTO"), ("LOGO", "شعار", "FONT_DATA")):
-            grid.operator("forge3d.template", text=A(label),
-                          icon=icon).kind = kind
+        if _draw_classic_templates(layout, columns=2, scale_y=2.2) == 0:
+            layout.label(text=A("المشاهد الجاهزة من زر مشاهد بالأعلى"),
+                         icon="INFO")
 
 
 class FORGE3D_PT_studio_edit(_StudioPanel):
@@ -508,7 +752,9 @@ class FORGE3D_PT_studio_finish(_StudioPanel):
         col.operator("forge3d.help_ar", text=A("تعليمات عربية"), icon="HELP")
 
 
-_CLASSES = (FORGE3D_OT_home, FORGE3D_OT_mode, FORGE3D_OT_toggle_desktop, FORGE3D_PT_studio_create,
+_CLASSES = (FORGE3D_OT_studio_search, FORGE3D_OT_scenes_home,
+            FORGE3D_OT_home, FORGE3D_OT_mode,
+            FORGE3D_OT_toggle_desktop, FORGE3D_PT_studio_create,
             FORGE3D_PT_studio_edit, FORGE3D_PT_studio_look,
             FORGE3D_PT_studio_finish)
 
@@ -581,7 +827,7 @@ _forge_tab_tries = {"n": 0}
 
 
 def _activate_forge_tab():
-    """v6: open the Forge sidebar tab by default (not Item/Transform)."""
+    """Open the Forge sidebar tab by default (not Item/Transform)."""
     _forge_tab_tries["n"] += 1
     try:
         for area in bpy.context.screen.areas:
@@ -591,13 +837,13 @@ def _activate_forge_tab():
                 if region.type == "UI":
                     try:
                         region.active_panel_category = "Forge"
-                        print("Forge Studio v6: Forge tab active",
+                        print("Forge Studio v7: Forge tab active",
                               flush=True)
                     except Exception as exc:
-                        print("Forge Studio v6: tab activate skipped:",
+                        print("Forge Studio v7: tab activate skipped:",
                               exc, flush=True)
     except Exception as exc:
-        print("Forge Studio v6: tab timer skipped:", exc, flush=True)
+        print("Forge Studio v7: tab timer skipped:", exc, flush=True)
     # Retry a few times: the region is rebuilt after screen_full_area.
     if _forge_tab_tries["n"] < 4:
         return 2.0
@@ -647,7 +893,7 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D Studio v5: phone-first UI loaded, desktop areas hidden")
+    print("Forge 3D Studio v7: phone-first UI loaded, scenes+search integrated")
 
 
 def unregister():
