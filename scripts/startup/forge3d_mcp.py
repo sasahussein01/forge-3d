@@ -1,4 +1,4 @@
-# Forge 3D v22 — public MCP server (one-tap tunnel + strong token).
+# Forge 3D v23 — public MCP server (one-tap tunnel + strong token).
 # Full control for the user's own agent: scenes, city builder, objects,
 # materials, lighting, cameras, animation, sculpt/model actions, save,
 # export, render, screenshot and token-only Python. The public URL is
@@ -86,7 +86,7 @@ def A(text):
 bl_info = {
     "name": "Forge 3D — MCP عام",
     "author": "Forge 3D",
-    "version": (22, 0, 0),
+    "version": (23, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
     "description": A("خادم MCP عام بنقرة واحدة: رابط مؤقت وتوكن قوي "
@@ -543,24 +543,102 @@ def _find_object(name):
     return obj
 
 
+def _image_stats(path):
+    """Mean luminance / white fraction of a rendered PNG (guarded)."""
+    try:
+        img = bpy.data.images.load(path)
+        px = list(img.pixels)
+        step = max(4, (len(px) // 4000) * 4)
+        vals = []
+        white = 0
+        for i in range(0, len(px) - 2, step):
+            lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
+            vals.append(lum)
+            if lum > 0.97:
+                white += 1
+        bpy.data.images.remove(img)
+        if not vals:
+            return {}
+        return {"mean_luminance": round(sum(vals) / len(vals), 4),
+                "white_fraction": round(white / len(vals), 4),
+                "samples": len(vals)}
+    except Exception as exc:
+        print("Forge MCP: image stats skipped:", exc)
+        return {}
+
+
 def _screenshot_base64():
+    """Viewport screenshot that is not a white SwiftShader frame.
+
+    v22 used render.opengl first, which returned an all-white PNG on
+    the SwiftShader/ARM-translation emulator. v23 frames the camera,
+    forces a depsgraph update and does a real EEVEE render at a
+    modest size first; if the result is still near-white it retries
+    once with stronger world/light exposure, then falls back to
+    OpenGL. Mean luminance is returned so callers can verify.
+    """
     folder = _export_dir()
     path = os.path.join(folder, "forge3d-mcp-shot.png")
     scene = bpy.context.scene
+    stats = {}
     ok = False
-    try:
-        scene.render.filepath = path
-        scene.render.image_settings.file_format = "PNG"
-        scene.render.resolution_percentage = 60
-        ok = _call_op("render.opengl", write_still=True)
-        if not ok or not os.path.exists(path):
+    for attempt in range(2):
+        try:
+            _frame_camera_view()
+            try:
+                bpy.context.view_layer.update()
+            except Exception:
+                pass
+            for engine in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+                try:
+                    scene.render.engine = engine
+                    break
+                except Exception:
+                    continue
+            scene.render.filepath = path
+            scene.render.image_settings.file_format = "PNG"
+            scene.render.resolution_x = 960
+            scene.render.resolution_y = 600
+            scene.render.resolution_percentage = 100
+            try:
+                scene.render.film_transparent = False
+            except Exception:
+                pass
+            eevee = getattr(scene, "eevee", None)
+            if eevee is not None:
+                for attr, val in (("taa_render_samples", 16),
+                                  ("use_bloom", False)):
+                    try:
+                        setattr(eevee, attr, val)
+                    except Exception:
+                        pass
+            if attempt == 1:
+                # Near-white retry: darken world, add exposure balance.
+                try:
+                    if scene.world is not None:
+                        scene.world.use_nodes = True
+                        bg = scene.world.node_tree.nodes.get("Background")
+                        if bg is not None:
+                            bg.inputs[0].default_value = (0.10, 0.14, 0.24, 1.0)
+                            bg.inputs[1].default_value = 0.55
+                    scene.view_settings.exposure = -0.6
+                except Exception:
+                    pass
             ok = _call_op("render.render", write_still=True)
-    except Exception as exc:
-        print("Forge MCP: screenshot skipped:", exc)
+            if not ok or not os.path.exists(path):
+                ok = _call_op("render.opengl", write_still=True)
+        except Exception as exc:
+            print("Forge MCP: screenshot attempt skipped:", exc)
+            ok = False
+        if ok and os.path.exists(path):
+            stats = _image_stats(path)
+            if stats.get("white_fraction", 0) < 0.92:
+                break
+            print("Forge MCP: screenshot near-white, retrying", stats)
     if not ok or not os.path.exists(path):
         raise RuntimeError("screenshot failed in this build")
     with open(path, "rb") as fh:
-        return base64.b64encode(fh.read()).decode(), path
+        return base64.b64encode(fh.read()).decode(), path, stats
 
 
 _PY_DENY = ("import os", "import sys", "subprocess", "socket", "urllib",
@@ -589,7 +667,7 @@ TOOLS = [
     ("scene_info", "معلومات المشهد وكل الأجسام",
      {"type": "object", "properties": {}}),
     ("list_objects", "قائمة الأجسام", {"type": "object", "properties": {}}),
-    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (199)",
+    ("list_scenes", "قائمة المشاهد والموديلات الجاهزة (239)",
      {"type": "object", "properties": {}}),
     ("create_scene", "بناء مشهد جاهز من المكتبة بنوعه",
      {"type": "object", "properties": {
@@ -641,7 +719,7 @@ TOOLS = [
     ("sculpt_action", "إجراء نحت جاهز",
      {"type": "object", "properties": {"action": {"type": "string"}},
       "required": ["action"]}),
-    ("search_tools", "بحث عربي في 1134 أداة",
+    ("search_tools", "بحث عربي في 1386 أداة",
      {"type": "object", "properties": {"query": {"type": "string"}},
       "required": ["query"]}),
     ("run_tool", "تشغيل أي أداة من كتالوج البحث بمفتاحها",
@@ -659,6 +737,57 @@ TOOLS = [
      {"type": "object", "properties": {"quality": {"type": "string"}}}),
     ("screenshot", "لقطة شاشة حقيقية من المشهد (PNG base64)",
      {"type": "object", "properties": {}}),
+    ("scene_stats", "إحصاءات المشهد: أجسام ووجوه وخامات ومجموعات",
+     {"type": "object", "properties": {}}),
+    ("select_objects", "تحديد أجسام بالاسم أو النوع أو الكل",
+     {"type": "object", "properties": {
+         "names": {"type": "array", "items": {"type": "string"}},
+         "type": {"type": "string"}, "all": {"type": "boolean"}}}),
+    ("list_collections", "قائمة المجموعات وأجسامها",
+     {"type": "object", "properties": {}}),
+    ("create_collection", "إنشاء مجموعة جديدة",
+     {"type": "object", "properties": {"name": {"type": "string"}},
+      "required": ["name"]}),
+    ("assign_collection", "نقل جسم إلى مجموعة",
+     {"type": "object", "properties": {
+         "object": {"type": "string"}, "collection": {"type": "string"}},
+      "required": ["object", "collection"]}),
+    ("add_physics", "فيزياء: جسم صلب أو قماش أو تصادم",
+     {"type": "object", "properties": {
+         "name": {"type": "string"},
+         "kind": {"type": "string",
+                  "enum": ["rigid_active", "rigid_passive", "cloth",
+                           "collision"]}},
+      "required": ["name", "kind"]}),
+    ("add_particles", "جسيمات: مطر أو شرر أو غبار",
+     {"type": "object", "properties": {
+         "name": {"type": "string"}, "count": {"type": "integer"},
+         "kind": {"type": "string",
+                  "enum": ["rain", "sparks", "dust", "snow"]}},
+      "required": ["name"]}),
+    ("keyframe_object", "مفاتيح حركة لجسم عند إطارات محددة",
+     {"type": "object", "properties": {
+         "name": {"type": "string"},
+         "frames": {"type": "array", "items": {"type": "integer"}},
+         "locations": {"type": "array"},
+         "rotations": {"type": "array"},
+         "scales": {"type": "array"}},
+      "required": ["name", "frames"]}),
+    ("camera_path", "كاميرا متحركة: مسار دائري أو خطي بمفاتيح",
+     {"type": "object", "properties": {
+         "kind": {"type": "string", "enum": ["orbit", "dolly", "crane"]},
+         "radius": {"type": "number"}, "height": {"type": "number"},
+         "frames": {"type": "integer"}}}),
+    ("apply_texture", "تطبيق خامة إجرائية من المكتبة (72)",
+     {"type": "object", "properties": {
+         "key": {"type": "string"}, "object": {"type": "string"}},
+      "required": ["key"]}),
+    ("sketchfab_search", "بحث سكتش فاب بالعربي مع فلاتر ترخيص",
+     {"type": "object", "properties": {
+         "query": {"type": "string"},
+         "license": {"type": "string"},
+         "downloadable_only": {"type": "boolean"}},
+      "required": ["query"]}),
     ("execute_python", "تنفيذ بايثون داخل البرنامج (بتوكن فقط، حدود موثقة)",
      {"type": "object", "properties": {"code": {"type": "string"}},
       "required": ["code"]}),
@@ -668,12 +797,12 @@ TOOLS = [
 def _tool_call(name, args):
     args = args or {}
     if name == "app_info":
-        return {"app": "Forge 3D", "version": "22",
+        return {"app": "Forge 3D", "version": "23",
                 "mcp": {"running": _state["running"],
                         "provider": _state["provider"],
                         "public": bool(_state["public_url"]),
                         "requests": _state["requests"]},
-                "scenes": 199, "search_tools": 1134}
+                "scenes": 239, "search_tools": 1386}
     if name in ("scene_info", "list_objects"):
         return _scene_info()
     if name == "list_scenes":
@@ -840,8 +969,200 @@ def _tool_call(name, args):
             raise RuntimeError("render failed: %s" % quality)
         return {"quality": quality, "folder": _export_dir()}
     if name == "screenshot":
-        data, path = _screenshot_base64()
-        return {"_image_base64": data, "path": path}
+        data, path, stats = _screenshot_base64()
+        return {"_image_base64": data, "path": path, "stats": stats}
+
+    if name == "scene_stats":
+        by_type = {}
+        faces = 0
+        for o in bpy.data.objects:
+            by_type[o.type] = by_type.get(o.type, 0) + 1
+            if o.type == "MESH" and o.data is not None:
+                try:
+                    faces += len(o.data.polygons)
+                except Exception:
+                    pass
+        return {"objects": len(bpy.data.objects), "by_type": by_type,
+                "faces": faces, "materials": len(bpy.data.materials),
+                "collections": len(bpy.data.collections),
+                "selected": [o.name for o in bpy.context.selected_objects],
+                "active": (bpy.context.active_object.name
+                           if bpy.context.active_object else None),
+                "camera": (bpy.context.scene.camera.name
+                           if bpy.context.scene.camera else None),
+                "frame": bpy.context.scene.frame_current}
+    if name == "select_objects":
+        wanted = set(args.get("names") or [])
+        otype = str(args.get("type") or "").upper()
+        chosen = []
+        for o in bpy.data.objects:
+            hit = bool(args.get("all")) or o.name in wanted or \
+                (otype and o.type == otype)
+            try:
+                o.select_set(bool(hit))
+            except Exception:
+                pass
+            if hit:
+                chosen.append(o)
+        if chosen:
+            try:
+                bpy.context.view_layer.objects.active = chosen[0]
+            except Exception:
+                pass
+        return {"selected": [o.name for o in chosen],
+                "count": len(chosen)}
+    if name == "list_collections":
+        return {"collections": [
+            {"name": c.name, "objects": [o.name for o in c.objects],
+             "children": [ch.name for ch in c.children]}
+            for c in bpy.data.collections]}
+    if name == "create_collection":
+        cname = str(args.get("name") or "مجموعة")
+        coll = bpy.data.collections.get(cname) or \
+            bpy.data.collections.new(cname)
+        try:
+            scene_coll = bpy.context.scene.collection
+            if coll.name not in [c.name for c in scene_coll.children]:
+                scene_coll.children.link(coll)
+        except Exception:
+            pass
+        return {"collection": coll.name}
+    if name == "assign_collection":
+        obj = _find_object(args.get("object"))
+        cname = str(args.get("collection") or "مجموعة")
+        coll = bpy.data.collections.get(cname) or \
+            bpy.data.collections.new(cname)
+        try:
+            scene_coll = bpy.context.scene.collection
+            if coll.name not in [c.name for c in scene_coll.children]:
+                scene_coll.children.link(coll)
+        except Exception:
+            pass
+        if obj.name not in [o.name for o in coll.objects]:
+            coll.objects.link(obj)
+        return {"object": obj.name, "collection": coll.name,
+                "objects_in_collection": len(coll.objects)}
+    if name == "add_physics":
+        obj = _find_object(args.get("name"))
+        kind = str(args.get("kind") or "rigid_active")
+        try:
+            bpy.context.view_layer.objects.active = obj
+            obj.select_set(True)
+        except Exception:
+            pass
+        if kind.startswith("rigid"):
+            ok = _call_op("rigidbody.object_add")
+            try:
+                if obj.rigid_body is not None:
+                    obj.rigid_body.type = ("ACTIVE" if kind == "rigid_active"
+                                           else "PASSIVE")
+                    obj.rigid_body.mass = 1.0
+            except Exception:
+                pass
+            return {"object": obj.name, "physics": kind, "ok": bool(ok)}
+        mod_type = "CLOTH" if kind == "cloth" else "COLLISION"
+        try:
+            mod = obj.modifiers.new("ForgePhysics", mod_type)
+            return {"object": obj.name, "physics": kind,
+                    "modifier": mod.name}
+        except Exception as exc:
+            raise RuntimeError("physics failed: %s" % exc)
+    if name == "add_particles":
+        obj = _find_object(args.get("name"))
+        count = max(10, min(5000, int(args.get("count") or 600)))
+        kind = str(args.get("kind") or "rain")
+        try:
+            mod = obj.modifiers.new("ForgeParticles", "PARTICLE_SYSTEM")
+            ps = mod.particle_system
+            settings = ps.settings
+            settings.count = count
+            settings.frame_start = 1
+            settings.frame_end = 97
+            settings.lifetime = 60
+            settings.physics_type = "NEWTON"
+            settings.normal_factor = {"rain": -2.0, "snow": -0.6,
+                                      "sparks": 2.5,
+                                      "dust": 0.3}.get(kind, -1.0)
+            settings.particle_size = 0.05
+            return {"object": obj.name, "particles": kind,
+                    "count": count, "system": ps.name}
+        except Exception as exc:
+            raise RuntimeError("particles failed: %s" % exc)
+    if name == "keyframe_object":
+        obj = _find_object(args.get("name"))
+        frames = [int(f) for f in (args.get("frames") or [1, 49, 97])]
+        locations = args.get("locations") or []
+        rotations = args.get("rotations") or []
+        scales = args.get("scales") or []
+        base_loc = tuple(obj.location)
+        base_rot = tuple(obj.rotation_euler)
+        base_scale = tuple(obj.scale)
+        for i, frame in enumerate(frames):
+            if i < len(locations) and locations[i]:
+                obj.location = tuple(locations[i])
+            if i < len(rotations) and rotations[i]:
+                obj.rotation_euler = tuple(rotations[i])
+            if i < len(scales) and scales[i]:
+                obj.scale = tuple(scales[i])
+            obj.keyframe_insert(data_path="location", frame=frame)
+            obj.keyframe_insert(data_path="rotation_euler", frame=frame)
+            obj.keyframe_insert(data_path="scale", frame=frame)
+        obj.location, obj.rotation_euler, obj.scale = \
+            base_loc, base_rot, base_scale
+        bpy.context.scene.frame_start = min(frames)
+        bpy.context.scene.frame_end = max(frames)
+        return {"object": obj.name, "keyframes": frames}
+    if name == "camera_path":
+        kind = str(args.get("kind") or "orbit")
+        radius = float(args.get("radius") or 11.0)
+        height = float(args.get("height") or 5.5)
+        frames = max(24, min(480, int(args.get("frames") or 97)))
+        cam = _camera((radius, 0, height), (0, 0, 1.6), lens=36)
+        cam.name = "ForgeMovingCamera"
+        steps = 16
+        for step in range(steps + 1):
+            frame = 1 + int(step * (frames - 1) / steps)
+            f = step / steps
+            if kind == "dolly":
+                pos = (radius * (1 - 0.55 * f), -radius * 0.9, height)
+            elif kind == "crane":
+                pos = (radius * 0.8, -radius * 0.9,
+                       1.6 + (height + 3.0) * f)
+            else:
+                angle = -math.pi / 2 + f * 2 * math.pi
+                pos = (radius * math.cos(angle), radius * math.sin(angle),
+                       height)
+            cam.location = pos
+            cam.rotation_euler = _aim(pos, (0, 0, 1.6))
+            cam.keyframe_insert(data_path="location", frame=frame)
+            cam.keyframe_insert(data_path="rotation_euler", frame=frame)
+        bpy.context.scene.frame_start = 1
+        bpy.context.scene.frame_end = frames
+        bpy.context.scene.camera = cam
+        _frame_camera_view()
+        return {"camera": cam.name, "kind": kind, "frames": frames,
+                "radius": radius, "height": height}
+    if name == "apply_texture":
+        if args.get("object"):
+            obj = _find_object(args.get("object"))
+            try:
+                bpy.context.view_layer.objects.active = obj
+                obj.select_set(True)
+            except Exception:
+                pass
+        if not _call_op("forge3d.texture_apply",
+                        kind=str(args.get("key") or "").upper()):
+            raise RuntimeError("texture failed: %s" % args.get("key"))
+        return {"texture": str(args.get("key") or "").upper()}
+    if name == "sketchfab_search":
+        if not _call_op("forge3d.sketchfab_search",
+                        query=str(args.get("query") or "سيارة"),
+                        license_filter=str(args.get("license") or "ALL"),
+                        downloadable_only=bool(
+                            args.get("downloadable_only", True))):
+            raise RuntimeError("sketchfab search failed")
+        return {"query": args.get("query"),
+                "hint": "results shown in library dialog"}
     if name == "execute_python":
         return _execute_python(args.get("code", ""))
     raise ValueError("unknown tool: %s" % name)
@@ -856,7 +1177,7 @@ def handle_jsonrpc(payload):
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "Forge 3D MCP", "version": "22"}}}
+            "serverInfo": {"name": "Forge 3D MCP", "version": "23"}}}
     if method in ("notifications/initialized", "ping"):
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
@@ -878,7 +1199,10 @@ def handle_jsonrpc(payload):
                 "content": [
                     {"type": "image", "data": result["_image_base64"],
                      "mimeType": "image/png"},
-                    {"type": "text", "text": result.get("path", "")}],
+                    {"type": "text", "text": json.dumps(
+                        {"path": result.get("path", ""),
+                         "stats": result.get("stats", {})},
+                        ensure_ascii=False)}],
                 "isError": False}}
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "content": [{"type": "text",
@@ -916,7 +1240,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/health"):
             self._send(200, json.dumps(
-                {"app": "Forge 3D MCP", "version": "22",
+                {"app": "Forge 3D MCP", "version": "23",
                  "auth": "Bearer token required for /mcp"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
@@ -1379,7 +1703,7 @@ def _draw_close_row(layout):
 
 class FORGE3D_OT_mcp_start(Operator):
     bl_idname = "forge3d.mcp_start"
-    bl_label = A("تفعيل MCP العام")
+    bl_label = A("تفعيل تحكم الوكيل")
     bl_description = A("شغّل خادم MCP ونفقًا عامًا مؤقتًا بتوكن قوي بنقرة واحدة")
     bl_options = {"REGISTER"}
 
@@ -1394,7 +1718,7 @@ class FORGE3D_OT_mcp_start(Operator):
 
 class FORGE3D_OT_mcp_stop(Operator):
     bl_idname = "forge3d.mcp_stop"
-    bl_label = A("إيقاف MCP فورًا")
+    bl_label = A("إيقاف التحكم فورًا")
     bl_description = A("أوقف النفق والخادم وأبطل الرابط والتوكن فورًا")
     bl_options = {"REGISTER"}
 
@@ -1427,7 +1751,7 @@ class FORGE3D_OT_mcp_copy(Operator):
 class FORGE3D_OT_mcp_home(Operator):
     """صفحة MCP العام: تفعيل بنقرة ورابط وتوكن وإيقاف فوري"""
     bl_idname = "forge3d.mcp_home"
-    bl_label = A("MCP عام — تحكم الوكيل")
+    bl_label = A("تحكم الوكيل العام")
     bl_description = A("فعّل رابط MCP عامًا مؤقتًا بتوكن قوي ليتحكم وكيلك بالبرنامج كاملًا")
     bl_options = {"REGISTER"}
 
@@ -1436,7 +1760,7 @@ class FORGE3D_OT_mcp_home(Operator):
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text=A("MCP عام — تحكم الوكيل في Forge 3D"),
+        layout.label(text=A("تحكم الوكيل في Forge 3D"),
                      icon="WORLD")
         layout.label(text=A("تحذير: من معه الكود يتحكم بالبرنامج كاملًا"))
         layout.label(text=A("لا تنشر الكود، وشاركه مع وكيلك فقط"))
@@ -1482,6 +1806,7 @@ class FORGE3D_OT_mcp_home(Operator):
         layout.separator()
         layout.label(text=A("الأدوات: مشاهد ومدينة كاملة وأجسام وخامات"))
         layout.label(text=A("إضاءة وكاميرات وحركات ونحت وتصدير ورندر"))
+        layout.label(text=A("إحصاءات ومجموعات وفيزياء وجسيمات وكاميرا متحركة"))
         layout.label(text=A("ولقطة شاشة وبايثون بتوكن فقط"))
         _draw_close_row(layout)
 
@@ -1491,7 +1816,7 @@ class FORGE3D_OT_mcp_home(Operator):
 
 class FORGE3D_PT_mcp(Panel):
     bl_idname = "FORGE3D_PT_mcp"
-    bl_label = A("8 MCP عام")
+    bl_label = A("8 تحكم الوكيل")
     bl_options = {"DEFAULT_CLOSED"}
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -1502,7 +1827,7 @@ class FORGE3D_PT_mcp(Panel):
         layout = self.layout
         layout.scale_y = 2.2
         if _state["running"] and _state["public_url"]:
-            layout.label(text=A("MCP يعمل — الرابط العام جاهز"),
+            layout.label(text=A("التحكم يعمل — الرابط العام جاهز"),
                          icon="CHECKMARK")
             layout.operator("forge3d.mcp_copy",
                             text=A("نسخ كود الاتصال"), icon="COPYDOWN")
@@ -1511,12 +1836,12 @@ class FORGE3D_PT_mcp(Panel):
         elif _state["running"]:
             layout.label(text=A("جارٍ إنشاء الرابط العام…"), icon="TIME")
             layout.operator("forge3d.mcp_home",
-                            text=A("صفحة MCP"), icon="WORLD")
+                            text=A("صفحة التحكم"), icon="WORLD")
         else:
             layout.operator("forge3d.mcp_start",
-                            text=A("تفعيل MCP العام بنقرة"), icon="PLAY")
+                            text=A("تفعيل تحكم الوكيل بنقرة"), icon="PLAY")
             layout.operator("forge3d.mcp_home",
-                            text=A("صفحة MCP والتحذير الأمني"), icon="WORLD")
+                            text=A("صفحة التحكم والتحذير الأمني"), icon="WORLD")
 
 
 _CLASSES = (FORGE3D_OT_mcp_start, FORGE3D_OT_mcp_stop, FORGE3D_OT_mcp_copy,
@@ -1534,7 +1859,7 @@ def register():
             except Exception:
                 print("Forge MCP: cannot register %s: %s"
                       % (cls.__name__, exc))
-    print("Forge 3D MCP v22: public tunnel server ready (off until tap)")
+    print("Forge 3D MCP v23: public tunnel server ready (off until tap)")
 
 
 def unregister():
