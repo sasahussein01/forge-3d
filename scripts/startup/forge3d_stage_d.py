@@ -1,11 +1,11 @@
-# Forge 3D — Stage D phone pack (prepared, not yet integrated into the repo)
+# Forge 3D Studio v14 — Stage D phone pack
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد لبلندر الهاتف.
+"""Forge 3D Studio v14: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
 
 This module is defensive by design: every operator reports instead of
-raising, so a failure here can never block Blender startup on the phone.
-Arabic labels are used throughout; note Blender's UI font may not shape
-Arabic perfectly on every build, so key buttons also carry short English.
+raising, so a failure here can never block Studio startup on the phone.
+Every visible label is Arabic (pre-shaped by A()); no other product name
+appears in the interface. Internal API identifiers stay unchanged.
 """
 
 import json
@@ -73,15 +73,20 @@ def A(text):
     return " ".join(reversed(parts))
 
 
+APP_NAME = "Forge 3D Studio"
+APP_VERSION = "14"
+TOUCH_SCALE_Y = 2.2
+TOUCH_SCALE_Y_SOFT = 2.0
+
 bl_info = {
-    "name": "Forge 3D Phone Pack (Stage D)",
-    "author": "Forge 3D",
-    "version": (1, 0, 0),
+    "name": APP_NAME + " — " + A("حزمة الهاتف"),
+    "author": APP_NAME,
+    "version": (14, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": "Templates, materials, lighting, touch sculpt/model, "
-                   "on-screen shortcuts, battery saver, one-tap export, "
-                   "recent projects and Arabic help for phones.",
+    "description": A("قوالب وخامات وإضاءة ونحت لمسي واختصارات شاشة "
+                     "وتوفير بطارية وتصدير ورندر ومشاركة ومشاريع حديثة "
+                     "ودروس تفاعلية بالعربية للهاتف"),
 }
 
 # ---------------------------------------------------------------- helpers
@@ -312,26 +317,26 @@ def _tpl_logo():
 
 
 TEMPLATES = {
-    'PRODUCT': ("منتج استوديو Product", _tpl_product),
-    'ROOM': ("غرفة Room", _tpl_room),
-    'ISLAND': ("جزيرة Island", _tpl_island),
-    'CHARACTER': ("شخصية Character", _tpl_character),
-    'CAR': ("سيارة Car", _tpl_car),
-    'LOGO': ("شعار نصي Logo", _tpl_logo),
+    'PRODUCT': ("منتج استوديو", _tpl_product),
+    'ROOM': ("غرفة", _tpl_room),
+    'ISLAND': ("جزيرة", _tpl_island),
+    'CHARACTER': ("شخصية", _tpl_character),
+    'CAR': ("سيارة", _tpl_car),
+    'LOGO': ("شعار نصي", _tpl_logo),
 }
 
 MATERIALS = {
-    'GOLD': ("ذهبي Gold", lambda: _material("Forge Gold", (0.83, 0.62, 0.25), 1.0, 0.28)),
-    'CHROME': ("كروم Chrome", lambda: _material("Chrome", (0.9, 0.9, 0.92), 1.0, 0.08)),
+    'GOLD': ("ذهبي", lambda: _material("Forge Gold", (0.83, 0.62, 0.25), 1.0, 0.28)),
+    'CHROME': ("كروم", lambda: _material("Chrome", (0.9, 0.9, 0.92), 1.0, 0.08)),
     'MATTE_BLACK': ("أسود مطفي", lambda: _material("Matte Black", (0.04, 0.04, 0.05), 0.0, 0.85)),
-    'MARBLE': ("رخام Marble", lambda: _material("Marble", (0.92, 0.91, 0.89), 0.0, 0.25)),
-    'WOOD': ("خشب Wood", lambda: _material("Wood", (0.45, 0.28, 0.15), 0.0, 0.7)),
-    'GLASS': ("زجاج Glass", lambda: _material("Glass", (0.75, 0.88, 0.95), 0.0, 0.05, alpha=0.35)),
-    'NEON': ("نيون Neon", lambda: _material("Neon", (0.1, 0.8, 1.0), 0.0, 0.4,
+    'MARBLE': ("رخام", lambda: _material("Marble", (0.92, 0.91, 0.89), 0.0, 0.25)),
+    'WOOD': ("خشب", lambda: _material("Wood", (0.45, 0.28, 0.15), 0.0, 0.7)),
+    'GLASS': ("زجاج", lambda: _material("Glass", (0.75, 0.88, 0.95), 0.0, 0.05, alpha=0.35)),
+    'NEON': ("نيون", lambda: _material("Neon", (0.1, 0.8, 1.0), 0.0, 0.4,
                                             emission=(0.1, 0.8, 1.0), emission_strength=4.0)),
-    'CLAY': ("طين Clay", lambda: _material("Clay", (0.72, 0.45, 0.35), 0.0, 0.95)),
-    'SKIN': ("بشرة Skin", lambda: _material("Skin", (0.85, 0.62, 0.48), 0.0, 0.65)),
-    'FABRIC': ("قماش Fabric", lambda: _material("Fabric", (0.3, 0.35, 0.55), 0.0, 1.0)),
+    'CLAY': ("طين", lambda: _material("Clay", (0.72, 0.45, 0.35), 0.0, 0.95)),
+    'SKIN': ("بشرة", lambda: _material("Skin", (0.85, 0.62, 0.48), 0.0, 0.65)),
+    'FABRIC': ("قماش", lambda: _material("Fabric", (0.3, 0.35, 0.55), 0.0, 1.0)),
 }
 
 
@@ -363,10 +368,10 @@ def _rig_neon():
 
 
 LIGHTING = {
-    'THREE_POINT': ("ثلاث نقاط 3-Point", _rig_three_point),
-    'SUNSET': ("غروب Sunset", _rig_sunset),
-    'SOFTBOX': ("سوفت بوكس Softbox", _rig_softbox),
-    'NEON': ("نيون ليلي Neon", _rig_neon),
+    'THREE_POINT': ("إضاءة ثلاث نقاط", _rig_three_point),
+    'SUNSET': ("غروب", _rig_sunset),
+    'SOFTBOX': ("إضاءة ناعمة", _rig_softbox),
+    'NEON': ("نيون ليلي", _rig_neon),
 }
 
 
@@ -376,7 +381,7 @@ class FORGE3D_OT_template(Operator):
     bl_idname = "forge3d.template"
     bl_label = A("قالب مشهد")
     bl_options = {'REGISTER', 'UNDO'}
-    kind: EnumProperty(items=[(k, v[0], "") for k, v in TEMPLATES.items()])
+    kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in TEMPLATES.items()])
 
     def execute(self, context):
         try:
@@ -384,9 +389,9 @@ class FORGE3D_OT_template(Operator):
             TEMPLATES[self.kind][1]()
             _frame_all(context)
         except Exception as exc:  # never crash the phone UI
-            self.report({'ERROR'}, f"Forge template failed: {exc}")
+            self.report({'ERROR'}, A("فشل إنشاء القالب") + f": {exc}")
             return {'CANCELLED'}
-        self.report({'INFO'}, "تم إنشاء القالب — عدّله براحتك")
+        self.report({'INFO'}, A("تم إنشاء القالب عدّله براحتك"))
         return {'FINISHED'}
 
 
@@ -394,17 +399,17 @@ class FORGE3D_OT_material(Operator):
     bl_idname = "forge3d.material"
     bl_label = A("خامة سريعة")
     bl_options = {'REGISTER', 'UNDO'}
-    kind: EnumProperty(items=[(k, v[0], "") for k, v in MATERIALS.items()])
+    kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in MATERIALS.items()])
 
     def execute(self, context):
         obj = _active(context)
         if obj is None or obj.type not in {'MESH', 'FONT', 'CURVE'}:
-            self.report({'WARNING'}, "اختر مجسّمًا أولًا")
+            self.report({'WARNING'}, A("اختر مجسما أولا"))
             return {'CANCELLED'}
         try:
             _assign(obj, MATERIALS[self.kind][1]())
         except Exception as exc:
-            self.report({'ERROR'}, f"Material failed: {exc}")
+            self.report({'ERROR'}, A("فشل تطبيق الخامة") + f": {exc}")
             return {'CANCELLED'}
         return {'FINISHED'}
 
@@ -413,46 +418,46 @@ class FORGE3D_OT_lighting(Operator):
     bl_idname = "forge3d.lighting"
     bl_label = A("إضاءة سريعة")
     bl_options = {'REGISTER', 'UNDO'}
-    kind: EnumProperty(items=[(k, v[0], "") for k, v in LIGHTING.items()])
+    kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in LIGHTING.items()])
 
     def execute(self, context):
         try:
             _object_mode(context)
             LIGHTING[self.kind][1]()
         except Exception as exc:
-            self.report({'ERROR'}, f"Lighting failed: {exc}")
+            self.report({'ERROR'}, A("فشل تطبيق الإضاءة") + f": {exc}")
             return {'CANCELLED'}
-        self.report({'INFO'}, "تمت الإضاءة")
+        self.report({'INFO'}, A("تمت الإضاءة"))
         return {'FINISHED'}
 
 
 SCULPT_TOOLS = {
-    'DRAW': ("رسم Draw", "builtin_brush.Draw"),
-    'CLAY': ("طين Clay", "builtin_brush.Clay Strips"),
-    'SMOOTH': ("تنعيم Smooth", "builtin_brush.Smooth"),
-    'GRAB': ("سحب Grab", "builtin_brush.Grab"),
-    'PINCH': ("ضغط Pinch", "builtin_brush.Pinch"),
-    'CREASE': ("تجعيد Crease", "builtin_brush.Crease"),
-    'FLATTEN': ("تسطيح Flatten", "builtin_brush.Flatten"),
-    'SCRAPE': ("كشط Scrape", "builtin_brush.Scrape"),
+    'DRAW': ("رسم", "builtin_brush.Draw"),
+    'CLAY': ("طين", "builtin_brush.Clay Strips"),
+    'SMOOTH': ("تنعيم", "builtin_brush.Smooth"),
+    'GRAB': ("سحب", "builtin_brush.Grab"),
+    'PINCH': ("ضغط", "builtin_brush.Pinch"),
+    'CREASE': ("تجعيد", "builtin_brush.Crease"),
+    'FLATTEN': ("تسطيح", "builtin_brush.Flatten"),
+    'SCRAPE': ("كشط", "builtin_brush.Scrape"),
 }
 
 
 class FORGE3D_OT_sculpt(Operator):
     bl_idname = "forge3d.sculpt_tool"
     bl_label = A("أداة نحت")
-    kind: EnumProperty(items=[(k, v[0], "") for k, v in SCULPT_TOOLS.items()])
+    kind: EnumProperty(items=[(k, A(v[0]), "") for k, v in SCULPT_TOOLS.items()])
 
     def execute(self, context):
         obj = _active(context)
         if obj is None or obj.type != 'MESH':
-            self.report({'WARNING'}, "اختر مجسّم شبكي للنحت")
+            self.report({'WARNING'}, A("اختر مجسما شبكيا للنحت"))
             return {'CANCELLED'}
         try:
             bpy.ops.object.mode_set(mode='SCULPT')
             bpy.ops.wm.tool_set_by_id(name=SCULPT_TOOLS[self.kind][1])
         except Exception as exc:
-            self.report({'ERROR'}, f"Sculpt tool failed: {exc}")
+            self.report({'ERROR'}, A("فشلت أداة النحت") + f": {exc}")
             return {'CANCELLED'}
         return {'FINISHED'}
 
@@ -462,14 +467,14 @@ class FORGE3D_OT_model(Operator):
     bl_label = A("نمذجة لمسية")
     bl_options = {'REGISTER', 'UNDO'}
     action: EnumProperty(items=[
-        ('ADD_CUBE', "مكعب Cube", ""), ('ADD_SPHERE', "كرة Sphere", ""),
-        ('ADD_CYLINDER', "أسطوانة Cylinder", ""), ('ADD_CONE', "مخروط Cone", ""),
-        ('ADD_TORUS', "حلقة Torus", ""), ('ADD_PLANE', "سطح Plane", ""),
-        ('SUBDIVIDE', "تقسيم Subdivide", ""), ('MIRROR', "مرآة Mirror", ""),
-        ('ARRAY', "تكرار Array", ""), ('SOLIDIFY', "سماكة Solidify", ""),
-        ('BEVEL', "حواف Bevel", ""), ('SMOOTH', "تنعيم Smooth", ""),
-        ('APPLY', "تطبيق التحويل Apply", ""), ('ORIGIN', "الأصل للمركز Origin", ""),
-        ('EDIT', "وضع التحرير Edit", ""), ('OBJECT', "وضع المجسم Object", ""),
+        ('ADD_CUBE', A("مكعب"), ""), ('ADD_SPHERE', A("كرة"), ""),
+        ('ADD_CYLINDER', A("أسطوانة"), ""), ('ADD_CONE', A("مخروط"), ""),
+        ('ADD_TORUS', A("حلقة"), ""), ('ADD_PLANE', A("سطح"), ""),
+        ('SUBDIVIDE', A("تقسيم"), ""), ('MIRROR', A("مرآة"), ""),
+        ('ARRAY', A("تكرار"), ""), ('SOLIDIFY', A("سماكة"), ""),
+        ('BEVEL', A("حواف ناعمة"), ""), ('SMOOTH', A("تنعيم"), ""),
+        ('APPLY', A("تطبيق التحويل"), ""), ('ORIGIN', A("الأصل للمركز"), ""),
+        ('EDIT', A("وضع التحرير"), ""), ('OBJECT', A("وضع المجسم"), ""),
     ])
 
     def execute(self, context):
@@ -492,7 +497,7 @@ class FORGE3D_OT_model(Operator):
             elif a in {'SUBDIVIDE', 'MIRROR', 'ARRAY', 'SOLIDIFY', 'BEVEL'}:
                 obj = _active(context)
                 if obj is None or obj.type != 'MESH':
-                    self.report({'WARNING'}, "اختر مجسّمًا أولًا")
+                    self.report({'WARNING'}, A("اختر مجسما أولا"))
                     return {'CANCELLED'}
                 _object_mode(context)
                 kinds = {'SUBDIVIDE': 'SUBSURF', 'MIRROR': 'MIRROR',
@@ -525,7 +530,7 @@ class FORGE3D_OT_model(Operator):
             elif a == 'OBJECT':
                 _object_mode(context)
         except Exception as exc:
-            self.report({'ERROR'}, f"Model action failed: {exc}")
+            self.report({'ERROR'}, A("فشل إجراء النمذجة") + f": {exc}")
             return {'CANCELLED'}
         return {'FINISHED'}
 
@@ -535,16 +540,16 @@ class FORGE3D_OT_shortcut(Operator):
     bl_idname = "forge3d.shortcut"
     bl_label = A("اختصار شاشة")
     action: EnumProperty(items=[
-        ('UNDO', "تراجع Undo", ""), ('REDO', "إعادة Redo", ""),
-        ('DUPLICATE', "نسخ Duplicate", ""), ('DELETE', "حذف Delete", ""),
-        ('HIDE', "إخفاء Hide", ""), ('SHOW_ALL', "إظهار الكل", ""),
-        ('FRAME_SELECTED', "توسيط المحدد", ""), ('FRAME_ALL', "عرض الكل", ""),
-        ('FRONT', "أمامي Front", ""), ('TOP', "علوي Top", ""),
-        ('RIGHT', "جانبي Right", ""), ('CAMERA', "الكاميرا Camera", ""),
-        ('SOLID', "مصمت Solid", ""), ('MATERIAL', "خامات Material", ""),
-        ('RENDERED', "معاينة Rendered", ""), ('WIREFRAME', "سلكي Wire", ""),
-        ('XRAY', "أشعة X-Ray", ""), ('SELECT_ALL', "تحديد الكل", ""),
-        ('DESELECT', "إلغاء التحديد", ""), ('SAVE', "حفظ Save", ""),
+        ('UNDO', A("تراجع"), ""), ('REDO', A("إعادة"), ""),
+        ('DUPLICATE', A("نسخ"), ""), ('DELETE', A("حذف"), ""),
+        ('HIDE', A("إخفاء"), ""), ('SHOW_ALL', A("إظهار الكل"), ""),
+        ('FRAME_SELECTED', A("توسيط المحدد"), ""), ('FRAME_ALL', A("عرض الكل"), ""),
+        ('FRONT', A("أمامي"), ""), ('TOP', A("علوي"), ""),
+        ('RIGHT', A("جانبي"), ""), ('CAMERA', A("الكاميرا"), ""),
+        ('SOLID', A("مصمت"), ""), ('MATERIAL', A("خامات"), ""),
+        ('RENDERED', A("معاينة نهائية"), ""), ('WIREFRAME', A("سلكي"), ""),
+        ('XRAY', A("عرض شفاف"), ""), ('SELECT_ALL', A("تحديد الكل"), ""),
+        ('DESELECT', A("إلغاء التحديد"), ""), ('SAVE', A("حفظ"), ""),
     ])
 
     def execute(self, context):
@@ -579,7 +584,7 @@ class FORGE3D_OT_shortcut(Operator):
             else:
                 self._view(context, a)
         except Exception as exc:
-            self.report({'ERROR'}, f"Shortcut failed: {exc}")
+            self.report({'ERROR'}, A("فشل الاختصار") + f": {exc}")
             return {'CANCELLED'}
         return {'FINISHED'}
 
@@ -632,8 +637,13 @@ class FORGE3D_OT_battery(Operator):
                             scene.get("forge_prev_shadows", True))
                 scene.render.use_simplify = bool(
                     scene.get("forge_prev_simplify", False))
+                scene.render.resolution_percentage = int(
+                    scene.get("forge_prev_res_percent", 100))
+                if eevee is not None:
+                    eevee.taa_samples = int(
+                        scene.get("forge_prev_view_samples", 16))
                 scene["forge_battery_saver"] = False
-                self.report({'INFO'}, "أُوقف توفير البطارية — جودة كاملة")
+                self.report({'INFO'}, A("أوقف توفير البطارية عادت الجودة الكاملة"))
             else:
                 if eevee is not None:
                     scene["forge_prev_samples"] = int(eevee.taa_render_samples)
@@ -642,12 +652,18 @@ class FORGE3D_OT_battery(Operator):
                         scene["forge_prev_shadows"] = bool(eevee.use_shadows)
                         eevee.use_shadows = False
                 scene["forge_prev_simplify"] = bool(scene.render.use_simplify)
+                scene["forge_prev_res_percent"] = int(
+                    scene.render.resolution_percentage)
+                if eevee is not None:
+                    scene["forge_prev_view_samples"] = int(eevee.taa_samples)
+                    eevee.taa_samples = 4
                 scene.render.use_simplify = True
                 scene.render.simplify_subdivision = 0
+                scene.render.resolution_percentage = 50
                 scene["forge_battery_saver"] = True
-                self.report({'INFO'}, "توفير البطارية يعمل — عينات أقل وظلال أقل")
+                self.report({'INFO'}, A("توفير البطارية يعمل عينات وظلال أقل"))
         except Exception as exc:
-            self.report({'ERROR'}, f"Battery saver failed: {exc}")
+            self.report({'ERROR'}, A("فشل توفير البطارية") + f": {exc}")
             return {'CANCELLED'}
         return {'FINISHED'}
 
@@ -668,9 +684,11 @@ def _export_dir():
 class FORGE3D_OT_export(Operator):
     bl_idname = "forge3d.export_one_tap"
     bl_label = A("تصدير بزر واحد")
-    kind: EnumProperty(items=[('GLB', "glTF / GLB", ""),
-                              ('OBJ', "OBJ", ""),
-                              ('BLEND', "نسخة .blend", "")])
+    kind: EnumProperty(items=[('GLB', "GLB", A("للألعاب والويب")),
+                              ('OBJ', "OBJ", A("صيغة عامة")),
+                              ('STL', "STL", A("للطباعة ثلاثية الأبعاد")),
+                              ('BLEND', A("نسخة المشروع"),
+                               A("ملف قابل للتحرير"))])
 
     def execute(self, context):
         _object_mode(context)
@@ -685,13 +703,82 @@ class FORGE3D_OT_export(Operator):
             elif self.kind == 'OBJ':
                 path = os.path.join(folder, base + ".obj")
                 bpy.ops.wm.obj_export(filepath=path)
+            elif self.kind == 'STL':
+                path = os.path.join(folder, base + ".stl")
+                bpy.ops.wm.stl_export(filepath=path)
             else:
                 path = os.path.join(folder, base + "-copy.blend")
                 bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
         except Exception as exc:
-            self.report({'ERROR'}, f"Export failed: {exc}")
+            self.report({'ERROR'}, A("فشل التصدير") + f": {exc}")
             return {'CANCELLED'}
-        self.report({'INFO'}, f"تم التصدير: {path}")
+        _share_path(context, path)
+        self.report({'INFO'}, A("تم التصدير ونسخ المسار للمشاركة") + f": {path}")
+        return {'FINISHED'}
+
+
+def _share_path(context, path):
+    """Prepare sharing: clipboard path + remember as last export."""
+    try:
+        context.window_manager.clipboard = path
+    except Exception:
+        pass
+    try:
+        context.scene["forge_last_export"] = path
+    except Exception:
+        pass
+    return path
+
+
+class FORGE3D_OT_render(Operator):
+    bl_idname = "forge3d.stage_render"
+    bl_label = A("تصوير المشهد")
+    bl_options = {'REGISTER'}
+    quality: EnumProperty(items=[('FAST', A("سريع"), ""),
+                                 ('BALANCED', A("متوازن"), ""),
+                                 ('HIGH', A("جودة عالية"), "")],
+                          default='BALANCED')
+
+    def execute(self, context):
+        import time
+        scene = context.scene
+        samples = {'FAST': 16, 'BALANCED': 32, 'HIGH': 64}[self.quality]
+        percent = {'FAST': 50, 'BALANCED': 75, 'HIGH': 100}[self.quality]
+        if scene.get("forge_battery_saver"):
+            samples, percent = 8, 50
+        eevee = getattr(scene, "eevee", None)
+        if eevee is not None:
+            eevee.taa_render_samples = samples
+        scene.render.resolution_percentage = percent
+        scene.render.filepath = os.path.join(
+            _export_dir(), "forge3d-studio-%d.png" % int(time.time()))
+        try:
+            bpy.ops.render.render(write_still=True)
+        except Exception as exc:
+            self.report({'ERROR'}, A("فشل التصوير") + f": {exc}")
+            return {'CANCELLED'}
+        _share_path(context, scene.render.filepath)
+        self.report({'INFO'},
+                    A("تم تصوير المشهد ونسخ المسار للمشاركة") +
+                    f": {scene.render.filepath}")
+        return {'FINISHED'}
+
+
+class FORGE3D_OT_share(Operator):
+    bl_idname = "forge3d.stage_share"
+    bl_label = A("مشاركة المشروع")
+    bl_options = {'REGISTER'}
+
+    def execute(self, context):
+        path = context.scene.get("forge_last_export") or bpy.data.filepath
+        if not path or not os.path.isfile(path):
+            self.report({'WARNING'},
+                        A("احفظ أو صدّر المشروع أولا ثم شاركه"))
+            return {'CANCELLED'}
+        _share_path(context, path)
+        self.report({'INFO'},
+                    A("تم نسخ مسار الملف الصقه في أي تطبيق للمشاركة") +
+                    f": {path}")
         return {'FINISHED'}
 
 
@@ -725,7 +812,8 @@ def _remember(path):
 
 def _scan_recents():
     found = []
-    for root in ("~/Download", "~/Documents", "~/Forge3D"):
+    for root in ("~/Download/Forge3D", "~/Download", "~/Documents/Forge3D",
+                 "~/Documents", "~/Forge3D"):
         folder = os.path.expanduser(root)
         try:
             for name in os.listdir(folder):
@@ -734,6 +822,8 @@ def _scan_recents():
         except OSError:
             continue
     merged = _load_recents() + [p for p in found if p not in _load_recents()]
+    merged.sort(key=lambda x: os.path.getmtime(x)
+                if os.path.isfile(x) else 0, reverse=True)
     return merged[:12]
 
 
@@ -749,38 +839,100 @@ class FORGE3D_OT_open_recent(Operator):
 
     def execute(self, context):
         if not os.path.isfile(self.filepath):
-            self.report({'WARNING'}, "الملف غير موجود")
+            self.report({'WARNING'}, A("الملف غير موجود"))
             return {'CANCELLED'}
+        _remember(self.filepath)
         bpy.ops.wm.open_mainfile(filepath=self.filepath)
         return {'FINISHED'}
 
 
+TUTORIAL_STEPS = (
+    ("مرحبا بك في الاستوديو",
+     ("إصبع واحد يدور حول المشهد",
+      "إصبعان يحركان المشهد ويكبران ويصغران",
+      "ابدأ من قالب جاهز ثم عدّل براحتك",
+      "جرّب زر القالب بالأسفل الآن")),
+    ("القوالب والخامات",
+     ("القوالب تبني مشهدا كاملا بلمسة واحدة",
+      "اختر مجسما ثم طبق خامة ذهبية أو زجاجية",
+      "الإضاءة الجاهزة تناسب المنتجات والغرف",
+      "جرّب قالب منتج الاستوديو الآن")),
+    ("النحت والنمذجة",
+     ("اختر مجسما شبكيا ثم أداة نحت واسحب",
+      "التنعيم والسحب أسهل أداتين للبداية",
+      "التقسيم يجعل السطح أنعم وأدق",
+      "المرآة تبني الجانبين معا تلقائيا")),
+    ("الحفظ والمشاريع الحديثة",
+     ("احفظ كثيرا من زر الحفظ في الاختصارات",
+      "مشاريعك الحديثة تظهر في لوحتها الخاصة",
+      "نسخة الجلسة تحفظ تلقائيا لحمايتك",
+      "استعادة الحفظ التلقائي بعد الإغلاق المفاجئ")),
+    ("الأداء والبطارية",
+     ("الوضع الخفيف أسرع على الهواتف الضعيفة",
+      "توفير البطارية يقلل العينات والظلال",
+      "أوقفه قبل التصوير النهائي للجودة الكاملة",
+      "جرّب تشغيل توفير البطارية الآن")),
+    ("الرندر والتصدير والمشاركة",
+     ("التصوير يحول مشهدك إلى صورة نهائية",
+      "التصدير بصيغة GLB يناسب الألعاب والويب",
+      "صيغة STL تناسب الطباعة ثلاثية الأبعاد",
+      "زر المشاركة ينسخ مسار الملف لأي تطبيق")),
+)
+
+
 class FORGE3D_OT_help(Operator):
     bl_idname = "forge3d.help_ar"
-    bl_label = A("تعليمات عربية")
+    bl_label = A("درس تفاعلي بالعربية")
     bl_options = {'REGISTER'}
+    step: EnumProperty(
+        name=A("خطوة الدرس"),
+        items=[(str(i), A(title), "")
+               for i, (title, _l) in enumerate(TUTORIAL_STEPS)],
+        default='0')
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=420)
+        return context.window_manager.invoke_props_dialog(self, width=560)
 
     def draw(self, context):
-        col = self.layout.column()
-        lines = [
-            "Forge 3D — دليل سريع",
-            "إصبع واحد: تدوير حول المشهد",
-            "إصبعان: تحريك وتكبير/تصغير",
-            "ابدأ من قالب جاهز ثم عدّل براحتك",
-            "الخامات والإضاءة تُطبق بلمسة واحدة",
-            "النحت: اختر مجسمًا ثم أداة نحت واسحب",
-            "توفير البطارية يقلل الجودة مؤقتًا للسرعة",
-            "التصدير يحفظ GLB/OBJ في مجلد التنزيلات",
-            "احفظ كثيرًا — زر الحفظ في الاختصارات",
-            "التراجع ينقذك من أي خطأ",
-        ]
+        layout = self.layout
+        idx = int(self.step)
+        title, lines = TUTORIAL_STEPS[idx]
+        layout.label(text=APP_NAME + "  v" + APP_VERSION, icon='MESH_CUBE')
+        layout.label(text=A(title))
+        layout.label(text=A("الخطوة") + " %d / %d" % (idx + 1,
+                                                      len(TUTORIAL_STEPS)))
+        layout.separator()
+        col = layout.column(align=True)
+        col.scale_y = TOUCH_SCALE_Y
+        col.prop(self, "step", expand=False)
+        layout.separator()
         for line in lines:
-            col.label(text=line)
+            layout.label(text=A(line))
+        layout.separator()
+        col = layout.column(align=True)
+        col.scale_y = TOUCH_SCALE_Y
+        if idx in (0, 1):
+            col.operator("forge3d.template",
+                         text=A("جرّب الآن قالب منتج الاستوديو"),
+                         icon='MESH_CUBE').kind = 'PRODUCT'
+        elif idx == 2:
+            col.operator("forge3d.sculpt_tool",
+                         text=A("جرّب الآن أداة التنعيم"),
+                         icon='SCULPTMODE_HLT').kind = 'SMOOTH'
+        elif idx == 3:
+            col.operator("forge3d.shortcut", text=A("جرّب الآن احفظ مشروعك"),
+                         icon='FILE_TICK').action = 'SAVE'
+        elif idx == 4:
+            col.operator("forge3d.battery_saver",
+                         text=A("جرّب الآن توفير البطارية"),
+                         icon='LIGHT_SUN')
+        else:
+            col.operator("forge3d.stage_render",
+                         text=A("جرّب الآن صوّر المشهد"),
+                         icon='RENDER_STILL')
 
     def execute(self, context):
+        self.report({'INFO'}, A("أحسنت أكملت الدرس التفاعلي"))
         return {'FINISHED'}
 
 
@@ -800,9 +952,12 @@ class FORGE3D_PT_templates(_ForgePanel):
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.6
+        layout.scale_y = TOUCH_SCALE_Y
+        layout.label(text=APP_NAME, icon='MESH_CUBE')
+        grid = layout.grid_flow(row_major=True, columns=2, align=True)
+        grid.scale_y = TOUCH_SCALE_Y
         for key, (label, _fn) in TEMPLATES.items():
-            layout.operator("forge3d.template", text=A(label)).kind = key
+            grid.operator("forge3d.template", text=A(label)).kind = key
 
 
 class FORGE3D_PT_materials(_ForgePanel):
@@ -813,7 +968,7 @@ class FORGE3D_PT_materials(_ForgePanel):
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.5
+        layout.scale_y = TOUCH_SCALE_Y_SOFT
         grid = layout.grid_flow(columns=2, align=True)
         for key, (label, _fn) in MATERIALS.items():
             grid.operator("forge3d.material", text=A(label)).kind = key
@@ -832,13 +987,13 @@ class FORGE3D_PT_sculpt(_ForgePanel):
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.5
+        layout.scale_y = TOUCH_SCALE_Y_SOFT
         grid = layout.grid_flow(columns=2, align=True)
         for key, (label, _tool) in SCULPT_TOOLS.items():
             grid.operator("forge3d.sculpt_tool", text=A(label)).kind = key
         layout.separator()
         layout.label(text=A("إضافة ونمذجة"))
-        grid = layout.grid_flow(columns=3, align=True)
+        grid = layout.grid_flow(columns=2, align=True)
         for action, label in (
                 ('ADD_CUBE', "مكعب"), ('ADD_SPHERE', "كرة"),
                 ('ADD_CYLINDER', "أسطوانة"), ('ADD_CONE', "مخروط"),
@@ -859,8 +1014,8 @@ class FORGE3D_PT_shortcuts(_ForgePanel):
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.5
-        grid = layout.grid_flow(columns=3, align=True)
+        layout.scale_y = TOUCH_SCALE_Y_SOFT
+        grid = layout.grid_flow(columns=2, align=True)
         for action, label in (
                 ('UNDO', "تراجع"), ('REDO', "إعادة"), ('SAVE', "حفظ"),
                 ('DUPLICATE', "نسخ"), ('DELETE', "حذف"), ('HIDE', "إخفاء"),
@@ -870,32 +1025,40 @@ class FORGE3D_PT_shortcuts(_ForgePanel):
                 ('CAMERA', "كاميرا"), ('FRONT', "أمامي"), ('TOP', "علوي"),
                 ('RIGHT', "جانبي"), ('SOLID', "مصمت"),
                 ('MATERIAL', "خامات"), ('RENDERED', "معاينة"),
-                ('WIREFRAME', "سلكي"), ('XRAY', "X-Ray")):
+                ('WIREFRAME', "سلكي"), ('XRAY', "عرض شفاف")):
             grid.operator("forge3d.shortcut", text=A(label)).action = action
 
 
 class FORGE3D_PT_export(_ForgePanel):
-    bl_label = A("16 تصدير وبطارية")
+    bl_label = A("16 تصدير ورندر ومشاركة")
     bl_order = 34
     bl_options = {"DEFAULT_CLOSED"}
     bl_idname = "FORGE3D_PT_export"
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.7
+        layout.scale_y = TOUCH_SCALE_Y
         layout.operator("forge3d.export_one_tap",
                         text=A("تصدير GLB بزر واحد")).kind = 'GLB'
         layout.operator("forge3d.export_one_tap",
                         text=A("تصدير OBJ بزر واحد")).kind = 'OBJ'
         layout.operator("forge3d.export_one_tap",
-                        text=A("حفظ نسخة") + " .blend").kind = 'BLEND'
+                        text=A("تصدير STL للطباعة")).kind = 'STL'
+        layout.operator("forge3d.export_one_tap",
+                        text=A("حفظ نسخة المشروع")).kind = 'BLEND'
+        layout.separator()
+        layout.operator("forge3d.stage_render", text=A("تصوير المشهد"),
+                        icon='RENDER_STILL')
+        layout.operator("forge3d.stage_share", text=A("مشاركة المشروع"),
+                        icon='URL')
         layout.separator()
         on = bool(context.scene.get("forge_battery_saver"))
         layout.operator(
             "forge3d.battery_saver",
             text=A("إيقاف توفير البطارية") if on else A("تشغيل توفير البطارية"),
             depress=on)
-        layout.operator("forge3d.help_ar", text=A("تعليمات عربية"))
+        layout.operator("forge3d.help_ar", text=A("درس تفاعلي بالعربية"),
+                        icon='HELP')
 
 
 class FORGE3D_PT_recents(_ForgePanel):
@@ -906,7 +1069,13 @@ class FORGE3D_PT_recents(_ForgePanel):
 
     def draw(self, context):
         layout = self.layout
-        layout.scale_y = 1.5
+        layout.scale_y = TOUCH_SCALE_Y
+        row = layout.row(align=True)
+        row.scale_y = TOUCH_SCALE_Y
+        row.operator("forge3d.shortcut", text=A("حفظ المشروع"),
+                     icon='FILE_TICK').action = 'SAVE'
+        row.operator("wm.open_mainfile", text=A("فتح ملف"),
+                     icon='FILE_FOLDER')
         recents = _scan_recents()
         if not recents:
             layout.label(text=A("لا مشاريع بعد احفظ مشروعك وسيظهر هنا"))
@@ -914,14 +1083,16 @@ class FORGE3D_PT_recents(_ForgePanel):
         for path in recents:
             op = layout.operator(
                 "forge3d.open_recent",
-                text=os.path.splitext(os.path.basename(path))[0])
+                text=os.path.splitext(os.path.basename(path))[0],
+                icon='FILE_BLEND')
             op.filepath = path
 
 
 CLASSES = (
     FORGE3D_OT_template, FORGE3D_OT_material, FORGE3D_OT_lighting,
     FORGE3D_OT_sculpt, FORGE3D_OT_model, FORGE3D_OT_shortcut,
-    FORGE3D_OT_battery, FORGE3D_OT_export, FORGE3D_OT_open_recent,
+    FORGE3D_OT_battery, FORGE3D_OT_export, FORGE3D_OT_render,
+    FORGE3D_OT_share, FORGE3D_OT_open_recent,
     FORGE3D_OT_help, FORGE3D_PT_templates, FORGE3D_PT_materials,
     FORGE3D_PT_sculpt, FORGE3D_PT_shortcuts, FORGE3D_PT_export,
     FORGE3D_PT_recents,
