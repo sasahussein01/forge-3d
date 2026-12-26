@@ -64,8 +64,11 @@ jobs:
           python3 build_files/android/build.py lite
           ccache --show-stats || true
           mkdir -p dist
-          APK=$(find ../blender_build_android -name "*.apk" | head -1)
+          find ../blender_build_android -name "*.apk" -exec ls -lh {} \;
+          APK=$(find ../blender_build_android -name "*.apk" -printf "%s %p\n" | sort -nr | head -1 | cut -d" " -f2-)
+          echo "selected APK: $APK"
           cp "$APK" dist/forge3d-lite-c.apk
+          unzip -l dist/forge3d-lite-c.apk | grep -E "lib/arm64-v8a/libblender.so|classes.dex"
           ls -lh dist/forge3d-lite-c.apk
           sha256sum dist/forge3d-lite-c.apk
       - uses: actions/upload-artifact@v4
