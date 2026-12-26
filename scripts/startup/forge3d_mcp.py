@@ -318,6 +318,22 @@ def _world(color, strength):
         bg.inputs[1].default_value = strength
 
 
+def _frame_camera_view():
+    """Switch VIEW_3D areas to the scene camera so a city/scene built
+    over MCP is actually visible on the phone screen."""
+    try:
+        screen = bpy.context.screen
+        if screen is None:
+            return
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                space = area.spaces.active
+                if space is not None and hasattr(space, "region_3d"):
+                    space.region_3d.view_perspective = "CAMERA"
+    except Exception as exc:
+        print("Forge MCP: camera view skipped:", exc)
+
+
 def _export_dir():
     for base in (os.path.expanduser("~/Documents/Forge3D"),
                  os.path.expanduser("~/Forge3D"),
@@ -491,6 +507,7 @@ def build_city(description="", seed=7, style="modern", blocks=5):
     scene = bpy.context.scene
     scene.frame_start = 1
     scene.frame_end = 97
+    _frame_camera_view()
     return {"objects": len(created), "towers": towers, "blocks": blocks,
             "style": "night" if night else ("desert" if desert else style),
             "description": str(description)}
@@ -664,6 +681,7 @@ def _tool_call(name, args):
         before = len(bpy.data.objects)
         if not _call_op("forge3d.scene", kind=kind):
             raise RuntimeError("scene kind failed: %s" % kind)
+        _frame_camera_view()
         return {"kind": kind,
                 "objects_added": len(bpy.data.objects) - before,
                 "objects": len(bpy.data.objects)}
