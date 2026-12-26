@@ -1,4 +1,4 @@
-# Forge 3D Studio v12 — phone-first workspace, scenes + search integrated
+# Forge 3D Studio v13 — phone-first workspace, scenes + search integrated
 # SPDX-License-Identifier: GPL-3.0-or-later
 """واجهة هاتف كاملة: أزرار لمس ضخمة، شريط أدوات كبير، شاشة بداية
 Forge Studio فيها المشاهد الـ16 مصنفة وبحث الأدوات العربي،
@@ -312,7 +312,7 @@ def _close_area(screen, drop_type):
 
 
 def _phone_layout():
-    """v12: real bottom bar without fullscreen maximize.
+    """v13: real bottom bar without fullscreen maximize.
 
     area_split poll fails inside a maximized (fullscreen) area, so
     instead: convert the bottom DOPESHEET/TIMELINE area into the
@@ -341,10 +341,10 @@ def _phone_layout():
                     _set(space, "show_gizmo_tool", False)
                     overlay = getattr(space, "overlay", None)
                     _set(overlay, "show_overlays", False)
-                    print("Forge Studio v12: timeline -> bottom strip",
+                    print("Forge Studio v13: timeline -> bottom strip",
                           area.width, area.height, flush=True)
                 except Exception as exc:
-                    print("Forge Studio v12: strip convert skipped:",
+                    print("Forge Studio v13: strip convert skipped:",
                           exc, flush=True)
         # Join desktop columns into the main viewport, one at a time.
         for _ in range(4):
@@ -368,23 +368,23 @@ def _phone_layout():
                                    main.y + main.height // 2),
                         target_xy=(drop.x + drop.width // 2,
                                    drop.y + drop.height // 2))
-                print("Forge Studio v12: joined desktop area, areas:",
+                print("Forge Studio v13: joined desktop area, areas:",
                       [(a.type, a.width, a.height)
                        for a in bpy.context.screen.areas], flush=True)
             except Exception as exc:
-                print("Forge Studio v12: area_join skipped:", exc,
+                print("Forge Studio v13: area_join skipped:", exc,
                       flush=True)
                 break
         areas = bpy.context.screen.areas
         ok = len(areas) <= 2 and all(a.type == "VIEW_3D" for a in areas)
-        print("Forge Studio v12: phone layout ok:", ok,
+        print("Forge Studio v13: phone layout ok:", ok,
               [(a.type, a.width, a.height) for a in areas], flush=True)
         if ok:
             _done["bottom_strip"] = True
             _done["maximized"] = True
         return ok
     except Exception as exc:
-        print("Forge Studio v12: phone layout skipped:", exc, flush=True)
+        print("Forge Studio v13: phone layout skipped:", exc, flush=True)
         return False
 
 
@@ -427,7 +427,7 @@ def reshape_screen():
             _set(space, "show_region_header", False)
     # v5: hide the global status bar (Memory/VRAM/version strip).
     _set(screen, "show_statusbar", False)
-    print("Forge Studio v12: areas before maximize:",
+    print("Forge Studio v13: areas before maximize:",
           [(a.type, a.width, a.height) for a in screen.areas], flush=True)
     # v5: maximize the 3D viewport with Blender's own fullscreen-area
     # operator (Focus/Maximize). This HIDES Outliner/Properties/Timeline
@@ -444,11 +444,11 @@ def reshape_screen():
                                                area=view3d):
                     bpy.ops.screen.screen_full_area(use_hide_panels=False)
                 _done["maximized"] = True
-                print("Forge Studio v12: viewport maximized, areas now:",
+                print("Forge Studio v13: viewport maximized, areas now:",
                       [a.type for a in bpy.context.screen.areas], flush=True)
                 _ensure_bottom_strip()
             except Exception as exc:
-                print("Forge Studio v12: maximize skipped:", exc, flush=True)
+                print("Forge Studio v13: maximize skipped:", exc, flush=True)
 
 
 # ------------------------------------------------------------- starter scene
@@ -692,7 +692,7 @@ class FORGE3D_OT_animate_preset(Operator):
             obj.location.z = base_z
             obj.rotation_euler.z = base_rot
             scene.frame_set(1)
-            print("Forge Studio v12: animation preset", self.kind,
+            print("Forge Studio v13: animation preset", self.kind,
                   "on", obj.name, flush=True)
         except Exception as exc:
             self.report({"WARNING"}, str(exc))
@@ -796,7 +796,7 @@ def _draw_bottom_bar(self, context):
     bottom strip area created by _ensure_bottom_strip()."""
     layout = self.layout
     row = layout.row(align=True)
-    row.scale_y = 1.85
+    row.scale_y = 1.25
     row.scale_x = 1.0
     _btn(row, "forge3d.scenes_home", "مشاهد", "SCENE_DATA")
     _btn(row, "forge3d.studio_search", "بحث", "VIEWZOOM")
@@ -868,11 +868,11 @@ def _ensure_bottom_strip():
         if strip is not None and len(screen.areas) == 2:
             return True
         if len(screen.areas) != 1 or not view3d_areas:
-            print("Forge Studio v12: bottom strip skipped, areas:",
+            print("Forge Studio v13: bottom strip skipped, areas:",
                   [(a.type, a.height) for a in screen.areas], flush=True)
             return False
         main = view3d_areas[0]
-        print("Forge Studio v12: regions:",
+        print("Forge Studio v13: regions:",
               [(r.type, r.width, r.height) for r in main.regions],
               flush=True)
         win = bpy.context.window
@@ -882,7 +882,7 @@ def _ensure_bottom_strip():
                                       factor=0.13)
         areas = [a for a in bpy.context.screen.areas
                  if a.type == "VIEW_3D"]
-        print("Forge Studio v12: after split:",
+        print("Forge Studio v13: after split:",
               [(a.type, a.width, a.height, a.y)
                for a in bpy.context.screen.areas], flush=True)
         if len(areas) < 2:
@@ -913,11 +913,11 @@ def _ensure_bottom_strip():
             if region.type == "UI":
                 _set(region, "active_panel_category", "Forge")
         _done["bottom_strip"] = True
-        print("Forge Studio v12: bottom strip ready, strip height:",
+        print("Forge Studio v13: bottom strip ready, strip height:",
               strip.height, flush=True)
         return True
     except Exception as exc:
-        print("Forge Studio v12: bottom strip skipped:", exc, flush=True)
+        print("Forge Studio v13: bottom strip skipped:", exc, flush=True)
         return False
 
 
@@ -926,17 +926,41 @@ _strip_tries = {"n": 0}
 
 
 def _bottom_strip_retry():
-    """v12: reshape runs while areas are still 4 (maximize placeholders),
+    """v13: reshape runs while areas are still 4 (maximize placeholders),
     so the strip split is retried until the single maximized VIEW_3D
     settles; then area_split creates the real bottom touch bar."""
     _strip_tries["n"] += 1
     try:
         if _ensure_bottom_strip():
-            print("Forge Studio v12: bottom strip ready on try",
+            try:
+                screen = bpy.context.screen
+                strip = min((a for a in screen.areas
+                             if a.type == "VIEW_3D"),
+                            key=lambda a: a.height)
+                space = strip.spaces.active
+                _set(space, "show_region_ui", False)
+                _set(space, "show_region_toolbar", False)
+                _set(space, "show_region_header", False)
+                _set(space, "show_region_tool_header", True)
+                _set(space, "show_gizmo", False)
+                _set(space, "show_gizmo_navigate", False)
+                _set(space, "show_gizmo_tool", False)
+                overlay = getattr(space, "overlay", None)
+                _set(overlay, "show_overlays", False)
+                space.shading.type = "SOLID"
+                space.shading.light = "FLAT"
+                space.shading.color_type = "SINGLE"
+                space.shading.single_color = (0.05, 0.05, 0.06)
+                print("Forge Studio v13: strip reconfigured",
+                      strip.width, strip.height, flush=True)
+            except Exception as exc:
+                print("Forge Studio v13: strip reconfig skipped:",
+                      exc, flush=True)
+            print("Forge Studio v13: bottom strip ready on try",
                   _strip_tries["n"], flush=True)
             return None
     except Exception as exc:
-        print("Forge Studio v12: strip retry skipped:", exc, flush=True)
+        print("Forge Studio v13: strip retry skipped:", exc, flush=True)
     if _strip_tries["n"] < 8:
         return 2.0
     return None
@@ -977,11 +1001,25 @@ def _hide_desktop_panels():
             removed.append(cls.__name__)
         except Exception:
             pass
-    print("Forge Studio v12: desktop N-panel tabs hidden, removed",
+    print("Forge Studio v13: desktop N-panel tabs hidden, removed",
           len(removed), "panels:", removed, flush=True)
     try:
         cats = sorted({getattr(c, "bl_category", "?") for c in targets})
-        print("Forge Studio v12: removed categories:", cats, flush=True)
+        print("Forge Studio v13: removed categories:", cats, flush=True)
+        remain = {}
+        stack = list(Panel.__subclasses__())
+        seen2 = set()
+        while stack:
+            c = stack.pop()
+            if id(c) in seen2:
+                continue
+            seen2.add(id(c)); stack.extend(c.__subclasses__())
+            if (getattr(c, "bl_space_type", "") == "VIEW_3D"
+                    and getattr(c, "bl_region_type", "") == "UI"):
+                remain.setdefault(getattr(c, "bl_category", "?"),
+                                  []).append(c.__name__)
+        print("Forge Studio v13: remaining UI categories:",
+              {k: v[:6] for k, v in sorted(remain.items())}, flush=True)
     except Exception:
         pass
     return len(removed)
@@ -1163,9 +1201,9 @@ def _deferred():
         except Exception:
             pass
     try:
-        _hide_desktop_panels()  # v12: catch Item panels registered late
+        _hide_desktop_panels()  # v13: catch Item panels registered late
     except Exception as exc:
-        print("Forge Studio v12: late panel hide skipped:", exc)
+        print("Forge Studio v13: late panel hide skipped:", exc)
     try:
         print("Forge Studio step: tidy_workspaces()", flush=True)
         tidy_workspaces()
@@ -1212,13 +1250,13 @@ def _activate_forge_tab():
                 if region.type == "UI":
                     try:
                         region.active_panel_category = "Forge"
-                        print("Forge Studio v12: Forge tab active",
+                        print("Forge Studio v13: Forge tab active",
                               flush=True)
                     except Exception as exc:
-                        print("Forge Studio v12: tab activate skipped:",
+                        print("Forge Studio v13: tab activate skipped:",
                               exc, flush=True)
     except Exception as exc:
-        print("Forge Studio v12: tab timer skipped:", exc, flush=True)
+        print("Forge Studio v13: tab timer skipped:", exc, flush=True)
     # Retry a few times: the region is rebuilt after screen_full_area.
     if _forge_tab_tries["n"] < 4:
         return 2.0
@@ -1262,10 +1300,10 @@ def register():
     try:
         bpy.utils.unregister_class(bpy.types.VIEW3D_HT_tool_header)
         bpy.utils.register_class(FORGE3D_HT_phone_bar)
-        print("Forge Studio v12: English tool header replaced",
+        print("Forge Studio v13: English tool header replaced",
               flush=True)
     except Exception as exc:
-        print("Forge Studio v12: header replace skipped:", exc,
+        print("Forge Studio v13: header replace skipped:", exc,
               flush=True)
         try:
             bpy.types.VIEW3D_HT_tool_header.append(_draw_phone_bar)
@@ -1274,7 +1312,7 @@ def register():
     try:
         _hide_desktop_panels()
     except Exception as exc:
-        print("Forge Studio v12: hide desktop panels skipped:", exc,
+        print("Forge Studio v13: hide desktop panels skipped:", exc,
               flush=True)
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
@@ -1282,7 +1320,7 @@ def register():
     if not bpy.app.timers.is_registered(_deferred):
         bpy.app.timers.register(_deferred, first_interval=1.2,
                                 persistent=True)
-    print("Forge 3D Studio v12: Arabic panels, bottom touch bar, "
+    print("Forge 3D Studio v13: Arabic panels, bottom touch bar, "
           "desktop tabs hidden")
 
 
