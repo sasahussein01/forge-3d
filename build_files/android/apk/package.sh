@@ -348,11 +348,25 @@ echo "[apk] bundled $(ls "$JNI" | wc -l | tr -d ' ') native libraries ($(du -sh 
 ( cd "$PAYLOAD" && zip -qr -X "$ASSETS/blender_runtime.zip" . )
 echo "[apk] runtime payload: $(du -sh "$ASSETS/blender_runtime.zip" | cut -f1)"
 
-echo "[apk] compiling BlenderActivity"
+echo "[apk] compiling BlenderActivity + SDL Java classes"
+# libblender.so exports SDL_main and libSDL3.so's JNI_OnLoad looks up
+# org.libsdl.app.SDLActivity, so the SDL Java sources (vendored under
+# app/src/main/java/org/libsdl/app, SDL 3.4.2, zlib license) must be compiled
+# into classes.dex. Shipping BlenderActivity alone crashed on real devices
+# with ClassNotFoundException: org.libsdl.app.SDLActivity.
 mkdir -p "$STAGE/javac" "$STAGE/dex"
 "$JAVA_HOME/bin/javac" -classpath "$ANDROID_JAR" -source 17 -target 17 \
   -d "$STAGE/javac" \
-  "$SCRIPT_DIR/app/src/main/java/org/blender/blender/BlenderActivity.java"
+  $(find "$SCRIPT_DIR/app/src/main/java" -name '*.java')
+# Fail the package step rather than ship an APK that crashes on launch.
+if [ ! -f "$STAGE/javac/org/libsdl/app/SDLActivity.class" ]; then
+  echo "[apk] ERROR: SDLActivity.class missing after javac; refusing to package" >&2
+  exit 1
+fi
+echo "[apk] building libforgeenv.so (JNI setenv helper)"
+"$ANDROID_LLVM_BIN/aarch64-linux-android$ANDROID_API-clang" -shared -fPIC -O2 \
+  -o "$JNI/libforgeenv.so" "$SCRIPT_DIR/app/src/main/cpp/forgeenv.c" \
+  -Wl,-soname,libforgeenv.so
 "$BT/d8" --min-api "$ANDROID_API" --output "$STAGE/dex" \
   $(find "$STAGE/javac" -name '*.class')
 
