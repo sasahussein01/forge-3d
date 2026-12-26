@@ -33,6 +33,64 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
+# --- Arabic shaping: Blender UI font has no bidi/shaping, so pre-shape ---
+_FORMS = {
+ "ء":("\ufe80",None,None,None),"آ":("\ufe81","\ufe82",None,None),
+ "أ":("\ufe83","\ufe84",None,None),"ؤ":("\ufe85","\ufe86",None,None),
+ "إ":("\ufe87","\ufe88",None,None),"ئ":("\ufe89","\ufe8a","\ufe8b","\ufe8c"),
+ "ا":("\ufe8d","\ufe8e",None,None),"ب":("\ufe8f","\ufe90","\ufe91","\ufe92"),
+ "ة":("\ufe93","\ufe94",None,None),"ت":("\ufe95","\ufe96","\ufe97","\ufe98"),
+ "ث":("\ufe99","\ufe9a","\ufe9b","\ufe9c"),"ج":("\ufe9d","\ufe9e","\ufe9f","\ufea0"),
+ "ح":("\ufea1","\ufea2","\ufea3","\ufea4"),"خ":("\ufea5","\ufea6","\ufea7","\ufea8"),
+ "د":("\ufea9","\ufeaa",None,None),"ذ":("\ufeab","\ufeac",None,None),
+ "ر":("\ufead","\ufeae",None,None),"ز":("\ufeaf","\ufeb0",None,None),
+ "س":("\ufeb1","\ufeb2","\ufeb3","\ufeb4"),"ش":("\ufeb5","\ufeb6","\ufeb7","\ufeb8"),
+ "ص":("\ufeb9","\ufeba","\ufebb","\ufebc"),"ض":("\ufebd","\ufebe","\ufebf","\ufec0"),
+ "ط":("\ufec1","\ufec2","\ufec3","\ufec4"),"ظ":("\ufec5","\ufec6","\ufec7","\ufec8"),
+ "ع":("\ufec9","\ufeca","\ufecb","\ufecc"),"غ":("\ufecd","\ufece","\ufecf","\ufed0"),
+ "ف":("\ufed1","\ufed2","\ufed3","\ufed4"),"ق":("\ufed5","\ufed6","\ufed7","\ufed8"),
+ "ك":("\ufed9","\ufeda","\ufedb","\ufedc"),"ل":("\ufedd","\ufede","\ufedf","\ufee0"),
+ "م":("\ufee1","\ufee2","\ufee3","\ufee4"),"ن":("\ufee5","\ufee6","\ufee7","\ufee8"),
+ "ه":("\ufee9","\ufeea","\ufeeb","\ufeec"),"و":("\ufeed","\ufeee",None,None),
+ "ى":("\ufeef","\ufef0",None,None),"ي":("\ufef1","\ufef2","\ufef3","\ufef4"),
+}
+_RIGHT_JOIN = set("اأإآدذرزوؤةى")
+
+def _shape_word(word):
+    out = []
+    n = len(word)
+    for i, ch in enumerate(word):
+        forms = _FORMS.get(ch)
+        if forms is None:
+            out.append(ch)
+            continue
+        prev = word[i - 1] if i > 0 else ""
+        nxt = word[i + 1] if i + 1 < n else ""
+        join_prev = prev in _FORMS and prev not in _RIGHT_JOIN
+        join_next = nxt in _FORMS and forms[2] is not None
+        if join_prev and join_next:
+            out.append(forms[3] or forms[1] or forms[0])
+        elif join_prev:
+            out.append(forms[1] or forms[0])
+        elif join_next:
+            out.append(forms[2] or forms[0])
+        else:
+            out.append(forms[0])
+    return "".join(reversed(out))
+
+def A(text):
+    """Shape+reverse Arabic runs for Blender's non-bidi UI font."""
+    if not any("\u0600" <= c <= "\u06ff" for c in text):
+        return text
+    parts = []
+    for token in text.split(" "):
+        if any("\u0600" <= c <= "\u06ff" for c in token):
+            parts.append(_shape_word(token))
+        else:
+            parts.append(token)
+    return " ".join(reversed(parts))
+
+
 # --------------------------------------------------------------------------
 # Constants / config
 # --------------------------------------------------------------------------
@@ -51,7 +109,7 @@ CONFIG_NAME = "forge3d_phone.json"
 SESSION_NAME = "forge3d_session.blend"
 
 DEFAULT_CONFIG = {
-    "first_run_done": False,
+    "first_run_done": True,
     "ui_scale": 0.0,            # 0 = derive from display density
     "preset": "AUTO",           # AUTO | LITE | BALANCED | QUALITY
     "autosave_minutes": 3,
@@ -311,7 +369,7 @@ def apply_preferences():
     view = prefs.view
     _set(view, "ui_scale", resolved_ui_scale())
     _set(view, "ui_line_width", "THICK")
-    _set(view, "show_splash", True)
+    _set(view, "show_splash", False)
     _set(view, "show_tooltips", True)
     _set(view, "show_developer_ui", False)
     _set(view, "open_recent_files", True)
@@ -526,7 +584,7 @@ def maybe_restore_session():
 
 class FORGE3D_OT_apply_preset(bpy.types.Operator):
     bl_idname = "forge3d.apply_preset"
-    bl_label = "Forge Performance Preset"
+    bl_label = A("وضع أداء الهاتف")
     bl_options = {"REGISTER"}
 
     preset: bpy.props.EnumProperty(
@@ -546,7 +604,7 @@ class FORGE3D_OT_apply_preset(bpy.types.Operator):
 
 class FORGE3D_OT_first_run(bpy.types.Operator):
     bl_idname = "forge3d.first_run_setup"
-    bl_label = "Forge 3D Phone Setup"
+    bl_label = A("إعداد الهاتف")
     bl_options = {"REGISTER"}
 
     ui_scale: bpy.props.FloatProperty(
@@ -610,7 +668,7 @@ class FORGE3D_OT_first_run(bpy.types.Operator):
 
 class FORGE3D_OT_save_session(bpy.types.Operator):
     bl_idname = "forge3d.save_session"
-    bl_label = "Save Session Copy Now"
+    bl_label = A("حفظ نسخة الجلسة")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -625,7 +683,7 @@ class FORGE3D_OT_save_session(bpy.types.Operator):
 
 class FORGE3D_OT_restore_session(bpy.types.Operator):
     bl_idname = "forge3d.restore_session"
-    bl_label = "Restore Last Session"
+    bl_label = A("استعادة الجلسة")
     bl_options = {"REGISTER"}
 
     def execute(self, context):
@@ -639,7 +697,7 @@ class FORGE3D_OT_restore_session(bpy.types.Operator):
 
 class FORGE3D_OT_quick_add(bpy.types.Operator):
     bl_idname = "forge3d.quick_add"
-    bl_label = "Quick Add"
+    bl_label = A("إضافة سريعة")
     bl_options = {"REGISTER", "UNDO"}
 
     kind: bpy.props.EnumProperty(
@@ -678,7 +736,7 @@ class FORGE3D_OT_quick_add(bpy.types.Operator):
 
 class FORGE3D_OT_shading(bpy.types.Operator):
     bl_idname = "forge3d.shading"
-    bl_label = "Viewport Shading"
+    bl_label = A("طريقة العرض")
     bl_options = {"REGISTER"}
 
     mode: bpy.props.EnumProperty(
@@ -703,22 +761,22 @@ class FORGE3D_OT_shading(bpy.types.Operator):
 # --------------------------------------------------------------------------
 
 class VIEW3D_MT_forge_pie(bpy.types.Menu):
-    bl_label = "Forge Quick"
+    bl_label = A("قائمة سريعة")
 
     def draw(self, context):
         pie = self.layout.menu_pie()
         pie.operator("forge3d.quick_add", text="Add Cube",
                      icon="MESH_CUBE").kind = "CUBE"
-        pie.operator("object.duplicate_move", text="Duplicate",
+        pie.operator("object.duplicate_move", text=A("نسخ"),
                      icon="DUPLICATE")
-        pie.operator("object.delete", text="Delete", icon="TRASH")
-        pie.operator("ed.undo", text="Undo", icon="LOOP_BACK")
-        pie.operator("wm.save_mainfile", text="Save", icon="FILE_TICK")
-        pie.operator("view3d.view_all", text="Frame All",
+        pie.operator("object.delete", text=A("حذف"), icon="TRASH")
+        pie.operator("ed.undo", text=A("تراجع"), icon="LOOP_BACK")
+        pie.operator("wm.save_mainfile", text=A("حفظ"), icon="FILE_TICK")
+        pie.operator("view3d.view_all", text=A("توسيط الكل"),
                      icon="FULLSCREEN_ENTER")
         pie.operator("forge3d.shading", text="Rendered",
                      icon="SHADING_RENDERED").mode = "RENDERED"
-        pie.operator("render.render", text="Render", icon="RENDER_STILL")
+        pie.operator("render.render", text=A("تصوير"), icon="RENDER_STILL")
 
 
 class TOPBAR_MT_forge(bpy.types.Menu):
@@ -727,7 +785,7 @@ class TOPBAR_MT_forge(bpy.types.Menu):
     def draw(self, context):
         layout = self.layout
         layout.operator("forge3d.first_run_setup",
-                        text="Phone Setup...", icon="PREFERENCES")
+                        text=A("إعداد الهاتف"), icon="PREFERENCES")
         layout.separator()
         layout.label(text="Performance")
         for preset, label in (("LITE", "Lite"), ("BALANCED", "Balanced"),
@@ -767,23 +825,25 @@ def _draw_header_quick(self, context):
 
 
 class VIEW3D_PT_forge_quick(bpy.types.Panel):
-    bl_label = "Forge Quick Actions"
+    bl_label = A("10 إجراءات سريعة")
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Forge"
+    bl_order = 20
+    bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
         layout = self.layout
         grid = layout.grid_flow(row_major=True, columns=2, align=True)
         grid.scale_y = 1.7
         for kind, label, icon in (
-                ("CUBE", "Cube", "MESH_CUBE"),
-                ("SPHERE", "Sphere", "MESH_UVSPHERE"),
-                ("CYLINDER", "Cylinder", "MESH_CYLINDER"),
-                ("PLANE", "Plane", "MESH_PLANE"),
-                ("LIGHT", "Light", "LIGHT_POINT"),
-                ("CAMERA", "Camera", "CAMERA_DATA")):
-            grid.operator("forge3d.quick_add", text=label,
+                ("CUBE", "مكعب", "MESH_CUBE"),
+                ("SPHERE", "كرة", "MESH_UVSPHERE"),
+                ("CYLINDER", "أسطوانة", "MESH_CYLINDER"),
+                ("PLANE", "سطح", "MESH_PLANE"),
+                ("LIGHT", "إضاءة", "LIGHT_POINT"),
+                ("CAMERA", "كاميرا", "CAMERA_DATA")):
+            grid.operator("forge3d.quick_add", text=A(label),
                           icon=icon).kind = kind
         row = layout.row(align=True)
         row.scale_y = 1.7
@@ -793,19 +853,19 @@ class VIEW3D_PT_forge_quick(bpy.types.Panel):
         row = layout.row(align=True)
         row.scale_y = 1.7
         row.operator("ed.undo", text="Undo", icon="LOOP_BACK")
-        row.operator("ed.redo", text="Redo", icon="LOOP_FORWARDS")
+        row.operator("ed.redo", text=A("إعادة"), icon="LOOP_FORWARDS")
         row = layout.row(align=True)
         row.scale_y = 1.7
         row.operator("wm.save_mainfile", text="Save", icon="FILE_TICK")
-        row.operator("wm.open_mainfile", text="Open", icon="FILE_FOLDER")
+        row.operator("wm.open_mainfile", text=A("فتح"), icon="FILE_FOLDER")
         layout.separator()
-        layout.label(text="Shading")
+        layout.label(text=A("طريقة العرض"))
         row = layout.row(align=True)
         row.scale_y = 1.5
-        for mode, label in (("WIREFRAME", "Wire"), ("SOLID", "Solid"),
-                            ("MATERIAL", "Material"),
-                            ("RENDERED", "Render")):
-            row.operator("forge3d.shading", text=label).mode = mode
+        for mode, label in (("WIREFRAME", "سلكي"), ("SOLID", "مصمت"),
+                            ("MATERIAL", "خامات"),
+                            ("RENDERED", "معاينة")):
+            row.operator("forge3d.shading", text=A(label)).mode = mode
         row = layout.row(align=True)
         row.scale_y = 1.7
         row.operator("view3d.view_all", text="Frame All",
@@ -814,46 +874,48 @@ class VIEW3D_PT_forge_quick(bpy.types.Panel):
 
 
 class VIEW3D_PT_forge_phone(bpy.types.Panel):
-    bl_label = "Forge Phone"
+    bl_label = A("11 الهاتف والأداء")
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Forge"
+    bl_order = 21
+    bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
         layout = self.layout
         ram_mb = _env_float("FORGE3D_RAM_MB", 0.0)
         if ram_mb:
-            layout.label(text="Device RAM: %.1f GB" % (ram_mb / 1024.0),
+            layout.label(text=A("رام الجهاز") + ": %.1f GB" % (ram_mb / 1024.0),
                          icon="MEMORY")
-        layout.label(text="Preset: %s (config: %s)"
-                     % (resolved_preset().title(),
-                        str(_config.get("preset") or "AUTO").title()),
+        layout.label(text=A("وضع الأداء") + ": %s"
+                     % resolved_preset().title(),
                      icon="MODIFIER")
         row = layout.row(align=True)
         row.scale_y = 1.5
-        for preset in ("LITE", "BALANCED", "QUALITY", "AUTO"):
+        for preset, label in (("LITE", "خفيف"), ("BALANCED", "متوازن"),
+                              ("QUALITY", "جودة"), ("AUTO", "تلقائي")):
             row.operator("forge3d.apply_preset",
-                         text=preset.title()).preset = preset
+                         text=A(label)).preset = preset
         layout.separator()
         info = session_info()
         if info:
             age_min = max(0, int((time.time() - info["saved_at"]) / 60))
-            layout.label(text="Session copy: %d min ago" % age_min,
+            layout.label(text=A("نسخة الجلسة") + ": %d min" % age_min,
                          icon="FILE_TICK")
         else:
-            layout.label(text="No session copy yet", icon="FILE_TICK")
+            layout.label(text=A("لا نسخة جلسة بعد"), icon="FILE_TICK")
         row = layout.row(align=True)
         row.scale_y = 1.5
-        row.operator("forge3d.save_session", text="Save Session")
-        row.operator("forge3d.restore_session", text="Restore")
+        row.operator("forge3d.save_session", text=A("حفظ الجلسة"))
+        row.operator("forge3d.restore_session", text=A("استعادة"))
         layout.separator()
         col = layout.column(align=True)
         col.scale_y = 1.5
         col.operator("forge3d.first_run_setup", text="Phone Setup...",
                      icon="PREFERENCES")
         layout.separator()
-        layout.label(text="1 finger: orbit   2 fingers: pan / pinch zoom")
-        layout.label(text="Alt+Q: Forge quick pie menu")
+        layout.label(text=A("إصبع للتدوير وإصبعان للتحريك والتكبير"))
+        layout.label(text=A("قائمة سريعة من زر بداية بالأعلى"))
 
 
 _CLASSES = (
