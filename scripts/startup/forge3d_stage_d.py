@@ -1,6 +1,6 @@
-# Forge 3D v24 — Stage D phone pack
+# Forge 3D v25 — Stage D phone pack
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Forge 3D v24: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
+"""Forge 3D v25: قوالب وخامات وإضاءة ونحت لمسي وتصدير بزر واحد للهاتف.
 
 This module is defensive by design: every operator reports instead of
 raising, so a failure here can never block Forge 3D startup.
@@ -74,17 +74,17 @@ def A(text):
 
 
 APP_NAME = "Forge 3D"
-APP_VERSION = "24"
+APP_VERSION = "25"
 TOUCH_SCALE_Y = 2.6
 TOUCH_SCALE_Y_SOFT = 2.4
 
 bl_info = {
     "name": APP_NAME + " — " + A("حزمة الهاتف"),
     "author": APP_NAME,
-    "version": (24, 0, 0),
+    "version": (25, 0, 0),
     "blender": (4, 2, 0),
     "category": "3D View",
-    "description": A("v24: 76 قالبًا عربيًا و112 خامة و66 إضاءة ونحت "
+    "description": A("v25: 88 قالبًا عربيًا و128 خامة و76 إضاءة ونحت "
                      "ونمذجة لمسية وتصدير ورندر ودروس عربية للهاتف"),
 }
 
@@ -1770,6 +1770,142 @@ def _make_tpl_v24(kind):
     return lambda: _tpl_v24(kind)
 
 
+# v25 quick templates (real geometry + light + camera + world).
+_V25_TPL = {
+    'MACHU_PICCHU': ((0.55, 0.68, 0.48), (0.72, 0.66, 0.54), 'terraces'),
+    'NEUSCHWANSTEIN': ((0.92, 0.9, 0.86), (0.42, 0.52, 0.72), 'castle2'),
+    'ANGKOR_WAT': ((0.68, 0.62, 0.52), (0.42, 0.66, 0.52), 'temple3'),
+    'CHICHEN_ITZA': ((0.86, 0.78, 0.62), (0.62, 0.52, 0.38), 'pyramid2'),
+    'PISA_TOWER': ((0.92, 0.9, 0.84), (0.55, 0.72, 0.55), 'lean_tower'),
+    'ARC_TRIOMPHE': ((0.88, 0.82, 0.7), (0.79, 0.66, 0.42), 'arch'),
+    'ICE_HOCKEY': ((0.88, 0.94, 0.98), (0.85, 0.32, 0.3), 'court_ice'),
+    'BOXING_RING': ((0.36, 0.42, 0.68), (0.88, 0.32, 0.3), 'ring'),
+    'CLIMBING_WALL': ((0.72, 0.68, 0.62), (0.95, 0.55, 0.3), 'climb'),
+    'LASER_TAG': ((0.16, 0.18, 0.3), (0.35, 0.95, 0.85), 'arena'),
+    'STAND_MIXER': ((0.88, 0.36, 0.38), (0.92, 0.92, 0.94), 'mixer'),
+    'SMART_RING': ((0.79, 0.66, 0.42), (0.35, 0.85, 0.9), 'ring_product'),
+}
+
+
+def _tpl_v25(kind):
+    main_c, accent_c, shape = _V25_TPL[kind]
+    main = _material("Forge V25 " + kind, main_c, 0.05, 0.72)
+    accent = _material("Forge V25 Accent " + kind, accent_c, 0.25, 0.42)
+    ground = _material("Forge V25 Ground " + kind, (0.34, 0.40, 0.36),
+                       0.0, 0.95)
+    _cube("Ground", (0, 0, -0.06), (6.5, 4.6, 0.06), ground)
+    if shape in ("terraces", "acropolis"):
+        for i in range(4):
+            _cube("Terrace", (0, 0.6 + i * 0.4, 0.5 + i * 0.85),
+                  (4.6 - i * 0.7, 1.9 - i * 0.25, 0.45), main)
+            _cube("TerraceTop", (0, 0.6 + i * 0.4, 0.98 + i * 0.85),
+                  (4.6 - i * 0.7, 1.9 - i * 0.25, 0.08), accent)
+        for x in (-2.4, -1.2, 0, 1.2, 2.4):
+            _cylinder("Column", (x, 1.0, 4.6), 0.22, 1.8, accent)
+        _cube("Roof", (0, 1.0, 5.65), (3.4, 1.2, 0.22), main)
+    elif shape in ("castle2", "palace", "cathedral"):
+        _cube("Keep", (0, 0.7, 2.2), (2.4, 1.6, 2.2), main, bevel=0.06)
+        for x in (-2.9, 2.9):
+            _cylinder("Tower", (x, 0.7, 2.7), 0.85, 5.4, accent)
+            _cone("TowerRoof", (x, 0.7, 6.1), 1.05, 1.6, main)
+        _cone("MainRoof", (0, 0.7, 5.2), 2.2, 1.7, accent)
+        for x in (-1.5, 0, 1.5):
+            _cube("Window", (x, -0.95, 2.6), (0.42, 0.08, 1.0), accent)
+        _cube("Door", (0, -0.95, 0.95), (0.7, 0.08, 0.95), accent)
+    elif shape in ("temple3", "gate"):
+        for x in (-3.2, -1.6, 0, 1.6, 3.2):
+            _cylinder("Column", (x, -0.6, 2.2), 0.34, 4.4, main)
+            _cube("Capital", (x, -0.6, 4.55), (0.55, 0.55, 0.18), accent)
+        _cube("Lintel", (0, -0.6, 4.95), (4.4, 0.8, 0.35), accent)
+        _cone("Pediment", (0, -0.6, 5.75), 1.5, 1.1, main)
+        _cube("Cella", (0, 1.5, 1.9), (3.0, 1.0, 1.9), main)
+        _cube("Steps", (0, 0.2, 0.25), (4.8, 2.4, 0.25), accent)
+    elif shape == "pyramid2":
+        for i in range(5):
+            _cube("Step", (0, 0.5, 0.5 + i * 0.9),
+                  (4.4 - i * 0.75, 3.4 - i * 0.55, 0.45), main)
+        _cube("Temple", (0, 0.5, 5.15), (1.1, 0.9, 0.55), accent)
+        _cube("Stair", (0, -2.2, 1.6), (0.8, 1.6, 1.6), accent)
+        for x in (-3.4, 3.4):
+            _cylinder("Pillar", (x, -1.8, 1.4), 0.3, 2.8, accent)
+            _sphere("PillarTop", (x, -1.8, 3.0), 0.42, mat=main)
+    elif shape == "lean_tower":
+        for i in range(6):
+            _cylinder("Tier", (i * 0.16, 0.4, 0.8 + i * 1.05), 1.25, 1.0,
+                      main if i % 2 else accent)
+        _cylinder("Belfry", (1.05, 0.4, 7.3), 0.9, 1.1, accent)
+        _cone("Roof", (1.05, 0.4, 8.25), 1.0, 0.9, main)
+        _cube("Cathedral", (-3.2, 0.8, 1.5), (1.8, 1.4, 1.5), accent)
+    elif shape in ("arch", "mosque2"):
+        for x in (-2.2, 2.2):
+            _cube("Pier", (x, 0.5, 2.2), (1.1, 1.3, 2.2), main, bevel=0.05)
+        _cube("ArchTop", (0, 0.5, 5.0), (3.4, 1.3, 0.9), main)
+        _cube("Attic", (0, 0.5, 6.15), (3.6, 1.4, 0.35), accent)
+        _sphere("Dome", (0, 0.5, 6.9), 1.1, scale=(1.2, 1.0, 0.9), mat=accent)
+        for x in (-4.2, 4.2):
+            _cylinder("Minaret", (x, 0.5, 3.4), 0.32, 6.8, accent)
+            _cone("MinaretTop", (x, 0.5, 7.4), 0.5, 1.3, main)
+    elif shape == "bridge2":
+        _cube("Water", (0, 0, 0.05), (6.2, 3.4, 0.08), accent)
+        _cube("Deck", (0, 0, 2.1), (5.8, 1.15, 0.22), main)
+        for x in (-4.2, 0, 4.2):
+            _cube("Pier", (x, 0, 1.0), (0.8, 1.5, 1.0), main)
+        for x in (-2.6, 2.6):
+            _cube("ArchHouse", (x, 0, 3.1), (1.5, 1.0, 0.85), accent)
+            _cone("HouseRoof", (x, 0, 4.35), 1.2, 0.8, main)
+        _sphere("Boat", (0, -2.6, 0.45), 0.8, scale=(2.2, 0.8, 0.55), mat=main)
+    elif shape in ("court_ice", "court_net", "court_goal", "baseball",
+                   "rugby", "ring", "arena"):
+        _cube("Court", (0, 0, 0.12), (5.6, 3.2, 0.14), main)
+        _cube("CenterLine", (0, 0, 0.28), (0.08, 3.2, 0.03), accent)
+        _cylinder("CenterCircle", (0, 0, 0.28), 1.05, 0.05, accent)
+        for x in (-5.2, 5.2):
+            _cube("Goal", (x, 0, 0.85), (0.14, 1.5, 0.85), accent)
+            _cube("GoalBar", (x, 0, 1.72), (0.14, 1.5, 0.1), accent)
+        for x, y in ((-2.8, -1.6), (2.8, 1.6), (-1.2, 1.9), (1.6, -2.0)):
+            _sphere("Player", (x, y, 0.95), 0.42,
+                    scale=(0.75, 0.75, 1.55), mat=accent)
+            _sphere("PlayerHead", (x, y, 1.85), 0.3, mat=main)
+        _sphere("Ball", (0.9, -0.8, 0.55), 0.34, mat=accent)
+    elif shape == "climb":
+        _cube("Wall", (0, 1.2, 2.9), (4.4, 0.5, 2.9), main, bevel=0.08)
+        for i in range(14):
+            _sphere("Hold", (-3.6 + (i % 7) * 1.2, 0.62,
+                             0.9 + (i // 7) * 2.2 + (i % 3) * 0.5),
+                    0.24, mat=accent)
+        _cube("Mat", (0, -1.4, 0.16), (4.6, 1.9, 0.16), accent)
+        _sphere("Climber", (0.8, 0.25, 3.1), 0.45,
+                scale=(0.8, 0.7, 1.5), mat=accent)
+    elif shape in ("mixer", "lock", "doorbell"):
+        _cylinder("Pedestal", (0, 0, 0.35), 2.3, 0.7, ground)
+        _cube("Body", (0, 0, 2.3), (1.65, 1.25, 1.65), main, bevel=0.18)
+        _sphere("Bowl", (0, -0.4, 1.55), 1.15, scale=(1.15, 1.0, 0.75),
+                mat=accent)
+        _cylinder("Arm", (0, 0.5, 4.35), 0.5, 2.6, accent,
+                  rotation=(1.5708, 0, 0))
+        _sphere("Knob", (1.35, -1.32, 2.9), 0.42, mat=accent)
+        _cylinder("Button", (0, -1.32, 2.2), 0.38, 0.22, accent,
+                  rotation=(1.5708, 0, 0))
+    else:  # ring_product and fallback product
+        _cylinder("Pedestal", (0, 0, 0.35), 2.3, 0.7, ground)
+        _cylinder("RingBand", (0, 0, 2.7), 1.55, 0.85, main,
+                  rotation=(1.5708, 0, 0))
+        _sphere("Gem", (0, -0.2, 4.55), 0.62, mat=accent)
+        _cube("Case", (0, 1.3, 1.15), (2.0, 0.8, 0.5), accent, bevel=0.1)
+        for x in (-2.8, 2.8):
+            _sphere("Sparkle", (x, -1.4, 2.2), 0.34, mat=accent)
+    _light("Sun", 'SUN', (6, -4, 9), 3.9, color=(1, 0.95, 0.86),
+           rotation=(0.9, 0.25, 0.7))
+    _light("Fill", 'AREA', (-4.5, -4, 4.5), 340,
+           color=(0.88, 0.94, 1.0), size=4)
+    _camera("ForgeCam", (8.5, -11.0, 6.2), (62, 0, 38))
+    _world((0.42, 0.62, 0.88), 0.88)
+
+
+def _make_tpl_v25(kind):
+    return lambda: _tpl_v25(kind)
+
+
 TEMPLATES = {
     'PRODUCT': ("منتج احترافي", _tpl_product),
     'ROOM': ("غرفة", _tpl_room),
@@ -1851,7 +1987,20 @@ TEMPLATES = {
     'CROCODILE': ("تمساح", _make_tpl_v24("CROCODILE")), 
     'JELLYFISH': ("قنديل بحر", _make_tpl_v24("JELLYFISH")), 
     'CORAL_LAGOON': ("بحيرة مرجانية", _make_tpl_v24("CORAL_LAGOON")), 
-    'AUTUMN_FOREST': ("غابة خريفية", _make_tpl_v24("AUTUMN_FOREST")), 
+    'AUTUMN_FOREST': ("غابة خريفية", _make_tpl_v24("AUTUMN_FOREST")),
+    # v25 templates
+    'MACHU_PICCHU': ('ماتشو بيتشو', _make_tpl_v25('MACHU_PICCHU')),
+    'NEUSCHWANSTEIN': ('قلعة نويشفانشتاين', _make_tpl_v25('NEUSCHWANSTEIN')),
+    'ANGKOR_WAT': ('معبد أنغكور', _make_tpl_v25('ANGKOR_WAT')),
+    'CHICHEN_ITZA': ('هرم تشيتشن إيتزا', _make_tpl_v25('CHICHEN_ITZA')),
+    'PISA_TOWER': ('برج بيزا المائل', _make_tpl_v25('PISA_TOWER')),
+    'ARC_TRIOMPHE': ('قوس النصر', _make_tpl_v25('ARC_TRIOMPHE')),
+    'ICE_HOCKEY': ('هوكي جليد', _make_tpl_v25('ICE_HOCKEY')),
+    'BOXING_RING': ('حلبة ملاكمة', _make_tpl_v25('BOXING_RING')),
+    'CLIMBING_WALL': ('جدار تسلق', _make_tpl_v25('CLIMBING_WALL')),
+    'LASER_TAG': ('ساحة ليزر', _make_tpl_v25('LASER_TAG')),
+    'STAND_MIXER': ('عجانة مطبخ', _make_tpl_v25('STAND_MIXER')),
+    'SMART_RING': ('خاتم ذكي', _make_tpl_v25('SMART_RING')),
 }
 
 MATERIALS = {
@@ -2084,6 +2233,39 @@ MATERIALS = {
         "Neon_Amber2", (1.0, 0.72, 0.3), 0.0, 0.4, emission=(1.0, 0.72, 0.3), emission_strength=2.4)),
     'CERAMIC_SKY2': ("سيراميك سماوي", lambda: _material(
         "Ceramic_Sky2", (0.62, 0.82, 0.98), 0.0, 0.22)),
+    # v25 materials
+    'OPAL_WHITE2': ('أوبال أبيض', lambda: _material(
+        'Opal_White', (0.95, 0.93, 0.9), 0.12, 0.2)),
+    'LAPIS_ROYAL2': ('لازورد ملكي', lambda: _material(
+        'Lapis_Royal', (0.16, 0.28, 0.72), 0.12, 0.2)),
+    'GARNET_RED2': ('عقيق أحمر غامق', lambda: _material(
+        'Garnet_Red', (0.62, 0.14, 0.22), 0.12, 0.2)),
+    'PERIDOT_GREEN2': ('زبرجد أخضر', lambda: _material(
+        'Peridot_Green', (0.62, 0.85, 0.35), 0.12, 0.2)),
+    'MARBLE_GOLD_VEIN2': ('رخام بعروق ذهبية', lambda: _material(
+        'Marble_Gold_Vein', (0.94, 0.91, 0.85), 0.0, 0.55)),
+    'GRANITE_ROSE2': ('جرانيت وردي', lambda: _material(
+        'Granite_Rose', (0.85, 0.62, 0.6), 0.0, 0.55)),
+    'SANDSTONE_RED2': ('حجر رملي أحمر', lambda: _material(
+        'Sandstone_Red', (0.82, 0.52, 0.38), 0.0, 0.55)),
+    'EBONY_POLISHED2': ('خشب أبنوس', lambda: _material(
+        'Ebony_Polished', (0.16, 0.12, 0.1), 0.0, 0.62)),
+    'TEAK_WOOD2': ('خشب ساج', lambda: _material(
+        'Teak_Wood', (0.72, 0.52, 0.32), 0.0, 0.62)),
+    'VELVET_BURGUNDY2': ('مخمل عنابي', lambda: _material(
+        'Velvet_Burgundy', (0.48, 0.14, 0.24), 0.0, 0.97)),
+    'LINEN_SAND2': ('كتان رملي', lambda: _material(
+        'Linen_Sand', (0.88, 0.8, 0.66), 0.0, 0.97)),
+    'SATIN_EMERALD2': ('ساتان زمردي', lambda: _material(
+        'Satin_Emerald', (0.16, 0.62, 0.45), 0.0, 0.97)),
+    'METAL_TITANIUM2': ('تيتانيوم', lambda: _material(
+        'Metal_Titanium', (0.62, 0.65, 0.7), 0.95, 0.3)),
+    'METAL_CHAMPAGNE2': ('معدن شمبين', lambda: _material(
+        'Metal_Champagne', (0.88, 0.74, 0.52), 0.95, 0.3)),
+    'GLASS_AMBER_DEEP2': ('زجاج كهرماني', lambda: _material(
+        'Glass_Amber_Deep', (0.96, 0.7, 0.32), 0.0, 0.08, alpha=0.48)),
+    'GLASS_SMOKE_DARK2': ('زجاج مدخن', lambda: _material(
+        'Glass_Smoke_Dark', (0.35, 0.38, 0.45), 0.0, 0.08, alpha=0.48)),
 }
 
 
@@ -2599,6 +2781,77 @@ def _rig_starry_night():
     _world((0.35, 0.45, 0.85), 0.82)
 
 
+# v25 lighting rigs
+def _rig_machu_dawn():
+    _light('machu_dawn_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.78, 0.82, 0.66), size=4)
+    _light('machu_dawn_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.78, 0.82, 0.66), 0.82)
+
+def _rig_castle_alpine():
+    _light('castle_alpine_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.72, 0.8, 0.94), size=4)
+    _light('castle_alpine_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.72, 0.8, 0.94), 0.82)
+
+def _rig_angkor_jungle():
+    _light('angkor_jungle_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.55, 0.78, 0.58), size=4)
+    _light('angkor_jungle_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.55, 0.78, 0.58), 0.82)
+
+def _rig_pyramid_sunset():
+    _light('pyramid_sunset_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.94, 0.68, 0.45), size=4)
+    _light('pyramid_sunset_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.94, 0.68, 0.45), 0.82)
+
+def _rig_pisa_afternoon():
+    _light('pisa_afternoon_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.82, 0.86, 0.78), size=4)
+    _light('pisa_afternoon_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.82, 0.86, 0.78), 0.82)
+
+def _rig_paris_arch_gold():
+    _light('paris_arch_gold_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.92, 0.78, 0.55), size=4)
+    _light('paris_arch_gold_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.92, 0.78, 0.55), 0.82)
+
+def _rig_ice_rink():
+    _light('ice_rink_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.82, 0.92, 0.98), size=4)
+    _light('ice_rink_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.82, 0.92, 0.98), 0.82)
+
+def _rig_boxing_spot():
+    _light('boxing_spot_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.42, 0.48, 0.78), size=4)
+    _light('boxing_spot_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.42, 0.48, 0.78), 0.82)
+
+def _rig_laser_arena():
+    _light('laser_arena_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.22, 0.3, 0.55), size=4)
+    _light('laser_arena_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.22, 0.3, 0.55), 0.82)
+
+def _rig_tea_room_warm():
+    _light('tea_room_warm_key', 'AREA', (4, -3.5, 5.5), 720,
+           color=(0.88, 0.74, 0.58), size=4)
+    _light('tea_room_warm_fill', 'AREA', (-4.5, -2.5, 4), 320,
+           color=(0.92, 0.95, 1.0), size=4)
+    _world((0.88, 0.74, 0.58), 0.82)
+
 LIGHTING = {
     'THREE_POINT': ("إضاءة ثلاث نقاط", _rig_three_point),
     'SUNSET': ("غروب", _rig_sunset),
@@ -2671,6 +2924,17 @@ LIGHTING = {
     'MISTY_PEAKS': ("قمم ضبابية", _rig_misty_peaks),
     'AUTUMN_GOLD': ("ذهب الخريف", _rig_autumn_gold),
     'STARRY_NIGHT': ("ليل النجوم", _rig_starry_night),
+    # v25 lighting
+    'MACHU_DAWN': ('فجر ماتشو بيتشو', _rig_machu_dawn),
+    'CASTLE_ALPINE': ('قلعة جبال الألب', _rig_castle_alpine),
+    'ANGKOR_JUNGLE': ('غابة أنغكور', _rig_angkor_jungle),
+    'PYRAMID_SUNSET': ('غروب الهرم المدرج', _rig_pyramid_sunset),
+    'PISA_AFTERNOON': ('عصر بيزا', _rig_pisa_afternoon),
+    'PARIS_ARCH_GOLD': ('ذهب قوس النصر', _rig_paris_arch_gold),
+    'ICE_RINK': ('حلبة جليد', _rig_ice_rink),
+    'BOXING_SPOT': ('بقعة ملاكمة', _rig_boxing_spot),
+    'LASER_ARENA': ('ساحة ليزر نيون', _rig_laser_arena),
+    'TEA_ROOM_WARM': ('دفء غرفة الشاي', _rig_tea_room_warm),
 }
 
 
@@ -2695,7 +2959,7 @@ def _invoke_dialog(context, operator, width):
 
 
 def _invoke_popup(context, operator, width):
-    """v22: navigation-only dialogs as popups — no English OK/Cancel."""
+    """v25: navigation-only dialogs as popups — no English OK/Cancel."""
     wm = context.window_manager
     try:
         return wm.invoke_popup(operator, width=width)
@@ -3533,7 +3797,7 @@ TUTORIAL_STEPS = (
       "صيغة STL تناسب الطباعة ثلاثية الأبعاد",
       "زر المشاركة ينسخ مسار الملف لأي تطبيق")),
     ("جديد: مشاهد أكثر",
-     ("275 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
+     ("311 مشهدًا وموديلًا جاهزًا بنقرة واحدة",
       "أهرامات الجيزة ومسجد ومنطاد وغواصة وقطة",
       "ابحث بالعربي عن اسم المشهد واضغط الزر",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -3678,7 +3942,7 @@ TUTORIAL_STEPS = (
       "النتائج تظهر بأزرار ضخمة جاهزة للمس",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
     ("مشاهد وقوالب v23",
-     ("275 مشهدًا: أبو الهول ومعبد الأقصر والكولوسيوم",
+     ("311 مشهدًا: أبو الهول ومعبد الأقصر والكولوسيوم",
       "64 قالبًا عربيًا سريعًا من لوحة القوالب",
       "كنغر ودولفين وحوت وبوق وتشيلو بنقرة",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -3709,7 +3973,7 @@ TUTORIAL_STEPS = (
       "أوقف التحكم فور الانتهاء فيبطل الرابط والتوكن")),
     ("مكتبات v23",
      ("72 خامة إجرائية ببحث وصفحات ومعاينة أوضح",
-      "275 موديلًا جاهزًا واستيراد من الجهاز",
+      "311 موديلًا جاهزًا واستيراد من الجهاز",
       "ابحث بالعربي عن الخامة أو الموديل",
       "طبّق الخامة على المجسّم المحدد فورًا")),
     ("سكتش فاب v23",
@@ -3730,15 +3994,15 @@ TUTORIAL_STEPS = (
     ("صفحات وبحث أسرع",
      ("المكتبات والمشاهد الجديدة بصفحات واضحة",
       "أزرار السابق والتالي أسفل كل حوار",
-      "بحث عربي في 1574 أداة بنقرة",
+      "بحث عربي في 1762 أداة بنقرة",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
     ("بحث عربي v23",
-     ("1574 أداة في البحث العربي",
+     ("1762 أداة في البحث العربي",
       "اكتب أبو الهول أو خامة ياقوت أو تحكم الوكيل",
       "اكتب فيزياء أو جسيمات أو سكتش فاب",
       "النتائج تظهر بأزرار ضخمة جاهزة للمس")),
     ("مشاهد وقوالب v24",
-     ("275 مشهدًا: تمثال الحرية والبوابة الذهبية",
+     ("311 مشهدًا: تمثال الحرية والبوابة الذهبية",
       "76 قالبًا عربيًا سريعًا من لوحة القوالب",
       "غوريلا وتمساح وقنديل بحر بنقرة",
       "المشهد يضاف دون مسح عملك الحالي")),
@@ -3769,7 +4033,7 @@ TUTORIAL_STEPS = (
       "أوقف التحكم فور الانتهاء فيبطل الرابط والتوكن")),
     ("مكتبات v24",
      ("96 خامة إجرائية ببحث وصفحات ومعاينة أوضح",
-      "275 موديلًا جاهزًا واستيراد من الجهاز",
+      "311 موديلًا جاهزًا واستيراد من الجهاز",
       "ابحث بالعربي عن الخامة أو الموديل",
       "طبّق الخامة على المجسّم المحدد فورًا")),
     ("سكتش فاب v24",
@@ -3790,13 +4054,73 @@ TUTORIAL_STEPS = (
     ("صفحات وبحث أسرع v24",
      ("المكتبات والمشاهد الجديدة بصفحات واضحة",
       "أزرار السابق والتالي أسفل كل حوار",
-      "بحث عربي في 1574 أداة بنقرة",
+      "بحث عربي في 1762 أداة بنقرة",
       "جرّب كلمة بسيطة لو لم تجد نتيجة")),
     ("بحث عربي v24",
-     ("1574 أداة في البحث العربي",
+     ("1762 أداة في البحث العربي",
       "اكتب تمثال الحرية أو خامة كهرمان أو تحكم الوكيل",
       "اكتب فيزياء أو جسيمات أو سكتش فاب",
       "النتائج تظهر بأزرار ضخمة جاهزة للمس")),
+    ('مشاهد v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'ماتشو بيتشو وقلعة نويشفانشتاين وقوس النصر',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('خامات v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'أوبال ولازورد وتيتانيوم ونيون بنفسجي',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('إضاءة v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'فجر ماتشو وتوهج كهف الكريستال',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('كاميرات v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'مدرجات واسعة وبورتريه حيوان ومنتج قريب',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('حركات v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'تربص نمر وقفزة غزال وتحليق نسر',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('نمذجة v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'مرآة كل المحاور وصف عشرين وتقسيم سداسي',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('نحت v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'فرشاة مخملية وقناع ربعي وتماثل ستة عشر',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('رسم v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'خطوط نمر ولوتس وتدرج لازورد',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('تصدير v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'محدد بلا حركة وثنائي محدد وألوان محددة',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('رندر v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      'قصة 12K ويوتيوب 16K وملصق A0',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('تحكم الوكيل v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      '46 أداة وإعادة تسمية وإطار وإخفاء',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
+    ('مكتبات v25',
+     ('311 مشهدًا و88 قالبًا عربيًا سريعًا',
+      '120 خامة و311 موديلًا ومعاينة وبحث',
+      '128 خامة سريعة و76 إضاءة من لوحات Forge 3D',
+      'بحث عربي في 1762 أداة بنقرة')),
 )
 
 
