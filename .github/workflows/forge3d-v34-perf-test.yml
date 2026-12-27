@@ -1,0 +1,102 @@
+name: Forge 3D v34 perf iteration test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: forge3d-v7-topbar
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge3d-lite-v31-perf-apk
+          path: dist
+          run-id: 52093539626
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Patch runtime perf script for iteration and resign
+        run: |
+          python3 - <<'PY'
+          import zipfile, io
+          src = "dist/forge3d-lite-v31-perf.apk"
+          with zipfile.ZipFile(src) as apk:
+              runtime = apk.read("assets/blender_runtime.zip")
+              items = [(i, apk.read(i.filename)) for i in apk.infolist()
+                       if not i.filename.startswith("META-INF/")
+                       and i.filename != "assets/blender_runtime.zip"]
+          buf = io.BytesIO()
+          with zipfile.ZipFile(io.BytesIO(runtime)) as rt, \
+               zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+              for item in rt.infolist():
+                  if item.filename == "scripts/startup/forge3d_perf.py":
+                      continue
+                  out.writestr(item, rt.read(item.filename))
+              out.write("scripts/startup/forge3d_perf.py",
+                        "scripts/startup/forge3d_perf.py")
+          with zipfile.ZipFile("unsigned.apk", "w", zipfile.ZIP_DEFLATED) as out:
+              for item, data in items:
+                  out.writestr(item, data, compress_type=item.compress_type)
+              out.writestr("assets/blender_runtime.zip", buf.getvalue(),
+                           compress_type=zipfile.ZIP_STORED)
+          print("patched runtime ok")
+          PY
+          export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          $BT/zipalign -f -p 4 unsigned.apk aligned.apk
+          $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out forge3d-v34-iter.apk aligned.apk
+          $BT/apksigner verify forge3d-v34-iter.apk && ls -lh forge3d-v34-iter.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Bench off/on on API35 emulator
+        timeout-minutes: 40
+        run: |
+          set -x
+          export ANDROID_HOME=${ANDROID_HOME:-$HOME/android-sdk}
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p $ANDROID_AVD_HOME out
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | avdmanager create avd -n forge -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          emulator -avd forge -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144 -cores 4 -no-window > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device || true
+          for i in $(seq 1 36); do
+            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            [ "$B" = "1" ] && break; sleep 10
+          done
+          adb shell wm size 1280x576 || true
+          adb shell wm density 240 || true
+          timeout 300 adb install -r forge3d-v34-iter.apk 2>&1 | tee out/install.txt
+          grep -q Success out/install.txt
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
+          adb shell settings put system accelerometer_rotation 0 || true
+          adb shell settings put system user_rotation 1 || true
+          run_bench () {
+            MODE=$1
+            adb shell am force-stop org.blender.blender || true
+            adb shell setprop debug.forge3d.bench 1
+            adb shell setprop debug.forge3d.perf $MODE
+            adb logcat -c || true
+            timeout 30 adb shell am start -n org.blender.blender/.BlenderActivity || true
+            sleep 45
+            timeout 30 adb exec-out screencap -p > out/shot-bench-$MODE.png || true
+            sleep 40
+            timeout 20 adb shell pidof org.blender.blender | tee out/pid-$MODE.txt || true
+            adb logcat -d > out/logcat-$MODE.txt || true
+            grep -E "FORGE3D_FPS|FORGE3D_BENCH|FORGE3D_PERF|Fatal signal|SIGSEGV|Traceback" out/logcat-$MODE.txt | tail -30 | tee out/fps-$MODE.txt || true
+          }
+          run_bench off
+          run_bench on
+          cat out/fps-off.txt out/fps-on.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge3d-v34-test-evidence
+          path: out/
+          retention-days: 14
