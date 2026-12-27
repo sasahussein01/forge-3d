@@ -42,7 +42,10 @@ class WorkInFlight;
 
 class GPUBackend {
  protected:
-  ShaderCompiler *compiler_;
+  /* Forge 3D: must be initialized. DummyBackend never sets a compiler, and
+   * the uninitialized pointer was non-null garbage, so null guards in
+   * gpu_shader.cc could not protect the unsupported-device fallback path. */
+  ShaderCompiler *compiler_ = nullptr;
 
  public:
   virtual ~GPUBackend() = default;
