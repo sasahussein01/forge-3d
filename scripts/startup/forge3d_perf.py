@@ -124,7 +124,7 @@ def _frustum_planes(space):
 
 def cull_pass():
     if not (_STATE["enabled"] and _STATE["culling"]):
-        return 0.3
+        return 1.0
     scene = bpy.context.scene
     spaces = list(_spaces())
     if not scene or not spaces:
@@ -132,7 +132,7 @@ def cull_pass():
     _area, space = spaces[0]
     r3d = space.region_3d
     if not r3d:
-        return 0.3
+        return 1.0
     tier = _TIERS[_STATE["tier"]]
     view_pos = r3d.view_matrix.inverted().translation
     planes = _frustum_planes(space)
@@ -164,7 +164,7 @@ def cull_pass():
             if obj.display_type != orig:
                 obj.display_type = orig
     _STATE["culled"], _STATE["bounds"] = culled, bounds
-    return 0.3
+    return 1.0
 
 
 def restore_all():
@@ -188,6 +188,9 @@ def _draw_fps():
             avg = sum(_STATE["frames"][-60:]) / len(_STATE["frames"][-60:])
             _STATE["fps"] = 1.0 / avg if avg else 0.0
     _STATE["last_frame"] = now
+    bench = _STATE["bench"]
+    if bench and bench.get("measuring"):
+        bench["stamps"].append(now)
     try:
         import blf
         blf.size(0, 28)
@@ -244,18 +247,17 @@ def build_bench_scene():
             h = 1.0 + ((ix * 7 + iy * 13) % 9)
             obj.location = ((ix - n / 2) * 3.0, (iy - n / 2) * 3.0, h / 2)
             obj.scale = (1.2, 1.2, h)
-            obj.data = mesh
-            if not obj.data.materials:
-                pass
             scene.collection.objects.link(obj)
-            if obj.material_slots:
-                pass
+            obj.data.materials.clear()
             obj.active_material = mats[(ix + iy) % 4]
     sun_data = bpy.data.lights.new("BenchSun", "SUN")
     sun = bpy.data.objects.new("BenchSun", sun_data)
     sun.rotation_euler = (math.radians(50), 0, math.radians(35))
     scene.collection.objects.link(sun)
-    for _area, space in _spaces():
+    for area, space in _spaces():
+        space.show_region_ui = False
+        space.show_region_toolbar = False
+        space.show_region_tool_header = False
         r3d = space.region_3d
         r3d.view_location = (0, 0, 4)
         r3d.view_distance = 55
@@ -274,14 +276,13 @@ def _bench_tick():
         q = Quaternion((0, 0, 1), angle) @ bench["base_q"]
         r3d.view_rotation = q
         area.tag_redraw()
-    if now >= bench["measure_start"] and not bench["mark"]:
-        bench["mark"] = len(_STATE["frames"])
-        bench["frames0"] = list(_STATE["frames"])
+    if now >= bench["measure_start"] and not bench["measuring"]:
+        bench["measuring"] = True
+        bench["stamps"] = []
         print("FORGE3D_BENCH measuring", flush=True)
     if now >= bench["end"]:
-        frames = _STATE["frames"][-400:]
-        # frames recorded during measurement window only (timer-based)
-        dts = bench["dts"]
+        stamps = bench["stamps"]
+        dts = [b - a for a, b in zip(stamps, stamps[1:]) if 0 < b - a < 2]
         if dts:
             avg = sum(dts) / len(dts)
             srt = sorted(dts)
@@ -293,12 +294,6 @@ def _bench_tick():
                    "on" if _STATE["enabled"] else "off"), flush=True)
         _STATE["bench"] = None
         return None
-    if bench["mark"]:
-        # collect frame dts since last tick via fps frame list growth
-        cur = _STATE["frames"]
-        new = cur[bench["seen"]:] if len(cur) >= bench["seen"] else []
-        bench["dts"].extend(new)
-        bench["seen"] = len(cur)
     return 0.001
 
 
@@ -308,8 +303,8 @@ def start_bench():
     base_q = spaces[0][1].region_3d.view_rotation.copy() if spaces else Quaternion()
     now = time.perf_counter()
     _STATE["bench"] = {"t0": now, "base_q": base_q, "mark": 0, "seen": 0,
-                       "dts": [], "measure_start": now + 8,
-                       "end": now + 20}
+                       "dts": [], "stamps": [], "measuring": False,
+                       "measure_start": now + 15, "end": now + 30}
     bpy.app.timers.register(_bench_tick, first_interval=0.1)
     print("FORGE3D_BENCH started perf=",
           "on" if _STATE["enabled"] else "off", flush=True)
