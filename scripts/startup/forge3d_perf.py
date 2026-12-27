@@ -376,6 +376,8 @@ def _delayed_start():
 
 
 def register():
+    if _prop("debug.forge3d.bench") == "1":
+        os.environ["FORGE3D_NO_HOME"] = "1"
     for cls in _CLASSES:
         try:
             bpy.utils.register_class(cls)
