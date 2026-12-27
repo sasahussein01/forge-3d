@@ -3759,18 +3759,29 @@ GHOST_IContext *WM_system_gpu_context_create()
 
 void WM_system_gpu_context_dispose(GHOST_IContext *context)
 {
+  /* Forge 3D: createOffscreenContext returns nullptr on the dummy backend
+   * (unsupported Vulkan device); disposing/activating it crashed startup. */
+  if (!context) {
+    return;
+  }
   BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   g_system->disposeContext(context);
 }
 
 void WM_system_gpu_context_activate(GHOST_IContext *context)
 {
+  if (!context) {
+    return;
+  }
   BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->activateDrawingContext();
 }
 
 void WM_system_gpu_context_release(GHOST_IContext *context)
 {
+  if (!context) {
+    return;
+  }
   BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
   context->releaseDrawingContext();
 }
