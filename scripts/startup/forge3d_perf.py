@@ -203,6 +203,8 @@ def _draw_fps():
 
 
 def _adaptive():
+    if not _STATE["enabled"]:
+        return 2.0
     fps = _STATE["fps"]
     if fps and fps < 42 and _STATE["tier"] > 0:
         _STATE["tier"] -= 1
@@ -240,7 +242,7 @@ def build_bench_scene():
             bsdf.inputs["Base Color"].default_value = col
             bsdf.inputs["Roughness"].default_value = 0.6
         mats.append(mat)
-    n = 22
+    n = 16
     for ix in range(n):
         for iy in range(n):
             obj = bpy.data.objects.new("Bench_%02d_%02d" % (ix, iy), mesh)
@@ -364,6 +366,11 @@ def _delayed_start():
     else:
         apply_smooth()
     if bench == "1":
+        for _ in range(3):
+            try:
+                bpy.ops.wm.popup_close()
+            except Exception:
+                pass
         start_bench()
     return None
 
